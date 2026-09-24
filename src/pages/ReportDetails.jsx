@@ -1,0 +1,133 @@
+import React, { useState } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { ArrowLeft, Building2, Calendar, Sparkles, Send, ShieldAlert } from 'lucide-react';
+import StatusBadge from '../components/StatusBadge.jsx';
+import SeverityBadge from '../components/SeverityBadge.jsx';
+import Timeline from '../components/Timeline.jsx';
+import { EvidenceSwatch } from '../components/FileUploader.jsx';
+import { useReports } from '../context/ReportsContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { evidenceColor } from '../lib/mockData';
+
+export default function ReportDetails() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { reports, addComment } = useReports();
+  const { user } = useAuth();
+  const [comment, setComment] = useState('');
+
+  const report = reports.find((r) => r.id === id);
+
+  if (!report) {
+    return (
+      <div className="text-center py-20">
+        <p className="text-muted mb-4">Report not found.</p>
+        <button onClick={() => navigate('/report-tracking')} className="text-brand-400 hover:underline">Back to Report Tracking</button>
+      </div>
+    );
+  }
+
+  const submitComment = () => {
+    if (!comment.trim()) return;
+    addComment(report.id, user?.name || 'You', comment.trim());
+    setComment('');
+  };
+
+  return (
+    <div>
+      <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-muted hover:text-white text-sm mb-4">
+        <ArrowLeft size={16} /> Back
+      </button>
+
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
+        <div>
+          <div className="flex items-center gap-2 flex-wrap mb-2">
+            <span className="text-brand-400 font-mono text-sm">{report.id}</span>
+            <StatusBadge status={report.status} />
+            <SeverityBadge severity={report.severity} />
+          </div>
+          <h1 className="text-2xl font-bold">{report.title}</h1>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <div className="bg-bg-card border border-border rounded-2xl p-5">
+            <h3 className="font-semibold mb-3">Report Information</h3>
+            <p className="text-muted text-sm mb-4">{report.description}</p>
+            <div className="grid sm:grid-cols-2 gap-4 text-sm">
+              <div><div className="text-muted text-xs mb-1">Category</div><div>{report.category}</div></div>
+              <div><div className="text-muted text-xs mb-1">Department</div><div className="text-brand-400">{report.department}</div></div>
+              <div><div className="text-muted text-xs mb-1 flex items-center gap-1"><Building2 size={12}/> Location</div><div>{report.building} · {report.room}</div></div>
+              <div><div className="text-muted text-xs mb-1 flex items-center gap-1"><Calendar size={12}/> Date Submitted</div><div>{report.date}</div></div>
+              <div><div className="text-muted text-xs mb-1">Reporter</div><div>{report.anonymous ? 'Anonymous' : report.reporter}</div></div>
+              {report.isDuplicate && (
+                <div><div className="text-muted text-xs mb-1">Duplicate Of</div><div className="text-pink-400">{report.duplicateOf || 'Under review'}</div></div>
+              )}
+            </div>
+            {report.isAnomaly && (
+              <div className="mt-4 flex items-center gap-2 bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl p-3 text-sm">
+                <ShieldAlert size={16} /> This report was flagged by anomaly detection for priority review.
+              </div>
+            )}
+          </div>
+
+          {report.images > 0 && (
+            <div className="bg-bg-card border border-border rounded-2xl p-5">
+              <h3 className="font-semibold mb-3">Evidence Images</h3>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                {Array.from({ length: report.images }).map((_, i) => (
+                  <EvidenceSwatch key={i} color={evidenceColor(i + report.id.length)} className="h-24" />
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="bg-bg-card border border-border rounded-2xl p-5">
+            <h3 className="font-semibold mb-2 flex items-center gap-2"><Sparkles size={16} className="text-brand-400"/> AI Assessment</h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
+              <div><div className="text-muted text-xs mb-1">Confidence</div><div className="text-brand-400 font-medium">{report.aiConfidence}%</div></div>
+              <div><div className="text-muted text-xs mb-1">Possible Duplicate</div><div>{report.isDuplicate ? 'Yes' : 'No'}</div></div>
+              <div><div className="text-muted text-xs mb-1">Anomaly</div><div>{report.isAnomaly ? 'Flagged' : 'None'}</div></div>
+            </div>
+          </div>
+
+          <div className="bg-bg-card border border-border rounded-2xl p-5">
+            <h3 className="font-semibold mb-4">Comments</h3>
+            <div className="space-y-4 mb-4">
+              {(report.comments || []).length === 0 && <p className="text-muted text-sm">No comments yet.</p>}
+              {(report.comments || []).map((c, i) => (
+                <div key={i} className="flex gap-3">
+                  <div className="w-8 h-8 rounded-full bg-brand-500/15 text-brand-400 flex items-center justify-center text-xs font-bold shrink-0">
+                    {c.author.split(' ').map((p) => p[0]).join('').slice(0, 2)}
+                  </div>
+                  <div>
+                    <div className="text-sm font-medium">{c.author} <span className="text-muted font-normal text-xs">· {c.date}</span></div>
+                    <div className="text-sm text-muted">{c.text}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <input
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && submitComment()}
+                placeholder="Add a comment..."
+                className="flex-1 bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500"
+              />
+              <button onClick={submitComment} className="bg-brand-600 hover:bg-brand-500 text-white px-4 rounded-xl flex items-center gap-1">
+                <Send size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-bg-card border border-border rounded-2xl p-5 h-fit">
+          <h3 className="font-semibold mb-4">Status Timeline</h3>
+          <Timeline steps={report.timeline || []} />
+        </div>
+      </div>
+    </div>
+  );
+}

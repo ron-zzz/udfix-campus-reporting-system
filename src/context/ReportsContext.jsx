@@ -1,0 +1,91 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { loadJSON, saveJSON } from '../lib/storage';
+import { SEED_REPORTS, SEED_NOTIFICATIONS } from '../lib/mockData';
+
+const ReportsContext = createContext(null);
+
+let nextIdCounter = SEED_REPORTS.length + 1;
+
+export function ReportsProvider({ children }) {
+  const [reports, setReports] = useState(() => loadJSON('reports', SEED_REPORTS));
+  const [notifications, setNotifications] = useState(() => loadJSON('notifications', SEED_NOTIFICATIONS));
+
+  useEffect(() => saveJSON('reports', reports), [reports]);
+  useEffect(() => saveJSON('notifications', notifications), [notifications]);
+
+  const addReport = (report) => {
+    const id = `SS-2026-${String(nextIdCounter++).padStart(3, '0')}`;
+    const newReport = {
+      id,
+      date: new Date().toISOString().slice(0, 10),
+      status: 'Submitted',
+      comments: [],
+      timeline: [{ status: 'Submitted', date: new Date().toISOString().slice(0, 10) }],
+      images: report.images || 0,
+      ...report,
+    };
+    setReports((prev) => [newReport, ...prev]);
+    addNotification({
+      title: 'Report submitted',
+      body: `${id} has been submitted for review.`,
+      type: 'info',
+    });
+    return newReport;
+  };
+
+  const updateReport = (id, updates) => {
+    setReports((prev) =>
+      prev.map((r) => {
+        if (r.id !== id) return r;
+        const updated = { ...r, ...updates };
+        if (updates.status && updates.status !== r.status) {
+          updated.timeline = [...(r.timeline || []), { status: updates.status, date: new Date().toISOString().slice(0, 10) }];
+        }
+        return updated;
+      })
+    );
+  };
+
+  const addComment = (id, author, text) => {
+    setReports((prev) =>
+      prev.map((r) =>
+        r.id === id
+          ? { ...r, comments: [...(r.comments || []), { author, text, date: new Date().toISOString().slice(0, 10) }] }
+          : r
+      )
+    );
+  };
+
+  const addNotification = (notif) => {
+    setNotifications((prev) => [{ id: 'n' + Date.now(), read: false, date: 'Just now', ...notif }, ...prev]);
+  };
+
+  const markNotificationRead = (id) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  };
+
+  const markAllNotificationsRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
+  return (
+    <ReportsContext.Provider
+      value={{
+        reports,
+        notifications,
+        addReport,
+        updateReport,
+        addComment,
+        addNotification,
+        markNotificationRead,
+        markAllNotificationsRead,
+      }}
+    >
+      {children}
+    </ReportsContext.Provider>
+  );
+}
+
+export function useReports() {
+  return useContext(ReportsContext);
+}
