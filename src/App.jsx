@@ -1,9 +1,11 @@
 import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import ProtectedLayout from './components/ProtectedLayout.jsx';
+import { useAuth } from './context/AuthContext.jsx';
 
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
+import AdminLogin from './pages/AdminLogin.jsx';
 import Register from './pages/Register.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import StudentDashboard from './pages/StudentDashboard.jsx';
@@ -19,26 +21,80 @@ import Profile from './pages/Profile.jsx';
 import Help from './pages/Help.jsx';
 import NotFound from './pages/NotFound.jsx';
 
+function StudentRoute() {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role === 'student') return <Outlet />;
+  return <Navigate to={user.role === 'admin' ? '/admin/dashboard' : '/facilities-dashboard'} replace />;
+}
+
+function AdminRoute() {
+  const { user } = useAuth();
+
+  if (!user) return <Navigate to="/admin/login" replace />;
+  if (user.role !== 'admin') return <Navigate to={user.role === 'facilities' ? '/facilities-dashboard' : '/dashboard'} replace />;
+
+  return <Outlet />;
+}
+
+function FacilitiesRoute() {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role === 'facilities') return <Outlet />;
+  return <Navigate to={user.role === 'admin' ? '/admin/dashboard' : '/dashboard'} replace />;
+}
+
+function StudentBlockedRoute() {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role === 'student') return <Navigate to="/dashboard" replace />;
+  if (user.role === 'admin') return <Navigate to="/admin/dashboard" replace />;
+  return <Outlet />;
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/admin-login" element={<AdminLogin />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
 
       <Route element={<ProtectedLayout />}>
-        <Route path="/dashboard" element={<StudentDashboard />} />
-        <Route path="/submit-report" element={<SubmitReport />} />
-        <Route path="/report-tracking" element={<ReportTracking />} />
+        <Route element={<StudentRoute />}>
+          <Route path="/dashboard" element={<StudentDashboard />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/help" element={<Help />} />
+        </Route>
+
+        <Route element={<StudentBlockedRoute />}>
+          <Route path="/submit-report" element={<SubmitReport />} />
+          <Route path="/report-tracking" element={<ReportTracking />} />
+          <Route path="/analytics" element={<Analytics />} />
+          <Route path="/notifications" element={<Notifications />} />
+        </Route>
+
         <Route path="/reports/:id" element={<ReportDetails />} />
-        <Route path="/facilities-dashboard" element={<FacilitiesDashboard />} />
-        <Route path="/admin-dashboard" element={<AdminDashboard />} />
-        <Route path="/case-management" element={<CaseManagement />} />
-        <Route path="/analytics" element={<Analytics />} />
-        <Route path="/notifications" element={<Notifications />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/help" element={<Help />} />
+
+        <Route element={<FacilitiesRoute />}>
+          <Route path="/facilities-dashboard" element={<FacilitiesDashboard />} />
+        </Route>
+
+        <Route element={<AdminRoute />}>
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/reports" element={<ReportTracking />} />
+          <Route path="/admin/analytics" element={<Analytics />} />
+          <Route path="/admin/cases" element={<CaseManagement />} />
+          <Route path="/admin/case-management" element={<CaseManagement />} />
+          <Route path="/admin/facilities-staff" element={<FacilitiesDashboard />} />
+          <Route path="/admin/notifications" element={<Notifications />} />
+          <Route path="/admin/profile" element={<Profile />} />
+          <Route path="/admin/help" element={<Help />} />
+          <Route path="/admin-dashboard" element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="/case-management" element={<Navigate to="/admin/cases" replace />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<NotFound />} />

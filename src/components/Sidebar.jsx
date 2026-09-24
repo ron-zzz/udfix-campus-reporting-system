@@ -2,27 +2,21 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutGrid, FilePlus2, ListChecks, BarChart3, ShieldCheck, Wrench,
-  ArrowLeftCircle, ClipboardList, Bell, Settings, HelpCircle,
+  ArrowLeftCircle, ClipboardList, Bell, Settings, HelpCircle, LogOut,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const linksByRole = {
   student: [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
-    { to: '/submit-report', label: 'Submit Report', icon: FilePlus2 },
-    { to: '/report-tracking', label: 'Report Tracking', icon: ListChecks },
-    { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-    { to: '/notifications', label: 'Notifications', icon: Bell },
   ],
   admin: [
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
-    { to: '/submit-report', label: 'Submit Report', icon: FilePlus2 },
-    { to: '/report-tracking', label: 'Report Tracking', icon: ListChecks },
-    { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-    { to: '/admin-dashboard', label: 'Admin Dashboard', icon: ShieldCheck },
-    { to: '/case-management', label: 'Case Management', icon: ClipboardList },
-    { to: '/facilities-dashboard', label: 'Facilities Staff', icon: Wrench },
-    { to: '/notifications', label: 'Notifications', icon: Bell },
+    { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutGrid },
+    { to: '/admin/reports', label: 'Report Tracking', icon: ListChecks },
+    { to: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+    { to: '/admin/cases', label: 'Case Management', icon: ClipboardList },
+    { to: '/admin/facilities-staff', label: 'Facilities Staff', icon: Wrench },
+    { to: '/admin/notifications', label: 'Notifications', icon: Bell },
   ],
   facilities: [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
@@ -35,7 +29,7 @@ const linksByRole = {
 };
 
 export default function Sidebar({ onNavigate }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const links = linksByRole[user?.role] || linksByRole.student;
 
@@ -46,8 +40,8 @@ export default function Sidebar({ onNavigate }) {
           <ShieldCheck size={18} />
         </div>
         <div>
-          <div className="font-bold leading-tight">SafeSumbong</div>
-          <div className="text-xs text-muted leading-tight">DLSU-D</div>
+          <div className="font-bold leading-tight">UD-Fix</div>
+          <div className="text-xs text-muted leading-tight">ICT Building</div>
         </div>
       </div>
 
@@ -67,36 +61,82 @@ export default function Sidebar({ onNavigate }) {
             {label}
           </NavLink>
         ))}
-        <div className="pt-2 mt-2 border-t border-border space-y-1">
-          <NavLink
-            to="/profile"
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${
-                isActive ? 'bg-brand-600 text-white' : 'text-muted hover:bg-bg-soft hover:text-white'
-              }`
-            }
-          >
-            <Settings size={18} /> Profile & Settings
-          </NavLink>
-          <NavLink
-            to="/help"
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${
-                isActive ? 'bg-brand-600 text-white' : 'text-muted hover:bg-bg-soft hover:text-white'
-              }`
-            }
-          >
-            <HelpCircle size={18} /> Help
-          </NavLink>
-          <button
-            onClick={() => navigate('/')}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted hover:bg-bg-soft hover:text-white transition"
-          >
-            <ArrowLeftCircle size={18} /> Back to Site
-          </button>
-        </div>
+
+        {(user?.role === 'student' ? (
+          <div className="pt-2 mt-2 border-t border-border space-y-1">
+            <NavLink
+              to="/profile"
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${
+                  isActive ? 'bg-brand-600 text-white' : 'text-muted hover:bg-bg-soft hover:text-white'
+                }`
+              }
+            >
+              <Settings size={18} /> Profile & Settings
+            </NavLink>
+            <NavLink
+              to="/help"
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${
+                  isActive ? 'bg-brand-600 text-white' : 'text-muted hover:bg-bg-soft hover:text-white'
+                }`
+              }
+            >
+              <HelpCircle size={18} /> Help
+            </NavLink>
+            <button
+              onClick={() => navigate('/')}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted hover:bg-bg-soft hover:text-white transition"
+            >
+              <ArrowLeftCircle size={18} /> Back to Site
+            </button>
+          </div>
+        ) : (
+          <div className="pt-2 mt-2 border-t border-border space-y-1">
+            <NavLink
+              to={user?.role === 'admin' ? '/admin/profile' : '/profile'}
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${
+                  isActive ? 'bg-brand-600 text-white' : 'text-muted hover:bg-bg-soft hover:text-white'
+                }`
+              }
+            >
+              <Settings size={18} /> Profile & Settings
+            </NavLink>
+            <NavLink
+              to={user?.role === 'admin' ? '/admin/help' : '/help'}
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${
+                  isActive ? 'bg-brand-600 text-white' : 'text-muted hover:bg-bg-soft hover:text-white'
+                }`
+              }
+            >
+              <HelpCircle size={18} /> Help
+            </NavLink>
+            <button
+              onClick={() => navigate('/')}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted hover:bg-bg-soft hover:text-white transition"
+            >
+              <ArrowLeftCircle size={18} /> Back to Site
+            </button>
+            {user?.role === 'admin' && (
+              <button
+                onClick={() => {
+                  logout();
+                  navigate('/admin/login', { replace: true });
+                  if (onNavigate) onNavigate();
+                }}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-red-400 hover:bg-bg-soft hover:text-red-300 transition"
+              >
+                <LogOut size={18} /> Log Out
+              </button>
+            )}
+          </div>
+        ))}
       </nav>
 
       <div className="p-4 m-3 mb-4 bg-bg-soft border border-border rounded-2xl text-xs">

@@ -14,7 +14,7 @@ export function ReportsProvider({ children }) {
   useEffect(() => saveJSON('notifications', notifications), [notifications]);
 
   const addReport = (report) => {
-    const id = `SS-2026-${String(nextIdCounter++).padStart(3, '0')}`;
+    const id = `ICT-2026-${String(nextIdCounter++).padStart(3, '0')}`;
     const newReport = {
       id,
       date: new Date().toISOString().slice(0, 10),

@@ -7,7 +7,7 @@ const FAQS = [
   { q: 'Can I edit a report after submitting?', a: 'In this demo, reports cannot be edited after submission, but you can add comments with additional information.' },
   { q: 'How is severity determined?', a: 'Severity is estimated by the simulated AI assessment based on keywords in your title and description. Staff can adjust it during case management.' },
   { q: 'Who can see anonymous reports?', a: 'Anonymous reports hide your name from staff and admins reviewing the case, though the system still tracks the report internally.' },
-  { q: 'What do I do in an emergency?', a: 'SafeSumbong is for non-emergency facility and safety concerns. For emergencies, contact campus security directly.' },
+  { q: 'What do I do in an emergency?', a: 'UD-Fix is for non-emergency facility and safety concerns. For emergencies, contact campus security directly.' },
 ];
 
 export default function Help() {
@@ -29,9 +29,9 @@ export default function Help() {
         </div>
         <div className="bg-bg-card border border-border rounded-2xl p-5 h-fit space-y-4">
           <h3 className="font-semibold">Contact Support</h3>
-          <div className="flex items-center gap-2 text-sm text-muted"><Mail size={14}/> support@safesumbong.dlsud.edu.ph</div>
+          <div className="flex items-center gap-2 text-sm text-muted"><Mail size={14}/> support@udfix.edu.ph</div>
           <div className="flex items-center gap-2 text-sm text-muted"><Phone size={14}/> (046) 000-0000</div>
-          <div className="flex items-center gap-2 text-sm text-muted"><MapPin size={14}/> Physical Plant Office, DLSU-D</div>
+          <div className="flex items-center gap-2 text-sm text-muted"><MapPin size={14}/> Physical Plant Office, Campus</div>
         </div>
       </div>
     </div>

@@ -6,33 +6,34 @@ import PageHeader from '../components/PageHeader.jsx';
 import DashboardCard from '../components/DashboardCard.jsx';
 import ReportCard from '../components/ReportCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
-import { CATEGORIES, MONTHLY_TRENDS } from '../lib/mockData';
+import { CATEGORIES, MONTHLY_TRENDS, DEMO_REPORTS } from '../lib/mockData';
 
 const SEV_COLORS = { Critical: '#f87171', Major: '#fbbf24', Moderate: '#38bdf8', Minor: '#4ade80' };
 
 export default function AdminDashboard() {
   const { reports } = useReports();
   const navigate = useNavigate();
+  const displayReports = [...DEMO_REPORTS, ...reports];
 
-  const total = reports.length;
-  const newReports = reports.filter((r) => r.status === 'Submitted').length;
-  const critical = reports.filter((r) => r.severity === 'Critical').length;
-  const inProgress = reports.filter((r) => r.status === 'In Progress').length;
-  const resolved = reports.filter((r) => ['Resolved', 'Closed'].includes(r.status)).length;
+  const total = displayReports.length;
+  const newReports = displayReports.filter((r) => r.status === 'Submitted').length;
+  const critical = displayReports.filter((r) => r.severity === 'Critical').length;
+  const inProgress = displayReports.filter((r) => r.status === 'In Progress').length;
+  const resolved = displayReports.filter((r) => ['Resolved', 'Closed'].includes(r.status)).length;
 
   const byCategory = useMemo(
-    () => CATEGORIES.map((c) => ({ category: c.replace(' Issue', '').replace(' Concern', ''), count: reports.filter((r) => r.category === c).length })).filter((d) => d.count > 0),
-    [reports]
+    () => CATEGORIES.map((c) => ({ category: c.replace(' Issue', '').replace(' Concern', ''), count: displayReports.filter((r) => r.category === c).length })).filter((d) => d.count > 0),
+    [displayReports]
   );
 
   const bySeverity = useMemo(
-    () => ['Critical', 'Major', 'Moderate', 'Minor'].map((s) => ({ name: s, value: reports.filter((r) => r.severity === s).length })),
-    [reports]
+    () => ['Critical', 'Major', 'Moderate', 'Minor'].map((s) => ({ name: s, value: displayReports.filter((r) => r.severity === s).length })),
+    [displayReports]
   );
 
-  const criticalReports = reports.filter((r) => r.severity === 'Critical').slice(0, 3);
-  const anomalies = reports.filter((r) => r.isAnomaly);
-  const duplicates = reports.filter((r) => r.isDuplicate);
+  const criticalReports = displayReports.filter((r) => r.severity === 'Critical').slice(0, 3);
+  const anomalies = displayReports.filter((r) => r.isAnomaly);
+  const duplicates = displayReports.filter((r) => r.isDuplicate);
 
   return (
     <div>

@@ -25,7 +25,7 @@ export default function Register() {
 
     const res = register(form.name.trim(), form.email.trim(), form.password);
     if (res.ok) {
-      addToast('Account created! Welcome to SafeSumbong.', 'success');
+      addToast('Account created! Welcome to UD-Fix.', 'success');
       navigate('/dashboard');
     } else {
       setErrors({ form: res.error });
@@ -33,7 +33,7 @@ export default function Register() {
   };
 
   return (
-    <AuthShell title="Create your account" subtitle="Register with your DLSU-D email to start reporting concerns.">
+    <AuthShell title="Create your account" subtitle="Register with your school email to start reporting concerns.">
       <form onSubmit={submit} className="space-y-4">
         {errors.form && <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-xl p-3">{errors.form}</div>}
         <div>
@@ -58,7 +58,7 @@ export default function Register() {
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               className="w-full bg-bg-soft border border-border rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-brand-500"
-              placeholder="you@dlsud.edu.ph"
+              placeholder="you@edu.ph"
             />
           </div>
           {errors.email && <p className="text-red-400 text-xs mt-1">{errors.email}</p>}

@@ -13,6 +13,15 @@ export default function AIAssessmentCard({ assessment, loading }) {
   }
 
   if (!assessment) return null;
+
+  if (assessment.unavailable) {
+    return (
+      <div className="bg-bg-card border border-dashed border-border rounded-2xl p-5 text-sm text-muted">
+        AI suggestions are temporarily unavailable. You can continue with review and submit the report manually for staff assessment.
+      </div>
+    );
+  }
+
   const { category, severity, confidence, department, detectedLanguage, possibleDuplicate, anomaly, source, reasoning, safetyTip, fallbackReason } = assessment;
   const langLabel = { en: 'English', fil: 'Filipino', ceb: 'Cebuano' }[detectedLanguage] || 'English';
   const isLive = source === 'gemini';

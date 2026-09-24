@@ -3,10 +3,14 @@ import { loadJSON, saveJSON } from '../lib/storage';
 
 const AuthContext = createContext(null);
 
+const demoModeEnabled = import.meta.env.VITE_DEMO_MODE !== 'false' && import.meta.env.VITE_DEMO_MODE !== '0';
+const demoAdminUsername = (import.meta.env.VITE_DEMO_ADMIN_USERNAME || '').trim();
+const demoAdminPassword = (import.meta.env.VITE_DEMO_ADMIN_PASSWORD || '').trim();
+
 const DEFAULT_USERS = [
-  { email: 'student@dlsud.edu.ph', password: 'student123', name: 'Maria Santos', role: 'student', initials: 'MS' },
-  { email: 'admin@dlsud.edu.ph', password: 'admin123', name: 'Ramon Cruz', role: 'admin', initials: 'RC' },
-  { email: 'facilities@dlsud.edu.ph', password: 'facilities123', name: 'Jose Bautista', role: 'facilities', initials: 'JB' },
+  { email: 'student@edu.ph', password: 'student123', name: 'Student User', role: 'student', initials: 'SU' },
+  { email: 'admin@edu.ph', password: demoAdminPassword || 'Admin123!', name: 'Admin User', role: 'admin', initials: 'AU' },
+  { email: 'facilities@edu.ph', password: 'facilities123', name: 'Facilities User', role: 'facilities', initials: 'FU' },
 ];
 
 export function AuthProvider({ children }) {
@@ -29,6 +33,35 @@ export function AuthProvider({ children }) {
     return { ok: false, error: 'Invalid email or password.' };
   };
 
+  const adminLogin = (username, password) => {
+    const normalizedUsername = (username || '').trim();
+    const normalizedPassword = (password || '').trim();
+
+    if (!normalizedUsername || !normalizedPassword) {
+      return { ok: false, error: 'Username and password are required.' };
+    }
+
+    if (!demoModeEnabled) {
+      return { ok: false, error: 'Demo administrator mode is disabled.' };
+    }
+
+    const isValid = normalizedUsername === demoAdminUsername && normalizedPassword === demoAdminPassword;
+    if (!isValid) {
+      return { ok: false, error: 'Invalid administrator username or password.' };
+    }
+
+    const adminUser = {
+      email: 'admin@edu.ph',
+      password: demoAdminPassword,
+      name: 'Administrator',
+      role: 'admin',
+      initials: 'AD',
+    };
+
+    setUser(adminUser);
+    return { ok: true, user: adminUser };
+  };
+
   const loginAsRole = (role) => {
     const found = users.find((u) => u.role === role);
     if (found) setUser(found);
@@ -49,7 +82,7 @@ export function AuthProvider({ children }) {
   const logout = () => setUser(null);
 
   return (
-    <AuthContext.Provider value={{ user, setUser, login, register, logout, loginAsRole, users }}>
+    <AuthContext.Provider value={{ user, setUser, login, adminLogin, register, logout, loginAsRole, users }}>
       {children}
     </AuthContext.Provider>
   );

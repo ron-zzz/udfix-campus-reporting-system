@@ -28,7 +28,10 @@ export default function Topbar({ onMenuClick }) {
           <input
             placeholder="Search reports, buildings, categories..."
             onKeyDown={(e) => {
-              if (e.key === 'Enter') navigate(`/report-tracking?q=${encodeURIComponent(e.target.value)}`);
+              if (e.key === 'Enter') {
+                const route = user?.role === 'admin' ? '/admin/reports' : '/report-tracking';
+                navigate(`${route}?q=${encodeURIComponent(e.target.value)}`);
+              }
             }}
             className="w-full bg-bg-soft border border-border rounded-xl pl-9 pr-3 py-2 text-sm outline-none focus:border-brand-500"
           />
@@ -59,7 +62,7 @@ export default function Topbar({ onMenuClick }) {
         {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
       </button>
 
-      <button onClick={() => navigate('/notifications')} className="relative p-2 rounded-lg hover:bg-bg-soft text-muted hover:text-white">
+      <button onClick={() => navigate(user?.role === 'admin' ? '/admin/notifications' : '/notifications')} className="relative p-2 rounded-lg hover:bg-bg-soft text-muted hover:text-white">
         <Bell size={18} />
         {unread > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full" />}
       </button>
@@ -78,7 +81,7 @@ export default function Topbar({ onMenuClick }) {
               <div className="text-xs text-muted capitalize">{user?.role}</div>
             </div>
             <button
-              onClick={() => { navigate('/profile'); setMenuOpen(false); }}
+              onClick={() => { navigate(user?.role === 'admin' ? '/admin/profile' : '/profile'); setMenuOpen(false); }}
               className="w-full flex items-center gap-2 text-left px-4 py-2.5 text-sm hover:bg-bg-soft"
             >
               <User size={14} /> Profile & Settings
@@ -89,7 +92,11 @@ export default function Topbar({ onMenuClick }) {
                 {['student', 'admin', 'facilities'].map((r) => (
                   <button
                     key={r}
-                    onClick={() => { loginAsRole(r); setMenuOpen(false); navigate('/dashboard'); }}
+                    onClick={() => {
+                      loginAsRole(r);
+                      setMenuOpen(false);
+                      navigate(r === 'admin' ? '/admin/dashboard' : r === 'facilities' ? '/facilities-dashboard' : '/dashboard');
+                    }}
                     className={`px-2 py-1 rounded-lg text-xs border ${user?.role === r ? 'border-brand-500 text-brand-400' : 'border-border text-muted'}`}
                   >
                     {r}
@@ -98,7 +105,11 @@ export default function Topbar({ onMenuClick }) {
               </div>
             </div>
             <button
-              onClick={() => { logout(); navigate('/'); }}
+              onClick={() => {
+                logout();
+                navigate(user?.role === 'admin' ? '/admin/login' : '/');
+                setMenuOpen(false);
+              }}
               className="w-full flex items-center gap-2 text-left px-4 py-2.5 text-sm text-red-400 hover:bg-bg-soft border-t border-border"
             >
               <LogOut size={14} /> Logout

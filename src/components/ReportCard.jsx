@@ -12,6 +12,9 @@ export default function ReportCard({ report, actions }) {
         <span className="text-brand-400 font-mono">{report.id}</span>
         <StatusBadge status={report.status} />
         <SeverityBadge severity={report.severity} />
+        {report.isSample && (
+          <span className="px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-400 text-xs">Sample</span>
+        )}
         {report.isAnomaly && (
           <span className="px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 text-xs">Anomaly</span>
         )}
