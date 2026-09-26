@@ -1,0 +1,9 @@
+{
+  "name": "udfix-vanilla",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node --check js/router.js && node --check js/state.js && node --check js/pages.js && node --check js/components.js && node --check js/data.js && node --check js/charts.js && node --check js/aiClient.js"
+  }
+}
