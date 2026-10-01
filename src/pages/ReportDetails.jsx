@@ -35,7 +35,7 @@ export default function ReportDetails() {
 
   return (
     <div>
-      <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-muted hover:text-white text-sm mb-4">
+      <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-muted hover:text-ink text-sm mb-4">
         <ArrowLeft size={16} /> Back
       </button>
 

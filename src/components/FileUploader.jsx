@@ -1,9 +1,11 @@
 import React, { useRef, useState } from 'react';
 import { UploadCloud, X, ImageIcon } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext.jsx';
 
 const MAX_FILE_SIZE_MB = 5;
 
 export default function FileUploader({ files, onChange, max = 4 }) {
+  const { t } = useLanguage();
   const inputRef = useRef(null);
   const [dragOver, setDragOver] = useState(false);
 
@@ -35,8 +37,8 @@ export default function FileUploader({ files, onChange, max = 4 }) {
         <div className="w-10 h-10 rounded-full bg-brand-500/15 text-brand-400 flex items-center justify-center mb-3">
           <UploadCloud size={20} />
         </div>
-        <p className="font-medium">Click to upload a photo</p>
-        <p className="text-muted text-sm mt-1">JPG, JPEG, and PNG up to 5MB</p>
+        <p className="font-medium">{t('clickToUpload')}</p>
+        <p className="text-muted text-sm mt-1">{t('imageFormatLimit')}</p>
         <input
           ref={inputRef}
           type="file"
@@ -53,6 +55,7 @@ export default function FileUploader({ files, onChange, max = 4 }) {
               <img src={file.url} alt={file.name} className="w-full h-20 object-cover rounded-xl border border-border" />
               <button
                 type="button"
+                aria-label={`${t('removeImage')}: ${file.name}`}
                 onClick={() => onChange(files.filter((_, idx) => idx !== index))}
                 className="absolute -top-2 -right-2 bg-red-500 rounded-full p-1 text-white opacity-0 group-hover:opacity-100 transition"
               >

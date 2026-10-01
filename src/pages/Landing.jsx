@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Sun, Moon, Send, MapPin, CheckCircle2 } from 'lucide-react';
-import { useTheme } from '../context/ThemeContext.jsx';
+import { ShieldCheck, Send, MapPin, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const FEATURES = [
@@ -21,41 +20,37 @@ const STEPS = [
 ];
 
 export default function Landing() {
-  const { theme, toggleTheme } = useTheme();
   const { user } = useAuth();
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-bg text-white">
-      <header className="border-b border-border sticky top-0 bg-bg/95 backdrop-blur z-30">
+    <div className="min-h-screen bg-bg text-ink">
+      <header className="border-b border-brand-700 sticky top-0 bg-brand-800 text-white shadow-soft z-30">
         <div className="max-w-7xl mx-auto flex items-center justify-between px-4 sm:px-6 h-16">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-brand-500 text-black flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-white text-brand-800 flex items-center justify-center">
               <ShieldCheck size={18} />
             </div>
             <div>
               <div className="font-bold leading-tight">UD-Fix</div>
-              <div className="text-xs text-muted leading-tight">Campus</div>
+              <div className="text-xs text-brand-100 leading-tight">Campus</div>
             </div>
           </div>
-          <nav className="hidden md:flex items-center gap-6 text-sm text-muted">
+          <nav className="hidden md:flex items-center gap-6 text-sm text-brand-100">
             <a href="#home" className="hover:text-white">Home</a>
             <a href="#about" className="hover:text-white">About</a>
             <a href="#how" className="hover:text-white">How it Works</a>
             <a href="#features" className="hover:text-white">Features</a>
           </nav>
           <div className="flex items-center gap-2">
-            <button onClick={toggleTheme} className="p-2 rounded-lg hover:bg-bg-soft text-muted hover:text-white" aria-label="Toggle theme">
-              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
             {user ? (
-              <button onClick={() => navigate('/dashboard')} className="bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded-xl text-sm font-medium">
+              <button onClick={() => navigate('/dashboard')} className="bg-brand-500 hover:bg-brand-400 text-white px-4 py-2 rounded-xl text-sm font-medium">
                 Dashboard
               </button>
             ) : (
               <>
-                <Link to="/login" className="text-sm text-muted hover:text-white px-3 py-2 hidden sm:block">Login</Link>
-                <Link to="/register" className="bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded-xl text-sm font-medium">Register</Link>
+                <Link to="/login" className="text-sm text-brand-100 hover:text-white px-3 py-2 hidden sm:block">Login</Link>
+                <Link to="/register" className="bg-brand-500 hover:bg-brand-400 text-white px-4 py-2 rounded-xl text-sm font-medium">Register</Link>
               </>
             )}
           </div>
@@ -171,16 +166,16 @@ export default function Landing() {
         </Link>
       </section>
 
-      <footer className="border-t border-border py-10">
+      <footer className="border-t border-brand-700 bg-brand-800 text-white py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-brand-500 text-black flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-white text-brand-800 flex items-center justify-center">
               <ShieldCheck size={14} />
             </div>
             <span className="font-semibold">UD-Fix</span>
-            <span className="text-muted text-sm">— Campus Reporting</span>
+            <span className="text-brand-100 text-sm">— Campus Reporting</span>
           </div>
-          <div className="text-muted text-sm">© 2026 UD-Fix. Built for a safer campus.</div>
+          <div className="text-brand-100 text-sm">© 2026 UD-Fix. Built for a safer campus.</div>
         </div>
       </footer>
     </div>

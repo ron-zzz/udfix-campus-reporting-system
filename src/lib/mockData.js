@@ -49,7 +49,6 @@ export const DEPARTMENTS = [
 export const LANGUAGES = [
   { code: 'en', label: 'English' },
   { code: 'fil', label: 'Filipino' },
-  { code: 'ceb', label: 'Cebuano' },
 ];
 
 export const SEVERITY_COLOR = {

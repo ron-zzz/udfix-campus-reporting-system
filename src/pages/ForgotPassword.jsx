@@ -27,7 +27,7 @@ export default function ForgotPassword() {
           </div>
           <p className="font-medium">Check your inbox</p>
           <p className="text-muted text-sm mt-1">
-            If an account exists for <span className="text-white">{email}</span>, reset instructions have been sent (simulated for this demo).
+            If an account exists for <span className="text-ink">{email}</span>, reset instructions have been sent (simulated for this demo).
           </p>
           <Link to="/login" className="inline-block mt-5 text-brand-400 text-sm hover:underline">Back to Login</Link>
         </div>

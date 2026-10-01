@@ -33,7 +33,7 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-bg text-white flex items-center justify-center p-4">
+    <div className="min-h-screen bg-bg text-ink flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <Link to="/login" className="flex items-center gap-2 justify-center mb-8">
           <div className="w-9 h-9 rounded-lg bg-brand-500 text-black flex items-center justify-center">

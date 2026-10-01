@@ -11,27 +11,29 @@ export default function ProtectedLayout() {
   if (!user) return <Navigate to="/login" replace />;
 
   return (
-    <div className="min-h-screen flex bg-bg text-white">
-      <div className="hidden lg:block w-64 shrink-0">
-        <div className="fixed w-64 h-screen">
-          <Sidebar />
-        </div>
-      </div>
-
-      {drawerOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/60" onClick={() => setDrawerOpen(false)} />
-          <div className="absolute left-0 top-0 h-full w-72">
-            <Sidebar onNavigate={() => setDrawerOpen(false)} />
+    <div className="min-h-screen bg-bg text-ink">
+      <div className="mx-auto flex max-w-[1600px]">
+        <aside className="hidden lg:block w-72 shrink-0">
+          <div className="fixed h-screen w-72 border-r border-border bg-bg/80 backdrop-blur-xl">
+            <Sidebar />
           </div>
-        </div>
-      )}
+        </aside>
 
-      <div className="flex-1 min-w-0">
-        <Topbar onMenuClick={() => setDrawerOpen(true)} />
-        <main className="p-4 sm:p-6 max-w-7xl mx-auto">
-          <Outlet />
-        </main>
+        {drawerOpen && (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <div className="absolute inset-0 bg-black/60" onClick={() => setDrawerOpen(false)} />
+            <div className="absolute left-0 top-0 h-full w-72 shadow-soft">
+              <Sidebar onNavigate={() => setDrawerOpen(false)} />
+            </div>
+          </div>
+        )}
+
+        <div className="flex-1 min-w-0">
+          <Topbar onMenuClick={() => setDrawerOpen(true)} />
+          <main className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
+            <Outlet />
+          </main>
+        </div>
       </div>
     </div>
   );

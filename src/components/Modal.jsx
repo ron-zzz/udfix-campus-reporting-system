@@ -11,7 +11,7 @@ export default function Modal({ open, onClose, title, children, footer }) {
       >
         <div className="flex items-center justify-between p-4 border-b border-border">
           <h3 className="font-semibold text-lg">{title}</h3>
-          <button onClick={onClose} className="text-muted hover:text-white">
+          <button onClick={onClose} className="text-muted hover:text-ink">
             <X size={18} />
           </button>
         </div>

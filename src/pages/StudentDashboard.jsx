@@ -5,10 +5,12 @@ import { useReports } from '../context/ReportsContext.jsx';
 import DashboardCard from '../components/DashboardCard.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import SubmitReport from './SubmitReport.jsx';
+import { useLanguage } from '../context/LanguageContext.jsx';
 
 export default function StudentDashboard() {
   const { user } = useAuth();
   const { reports } = useReports();
+  const { t } = useLanguage();
 
   const mine = reports.filter((report) => {
     const isCurrentUser = report.reporter === user?.name;
@@ -24,21 +26,21 @@ export default function StudentDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Welcome back, ${user?.name?.split(' ')[0] || 'Maria'}`}
-        subtitle="Report facility damage, equipment problems, or unsafe conditions inside the ICT Building."
+        title={`${t('welcomeBackName')}, ${user?.name?.split(' ')[0] || 'Maria'}`}
+        subtitle={t('submitReportDescription')}
       />
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <DashboardCard label="Total Reports" value={total} icon={<FileText size={18} />} />
-        <DashboardCard label="Pending Reports" value={pending} icon={<Clock size={18} />} iconBg="bg-amber-500/15" iconColor="text-amber-400" />
-        <DashboardCard label="In Progress" value={inProgress} icon={<Clock size={18} />} iconBg="bg-sky-500/15" iconColor="text-sky-400" />
-        <DashboardCard label="Resolved Reports" value={resolved} icon={<CheckCircle2 size={18} />} />
+        <DashboardCard label={t('totalReports')} value={total} icon={<FileText size={18} />} />
+        <DashboardCard label={t('pendingReports')} value={pending} icon={<Clock size={18} />} iconBg="bg-amber-500/15" iconColor="text-amber-400" />
+        <DashboardCard label={t('inProgress')} value={inProgress} icon={<Clock size={18} />} iconBg="bg-sky-500/15" iconColor="text-sky-400" />
+        <DashboardCard label={t('resolvedReports')} value={resolved} icon={<CheckCircle2 size={18} />} />
       </div>
 
       <div className="bg-bg-card border border-border rounded-2xl p-4 sm:p-6">
         <div className="mb-4">
-          <h2 className="text-xl font-semibold">Submit a Report</h2>
-          <p className="text-muted text-sm mt-1">Report damaged facilities, equipment problems, or unsafe conditions inside the ICT Building.</p>
+          <h2 className="text-xl font-semibold">{t('submitAReport')}</h2>
+          <p className="text-muted text-sm mt-1">{t('submitReportDescription')}</p>
         </div>
         <SubmitReport embedded />
       </div>

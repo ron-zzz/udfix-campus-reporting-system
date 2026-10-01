@@ -6,7 +6,7 @@ import { useToast } from '../context/ToastContext.jsx';
 
 function AuthShell({ children, title, subtitle }) {
   return (
-    <div className="min-h-screen bg-bg text-white flex items-center justify-center p-4">
+    <div className="min-h-screen bg-bg text-ink flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <Link to="/" className="flex items-center gap-2 justify-center mb-8">
           <div className="w-9 h-9 rounded-lg bg-brand-500 text-black flex items-center justify-center">
@@ -74,7 +74,7 @@ export default function Login() {
         <button
           type="button"
           onClick={() => navigate('/admin-login')}
-          className="w-full border border-border hover:bg-bg-soft rounded-xl py-2.5 text-sm font-medium text-white"
+          className="w-full border border-border hover:bg-bg-soft rounded-xl py-2.5 text-sm font-medium text-ink"
         >
           Admin Login
         </button>

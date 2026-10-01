@@ -6,7 +6,10 @@ import { useReports } from '../context/ReportsContext.jsx';
 import { BUILDINGS, MONTHLY_TRENDS } from '../lib/mockData';
 
 const SEV_COLORS = { Critical: '#f87171', Major: '#fbbf24', Moderate: '#38bdf8', Minor: '#4ade80' };
-const CAT_COLORS = ['#4ade80', '#fbbf24', '#38bdf8', '#a78bfa', '#f472b6'];
+const CAT_COLORS = ['#28824c', '#69a77b', '#9ac5a4', '#c0d9c5', '#bd8a4e'];
+const AXIS_COLOR = '#60776a';
+const GRID_COLOR = '#d4e2d8';
+const TOOLTIP_STYLE = { background: '#ffffff', border: '1px solid #d4e2d8', borderRadius: 8, color: '#193629' };
 
 export default function Analytics() {
   const { reports } = useReports();
@@ -45,9 +48,9 @@ export default function Analytics() {
           <p className="text-muted text-xs mb-3">Top 5 locations</p>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={byBuilding} layout="vertical" margin={{ left: 10 }}>
-              <XAxis type="number" stroke="#8fb3a0" fontSize={11} />
-              <YAxis type="category" dataKey="name" stroke="#8fb3a0" fontSize={11} width={80} />
-              <Tooltip contentStyle={{ background: '#0f1f17', border: '1px solid #1e3a2a', borderRadius: 8 }} />
+              <XAxis type="number" stroke={AXIS_COLOR} fontSize={11} />
+              <YAxis type="category" dataKey="name" stroke={AXIS_COLOR} fontSize={11} width={80} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} />
               <Bar dataKey="count" radius={[0, 6, 6, 0]}>
                 {byBuilding.map((_, i) => <Cell key={i} fill={CAT_COLORS[i % CAT_COLORS.length]} />)}
               </Bar>
@@ -60,9 +63,9 @@ export default function Analytics() {
           <p className="text-muted text-xs mb-3">Top concern categories</p>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={byCategoryTop}>
-              <XAxis dataKey="name" stroke="#8fb3a0" fontSize={10} interval={0} angle={-15} textAnchor="end" height={50} />
-              <YAxis stroke="#8fb3a0" fontSize={11} />
-              <Tooltip contentStyle={{ background: '#0f1f17', border: '1px solid #1e3a2a', borderRadius: 8 }} />
+              <XAxis dataKey="name" stroke={AXIS_COLOR} fontSize={10} interval={0} angle={-15} textAnchor="end" height={50} />
+              <YAxis stroke={AXIS_COLOR} fontSize={11} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} />
               <Bar dataKey="count" radius={[6, 6, 0, 0]}>
                 {byCategoryTop.map((_, i) => <Cell key={i} fill={CAT_COLORS[i % CAT_COLORS.length]} />)}
               </Bar>
@@ -81,7 +84,7 @@ export default function Analytics() {
                 {bySeverity.map((d) => <Cell key={d.name} fill={SEV_COLORS[d.name]} />)}
               </Pie>
               <Legend />
-              <Tooltip contentStyle={{ background: '#0f1f17', border: '1px solid #1e3a2a', borderRadius: 8 }} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} />
             </PieChart>
           </ResponsiveContainer>
         </div>
@@ -91,11 +94,11 @@ export default function Analytics() {
           <p className="text-muted text-xs mb-3">Monthly submission trend</p>
           <ResponsiveContainer width="100%" height={180}>
             <LineChart data={MONTHLY_TRENDS}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e3a2a" />
-              <XAxis dataKey="month" stroke="#8fb3a0" fontSize={11} />
-              <YAxis stroke="#8fb3a0" fontSize={11} />
-              <Tooltip contentStyle={{ background: '#0f1f17', border: '1px solid #1e3a2a', borderRadius: 8 }} />
-              <Line type="monotone" dataKey="reports" stroke="#22c55e" strokeWidth={2} dot={{ r: 3 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
+              <XAxis dataKey="month" stroke={AXIS_COLOR} fontSize={11} />
+              <YAxis stroke={AXIS_COLOR} fontSize={11} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} />
+              <Line type="monotone" dataKey="reports" stroke="#28824c" strokeWidth={2} dot={{ r: 3 }} />
             </LineChart>
           </ResponsiveContainer>
           <div className="mt-3 space-y-2">

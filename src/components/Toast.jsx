@@ -13,7 +13,7 @@ export default function Toast({ toast, onClose }) {
     <div className="flex items-start gap-3 bg-bg-card border border-border rounded-xl p-3 shadow-lg animate-[fadein_.2s_ease-out]">
       <div className="mt-0.5">{ICONS[toast.type] || ICONS.info}</div>
       <div className="flex-1 text-sm">{toast.message}</div>
-      <button onClick={onClose} className="text-muted hover:text-white shrink-0">
+      <button onClick={onClose} className="text-muted hover:text-ink shrink-0">
         <X size={16} />
       </button>
     </div>

@@ -34,16 +34,37 @@ export function ReportsProvider({ children }) {
   };
 
   const updateReport = (id, updates) => {
+    let statusChanged = false;
+    let newStatus = null;
+
     setReports((prev) =>
       prev.map((r) => {
         if (r.id !== id) return r;
         const updated = { ...r, ...updates };
         if (updates.status && updates.status !== r.status) {
+          statusChanged = true;
+          newStatus = updates.status;
           updated.timeline = [...(r.timeline || []), { status: updates.status, date: new Date().toISOString().slice(0, 10) }];
         }
         return updated;
       })
     );
+
+    if (statusChanged && newStatus) {
+      addNotification({
+        title: 'Report status updated',
+        body: `Report ${id} is now marked as ${newStatus}.`,
+        type: 'info',
+      });
+    }
+
+    if (updates.severity === 'Critical') {
+      addNotification({
+        title: 'Critical report flagged',
+        body: `Report ${id} has been escalated as a critical issue.`,
+        type: 'critical',
+      });
+    }
   };
 
   const addComment = (id, author, text) => {
@@ -54,6 +75,12 @@ export function ReportsProvider({ children }) {
           : r
       )
     );
+
+    addNotification({
+      title: 'New comment added',
+      body: `${author} commented on report ${id}.`,
+      type: 'success',
+    });
   };
 
   const addNotification = (notif) => {
