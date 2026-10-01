@@ -11,12 +11,14 @@ import { getAIAssessment } from '../lib/aiClient';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 
 const STEP_KEYS = ['stepDetails', 'stepLocationOptions', 'stepAIPreview', 'stepReviewSubmit'];
+const ZONES = ['Hallway', 'Front Stair', 'Back Stair', 'Restroom', 'Classrooms', 'Faculty Rooms', 'Help Desk Room', 'IT Dept'];
 
 const buildInitialForm = () => ({
   title: '',
   description: '',
   category: CATEGORIES[0],
   building: 'ICT Building',
+  zone: '',
   room: '',
   language: 'en',
   anonymous: false,
@@ -41,10 +43,9 @@ export default function SubmitReport({ embedded = false }) {
     const errs = {};
     if (step === 0) {
       if (!form.title.trim()) errs.title = t('titleRequired');
-      if (!form.description.trim() || form.description.trim().length < 10) errs.description = t('descriptionRequired');
     }
     if (step === 1) {
-      if (!form.room.trim()) errs.room = t('roomRequired');
+      if (!form.zone) errs.zone = t('zoneRequired');
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -86,8 +87,11 @@ export default function SubmitReport({ embedded = false }) {
       title: form.title.trim(),
       description: form.description.trim(),
       category: finalCategory,
-      building: 'ICT Building',
+      building: form.building,
+      zone: form.zone,
+      floor: form.floor?.trim() || '',
       room: form.room.trim(),
+      locationDetails: form.locationDetails?.trim() || '',
       severity: finalSeverity,
       department: finalDepartment,
       anonymous: form.anonymous,
@@ -163,7 +167,7 @@ export default function SubmitReport({ embedded = false }) {
             </div>
 
             <div>
-              <label className="text-sm font-medium">{t('description')}</label>
+              <label className="text-sm font-medium">{t('description')} <span className="text-muted font-normal">({t('optional')})</span></label>
               <textarea
                 rows={5}
                 value={form.description}
@@ -171,7 +175,6 @@ export default function SubmitReport({ embedded = false }) {
                 placeholder={t('reportDescriptionPlaceholder')}
                 className="w-full mt-1 bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500"
               />
-              {errors.description && <p className="text-red-400 text-xs mt-1">{errors.description}</p>}
             </div>
 
             <div>
@@ -204,12 +207,16 @@ export default function SubmitReport({ embedded = false }) {
           <div className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium">{t('building')}</label>
-                <input
-                  value={form.building}
-                  readOnly
-                  className="w-full mt-1 bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm text-muted outline-none"
-                />
+                <label className="text-sm font-medium">{t('zone')}</label>
+                <select
+                  value={form.zone}
+                  onChange={(event) => setForm({ ...form, zone: event.target.value })}
+                  className="w-full mt-1 bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500"
+                >
+                  <option value="">{t('selectZone')}</option>
+                  {ZONES.map((zone) => <option key={zone} value={zone}>{translateOption(zone, t)}</option>)}
+                </select>
+                {errors.zone && <p className="text-red-400 text-xs mt-1">{errors.zone}</p>}
               </div>
 
               <div>
@@ -224,14 +231,13 @@ export default function SubmitReport({ embedded = false }) {
             </div>
 
             <div>
-              <label className="text-sm font-medium">{t('roomArea')}</label>
+              <label className="text-sm font-medium">{t('roomNumberOrArea')}</label>
               <input
                 value={form.room}
                 onChange={(event) => setForm({ ...form, room: event.target.value })}
-                placeholder={t('roomAreaPlaceholder')}
+                placeholder={t('roomNumberOrAreaPlaceholder')}
                 className="w-full mt-1 bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500"
               />
-              {errors.room && <p className="text-red-400 text-xs mt-1">{errors.room}</p>}
             </div>
 
             <div>
@@ -290,9 +296,9 @@ export default function SubmitReport({ embedded = false }) {
               [t('description'), form.description],
               [t('category'), translateOption(assessment?.category || form.category, t)],
               [t('uploadedPhoto'), form.images.length ? `${form.images.length} ${t('attached')}` : t('none')],
-              [t('building'), 'ICT Building'],
+              [t('zone'), translateOption(form.zone, t)],
               [t('floor'), form.floor || t('notSpecified')],
-              [t('roomOrArea'), form.room || t('notSpecified')],
+              [t('roomNumberOrArea'), form.room || t('notSpecified')],
               [t('additionalLocationDetails'), form.locationDetails || t('none')],
               [t('anonymousReporting'), form.anonymous ? t('yes') : t('no')],
               [t('aiSuggestion'), assessment && !assessment.unavailable ? t('accepted') : t('notAvailable')],

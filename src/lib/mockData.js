@@ -23,7 +23,13 @@ export const CATEGORIES = [
   'Other',
 ];
 
-export const SEVERITIES = ['Minor', 'Moderate', 'Major', 'Critical'];
+export const SEVERITIES = ['Severe', 'Moderate', 'Mild'];
+
+export function normalizeSeverity(severity) {
+  if (severity === 'Critical' || severity === 'Major') return 'Severe';
+  if (severity === 'Minor') return 'Mild';
+  return SEVERITIES.includes(severity) ? severity : 'Mild';
+}
 
 export const STATUSES = [
   'Submitted',
@@ -52,10 +58,9 @@ export const LANGUAGES = [
 ];
 
 export const SEVERITY_COLOR = {
-  Minor: { bg: 'bg-brand-500/15', text: 'text-brand-400', dot: 'bg-brand-500' },
-  Moderate: { bg: 'bg-sky-500/15', text: 'text-sky-400', dot: 'bg-sky-500' },
-  Major: { bg: 'bg-amber-500/15', text: 'text-amber-400', dot: 'bg-amber-500' },
-  Critical: { bg: 'bg-red-500/15', text: 'text-red-400', dot: 'bg-red-500' },
+  Mild: { bg: 'bg-brand-500/15', text: 'text-brand-400', dot: 'bg-brand-500' },
+  Moderate: { bg: 'bg-amber-500/15', text: 'text-amber-400', dot: 'bg-amber-500' },
+  Severe: { bg: 'bg-red-500/15', text: 'text-red-400', dot: 'bg-red-500' },
 };
 
 export const STATUS_COLOR = {
@@ -515,7 +520,7 @@ export const DEMO_REPORTS = [
 
 export const SEED_NOTIFICATIONS = [
   { id: 'n1', title: 'Report status updated', body: 'SS-2026-001 is now In Progress.', date: '2h ago', read: false, type: 'info' },
-  { id: 'n2', title: 'Critical report flagged', body: 'SS-2026-007 marked as Critical.', date: '5h ago', read: false, type: 'critical' },
+  { id: 'n2', title: 'Severe report flagged', body: 'SS-2026-007 marked as Severe.', date: '5h ago', read: false, type: 'critical' },
   { id: 'n3', title: 'Report resolved', body: 'SS-2026-003 has been resolved.', date: '1d ago', read: true, type: 'success' },
   { id: 'n4', title: 'Possible duplicate detected', body: 'SS-2026-008 flagged as a duplicate of SS-2026-001.', date: '2d ago', read: true, type: 'warning' },
   { id: 'n5', title: 'New comment added', body: 'Facilities Staff commented on SS-2026-006.', date: '3d ago', read: true, type: 'info' },
@@ -537,17 +542,17 @@ export const MONTHLY_TRENDS = [
 export function simulateAssessment({ title = '', description = '' }) {
   const text = (title + ' ' + description).toLowerCase();
   const rules = [
-    { kw: ['crack', 'wall', 'ceiling', 'structural'], category: 'Facility Damage', dept: 'Physical Plant Office', severity: 'Major' },
-    { kw: ['wire', 'wiring', 'electric', 'flicker', 'light', 'outlet'], category: 'Electrical Issue', dept: 'Electrical Department', severity: 'Critical' },
-    { kw: ['leak', 'pipe', 'faucet', 'drain', 'water', 'plumb'], category: 'Plumbing Issue', dept: 'Plumbing Department', severity: 'Major' },
+    { kw: ['crack', 'wall', 'ceiling', 'structural'], category: 'Facility Damage', dept: 'Physical Plant Office', severity: 'Severe' },
+    { kw: ['wire', 'wiring', 'electric', 'flicker', 'light', 'outlet'], category: 'Electrical Issue', dept: 'Electrical Department', severity: 'Severe' },
+    { kw: ['leak', 'pipe', 'faucet', 'drain', 'water', 'plumb'], category: 'Plumbing Issue', dept: 'Plumbing Department', severity: 'Moderate' },
     { kw: ['smell', 'restroom', 'sanit', 'dirty', 'trash', 'odor'], category: 'Sanitation Concern', dept: 'Sanitation Services', severity: 'Moderate' },
-    { kw: ['chair', 'desk', 'projector', 'classroom', 'equipment'], category: 'Classroom Equipment', dept: 'Campus Maintenance', severity: 'Minor' },
-    { kw: ['computer', 'laptop', 'wifi', 'network', 'printer'], category: 'IT Equipment', dept: 'IT Services', severity: 'Minor' },
-    { kw: ['handrail', 'fire', 'unsafe', 'danger', 'security', 'theft'], category: 'Safety and Security', dept: 'Safety & Security', severity: 'Critical' },
-    { kw: ['ramp', 'wheelchair', 'accessib', 'disab'], category: 'Accessibility Concern', dept: 'Physical Plant Office', severity: 'Major' },
+    { kw: ['chair', 'desk', 'projector', 'classroom', 'equipment'], category: 'Classroom Equipment', dept: 'Campus Maintenance', severity: 'Mild' },
+    { kw: ['computer', 'laptop', 'wifi', 'network', 'printer'], category: 'IT Equipment', dept: 'IT Services', severity: 'Mild' },
+    { kw: ['handrail', 'fire', 'unsafe', 'danger', 'security', 'theft'], category: 'Safety and Security', dept: 'Safety & Security', severity: 'Severe' },
+    { kw: ['ramp', 'wheelchair', 'accessib', 'disab'], category: 'Accessibility Concern', dept: 'Physical Plant Office', severity: 'Moderate' },
   ];
   const match = rules.find((r) => r.kw.some((k) => text.includes(k)));
-  const fallback = { category: 'Other', dept: 'Campus Maintenance', severity: 'Minor' };
+  const fallback = { category: 'Other', dept: 'Campus Maintenance', severity: 'Mild' };
   const picked = match || fallback;
   const confidence = match ? 82 + Math.min(15, text.length % 16) : 63;
   const languageGuess = /[ñÑ]|ng |mga |po$|opo|salamat/.test(text)
@@ -562,6 +567,6 @@ export function simulateAssessment({ title = '', description = '' }) {
     confidence,
     detectedLanguage: languageGuess,
     possibleDuplicate: text.includes('crack') && text.includes('stairwell'),
-    anomaly: picked.severity === 'Critical' || text.includes('exposed') || text.includes('smoke'),
+    anomaly: picked.severity === 'Severe' || text.includes('exposed') || text.includes('smoke'),
   };
 }

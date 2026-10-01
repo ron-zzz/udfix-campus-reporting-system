@@ -8,6 +8,9 @@ import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 export default function ReportCard({ report, actions }) {
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const location = report.zone
+    ? [translateOption(report.zone, t), report.floor, report.room].filter(Boolean).join(' · ')
+    : [report.building, report.floor, report.room].filter(Boolean).join(' · ');
   return (
     <div className="bg-bg-card border border-border rounded-2xl p-5 flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -27,7 +30,7 @@ export default function ReportCard({ report, actions }) {
       <h3 className="font-semibold text-lg">{report.title}</h3>
       <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
         <span className="flex items-center gap-1">
-          <Building2 size={14} /> {report.building} · {report.room}
+          <Building2 size={14} /> {location}
         </span>
         <span className="flex items-center gap-1">
           <Calendar size={14} /> {report.date}

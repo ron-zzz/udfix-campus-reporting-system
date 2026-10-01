@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ShieldCheck, User, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 
 export default function AdminLogin() {
   const { adminLogin } = useAuth();
@@ -33,7 +34,8 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-bg text-ink flex items-center justify-center p-4">
+    <div className="relative min-h-screen bg-bg text-ink flex items-center justify-center p-4">
+      <div className="absolute right-4 top-4"><ThemeToggle /></div>
       <div className="w-full max-w-md">
         <Link to="/login" className="flex items-center gap-2 justify-center mb-8">
           <div className="w-9 h-9 rounded-lg bg-brand-500 text-black flex items-center justify-center">

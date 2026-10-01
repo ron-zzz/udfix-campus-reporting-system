@@ -1,13 +1,16 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { loadJSON, saveJSON } from '../lib/storage';
-import { SEED_REPORTS, SEED_NOTIFICATIONS } from '../lib/mockData';
+import { SEED_REPORTS, SEED_NOTIFICATIONS, normalizeSeverity } from '../lib/mockData';
 
 const ReportsContext = createContext(null);
 
 let nextIdCounter = SEED_REPORTS.length + 1;
 
 export function ReportsProvider({ children }) {
-  const [reports, setReports] = useState(() => loadJSON('reports', SEED_REPORTS));
+  const [reports, setReports] = useState(() => loadJSON('reports', SEED_REPORTS).map((report) => ({
+    ...report,
+    severity: normalizeSeverity(report.severity),
+  })));
   const [notifications, setNotifications] = useState(() => loadJSON('notifications', SEED_NOTIFICATIONS));
 
   useEffect(() => saveJSON('reports', reports), [reports]);
@@ -23,6 +26,7 @@ export function ReportsProvider({ children }) {
       timeline: [{ status: 'Submitted', date: new Date().toISOString().slice(0, 10) }],
       images: report.images || 0,
       ...report,
+      severity: normalizeSeverity(report.severity),
     };
     setReports((prev) => [newReport, ...prev]);
     addNotification({
@@ -40,7 +44,8 @@ export function ReportsProvider({ children }) {
     setReports((prev) =>
       prev.map((r) => {
         if (r.id !== id) return r;
-        const updated = { ...r, ...updates };
+        const normalizedUpdates = updates.severity ? { ...updates, severity: normalizeSeverity(updates.severity) } : updates;
+        const updated = { ...r, ...normalizedUpdates };
         if (updates.status && updates.status !== r.status) {
           statusChanged = true;
           newStatus = updates.status;
@@ -58,10 +63,10 @@ export function ReportsProvider({ children }) {
       });
     }
 
-    if (updates.severity === 'Critical') {
+    if (updates.severity && normalizeSeverity(updates.severity) === 'Severe') {
       addNotification({
-        title: 'Critical report flagged',
-        body: `Report ${id} has been escalated as a critical issue.`,
+        title: 'Severe report flagged',
+        body: `Report ${id} has been escalated as a severe issue.`,
         type: 'critical',
       });
     }

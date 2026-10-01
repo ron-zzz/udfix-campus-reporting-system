@@ -4,8 +4,8 @@ import { loadJSON, saveJSON } from '../lib/storage';
 const AuthContext = createContext(null);
 
 const demoModeEnabled = import.meta.env.VITE_DEMO_MODE !== 'false' && import.meta.env.VITE_DEMO_MODE !== '0';
-const demoAdminUsername = (import.meta.env.VITE_DEMO_ADMIN_USERNAME || '').trim();
-const demoAdminPassword = (import.meta.env.VITE_DEMO_ADMIN_PASSWORD || '').trim();
+const demoAdminUsername = (import.meta.env.VITE_DEMO_ADMIN_USERNAME || 'admin').trim();
+const demoAdminPassword = (import.meta.env.VITE_DEMO_ADMIN_PASSWORD || 'Admin123!').trim();
 
 const DEFAULT_USERS = [
   { email: 'student@edu.ph', password: 'student123', name: 'Student User', role: 'student', initials: 'SU' },

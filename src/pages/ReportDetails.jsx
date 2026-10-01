@@ -8,15 +8,20 @@ import { EvidenceSwatch } from '../components/FileUploader.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { evidenceColor } from '../lib/mockData';
+import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 
 export default function ReportDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { reports, addComment } = useReports();
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [comment, setComment] = useState('');
 
   const report = reports.find((r) => r.id === id);
+  const reportLocation = report?.zone
+    ? [translateOption(report.zone, t), report.floor, report.room].filter(Boolean).join(' · ')
+    : [report?.building, report?.floor, report?.room].filter(Boolean).join(' · ');
 
   if (!report) {
     return (
@@ -58,7 +63,8 @@ export default function ReportDetails() {
             <div className="grid sm:grid-cols-2 gap-4 text-sm">
               <div><div className="text-muted text-xs mb-1">Category</div><div>{report.category}</div></div>
               <div><div className="text-muted text-xs mb-1">Department</div><div className="text-brand-400">{report.department}</div></div>
-              <div><div className="text-muted text-xs mb-1 flex items-center gap-1"><Building2 size={12}/> Location</div><div>{report.building} · {report.room}</div></div>
+              <div><div className="text-muted text-xs mb-1 flex items-center gap-1"><Building2 size={12}/> Location</div><div>{reportLocation}</div></div>
+              {report.locationDetails && <div><div className="text-muted text-xs mb-1">Additional Location Details</div><div>{report.locationDetails}</div></div>}
               <div><div className="text-muted text-xs mb-1 flex items-center gap-1"><Calendar size={12}/> Date Submitted</div><div>{report.date}</div></div>
               <div><div className="text-muted text-xs mb-1">Reporter</div><div>{report.anonymous ? 'Anonymous' : report.reporter}</div></div>
               {report.isDuplicate && (

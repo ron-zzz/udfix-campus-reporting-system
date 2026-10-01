@@ -5,7 +5,7 @@ import ReportCard from '../components/ReportCard.jsx';
 import Pagination from '../components/Pagination.jsx';
 import { TextSearch, Select, SortSelect } from '../components/Filters.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
-import { BUILDINGS, CATEGORIES, STATUSES, SEVERITIES } from '../lib/mockData';
+import { BUILDINGS, CATEGORIES, STATUSES, SEVERITIES, normalizeSeverity } from '../lib/mockData';
 
 const PAGE_SIZE = 6;
 
@@ -28,13 +28,13 @@ export default function ReportTracking() {
         (category === 'All' || r.category === category) &&
         (building === 'All' || r.building === building) &&
         (status === 'All' || r.status === status) &&
-        (severity === 'All' || r.severity === severity)
+        (severity === 'All' || normalizeSeverity(r.severity) === severity)
       );
     });
-    const sevRank = { Minor: 0, Moderate: 1, Major: 2, Critical: 3 };
+    const sevRank = { Mild: 0, Moderate: 1, Severe: 2 };
     if (sort === 'newest') list = [...list].sort((a, b) => (a.date < b.date ? 1 : -1));
     if (sort === 'oldest') list = [...list].sort((a, b) => (a.date > b.date ? 1 : -1));
-    if (sort === 'severity') list = [...list].sort((a, b) => sevRank[b.severity] - sevRank[a.severity]);
+    if (sort === 'severity') list = [...list].sort((a, b) => sevRank[normalizeSeverity(b.severity)] - sevRank[normalizeSeverity(a.severity)]);
     return list;
   }, [reports, q, category, building, status, severity, sort]);
 

@@ -4,6 +4,7 @@ import { Search, Bell, ChevronDown, Menu, LogOut, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 
 export default function Topbar({ onMenuClick }) {
   const { user, logout } = useAuth();
@@ -37,6 +38,8 @@ export default function Topbar({ onMenuClick }) {
         </div>
 
         <div className="flex-1 sm:hidden" />
+
+        <ThemeToggle />
 
         <button onClick={() => navigate(user?.role === 'admin' ? '/admin/notifications' : '/notifications')} className="relative rounded-xl p-2 text-muted transition hover:bg-bg-soft hover:text-ink">
           <Bell size={18} />

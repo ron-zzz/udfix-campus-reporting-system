@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-bg text-ink flex flex-col items-center justify-center text-center p-6">
+    <div className="relative min-h-screen bg-bg text-ink flex flex-col items-center justify-center text-center p-6">
+      <div className="absolute right-4 top-4"><ThemeToggle /></div>
       <div className="w-16 h-16 rounded-full bg-brand-500/15 text-brand-400 flex items-center justify-center mb-4">
         <ShieldAlert size={28} />
       </div>

@@ -4,6 +4,60 @@
 
 :root {
   color-scheme: light;
+  --bg-rgb: 237 245 238;
+  --card-rgb: 255 255 255;
+  --soft-rgb: 226 239 228;
+  --elevated-rgb: 214 232 217;
+  --border-rgb: 201 221 206;
+  --ink-rgb: 25 54 41;
+  --muted-rgb: 93 116 102;
+  --brand-50-rgb: 239 249 246;
+  --brand-100-rgb: 217 240 232;
+  --brand-200-rgb: 180 226 210;
+  --brand-300-rgb: 130 203 176;
+  --brand-400-rgb: 67 170 132;
+  --brand-500-rgb: 21 148 119;
+  --brand-600-rgb: 0 131 99;
+  --brand-700-rgb: 8 105 79;
+  --brand-800-rgb: 7 84 63;
+  --surface-color: #ffffff;
+  --border-color: #c9ddce;
+  --ink-color: #193629;
+  --muted-color: #5d7466;
+  --page-top: #f5faf7;
+  --page-bottom: #eaf4ef;
+  --page-glow: rgba(0, 131, 99, 0.13);
+  --shadow-soft: 0 12px 30px rgba(24, 62, 40, 0.07);
+  --shadow-glow: 0 0 0 1px rgba(0, 131, 99, 0.14), 0 12px 30px rgba(0, 131, 99, 0.14);
+}
+
+:root.dark {
+  color-scheme: dark;
+  --bg-rgb: 11 25 21;
+  --card-rgb: 17 36 30;
+  --soft-rgb: 24 48 39;
+  --elevated-rgb: 31 61 49;
+  --border-rgb: 48 79 64;
+  --ink-rgb: 232 244 237;
+  --muted-rgb: 157 181 167;
+  --brand-50-rgb: 13 35 28;
+  --brand-100-rgb: 18 52 40;
+  --brand-200-rgb: 20 77 57;
+  --brand-300-rgb: 29 110 79;
+  --brand-400-rgb: 91 190 151;
+  --brand-500-rgb: 44 170 130;
+  --brand-600-rgb: 18 132 101;
+  --brand-700-rgb: 10 101 76;
+  --brand-800-rgb: 7 69 53;
+  --surface-color: #11241e;
+  --border-color: #304f40;
+  --ink-color: #e8f4ed;
+  --muted-color: #9db5a7;
+  --page-top: #0d211a;
+  --page-bottom: #081710;
+  --page-glow: rgba(0, 131, 99, 0.16);
+  --shadow-soft: 0 12px 30px rgba(0, 0, 0, 0.22);
+  --shadow-glow: 0 0 0 1px rgba(67, 170, 132, 0.2), 0 12px 30px rgba(0, 0, 0, 0.22);
 }
 
 html, body, #root {
@@ -13,9 +67,9 @@ html, body, #root {
 body {
   font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
   background:
-    radial-gradient(circle at 90% 0%, rgba(61, 137, 82, 0.16), transparent 30rem),
-    linear-gradient(180deg, #f3f8f3 0%, #eaf3eb 100%);
-  color: #193629;
+    radial-gradient(circle at 90% 0%, var(--page-glow), transparent 30rem),
+    linear-gradient(180deg, var(--page-top) 0%, var(--page-bottom) 100%);
+  color: var(--ink-color);
 }
 
 * {
@@ -32,12 +86,20 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(64, 105, 77, 0.28);
+  background: rgba(var(--muted-rgb), 0.35);
   border-radius: 999px;
 }
 
 ::selection {
-  background: rgba(40, 130, 76, 0.2);
+  background: rgb(var(--brand-600-rgb) / 0.24);
+}
+
+html.theme-transition,
+html.theme-transition body,
+html.theme-transition body *,
+html.theme-transition body *::before,
+html.theme-transition body *::after {
+  transition: color 220ms ease, background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease !important;
 }
 
 input, select, textarea, button {

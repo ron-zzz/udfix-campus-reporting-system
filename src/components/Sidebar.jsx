@@ -43,7 +43,7 @@ export default function Sidebar({ onNavigate }) {
         </div>
         <div>
           <div className="text-base font-bold leading-tight tracking-tight">UD-Fix</div>
-          <div className="text-[11px] uppercase tracking-[0.14em] text-brand-100">ICT Building</div>
+          <div className="text-[11px] uppercase tracking-[0.14em] text-brand-100 dark:text-brand-400">ICT Building</div>
         </div>
       </div>
 
@@ -57,7 +57,7 @@ export default function Sidebar({ onNavigate }) {
               `flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-all ${
                 isActive
                   ? 'bg-brand-500 text-white shadow-glow ring-1 ring-white/15'
-                  : 'text-brand-100 hover:bg-brand-700 hover:text-white'
+                  : 'text-brand-100 dark:text-brand-400 hover:bg-brand-700 hover:text-white'
               }`
             }
           >
@@ -75,7 +75,7 @@ export default function Sidebar({ onNavigate }) {
                 `flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-all ${
                   isActive
                     ? 'bg-brand-500 text-white ring-1 ring-white/15'
-                    : 'text-brand-100 hover:bg-brand-700 hover:text-white'
+                    : 'text-brand-100 dark:text-brand-400 hover:bg-brand-700 hover:text-white'
                 }`
               }
             >
@@ -88,7 +88,7 @@ export default function Sidebar({ onNavigate }) {
                 `flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-all ${
                   isActive
                     ? 'bg-brand-500 text-white ring-1 ring-white/15'
-                    : 'text-brand-100 hover:bg-brand-700 hover:text-white'
+                    : 'text-brand-100 dark:text-brand-400 hover:bg-brand-700 hover:text-white'
                 }`
               }
             >
@@ -96,7 +96,7 @@ export default function Sidebar({ onNavigate }) {
             </NavLink>
             <button
               onClick={() => navigate('/')}
-              className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-brand-100 transition hover:bg-brand-700 hover:text-white"
+              className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-brand-100 dark:text-brand-400 transition hover:bg-brand-700 hover:text-white"
             >
               <ArrowLeftCircle size={17} /> {t('backToSite')}
             </button>
@@ -110,7 +110,7 @@ export default function Sidebar({ onNavigate }) {
                 `flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-all ${
                   isActive
                     ? 'bg-brand-500 text-white ring-1 ring-white/15'
-                    : 'text-brand-100 hover:bg-brand-700 hover:text-white'
+                    : 'text-brand-100 dark:text-brand-400 hover:bg-brand-700 hover:text-white'
                 }`
               }
             >
@@ -123,7 +123,7 @@ export default function Sidebar({ onNavigate }) {
                 `flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-all ${
                   isActive
                     ? 'bg-brand-500 text-white ring-1 ring-white/15'
-                    : 'text-brand-100 hover:bg-brand-700 hover:text-white'
+                    : 'text-brand-100 dark:text-brand-400 hover:bg-brand-700 hover:text-white'
                 }`
               }
             >
@@ -131,7 +131,7 @@ export default function Sidebar({ onNavigate }) {
             </NavLink>
             <button
               onClick={() => navigate('/')}
-              className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-brand-100 transition hover:bg-brand-700 hover:text-white"
+              className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-brand-100 dark:text-brand-400 transition hover:bg-brand-700 hover:text-white"
             >
               <ArrowLeftCircle size={17} /> {t('backToSite')}
             </button>
@@ -153,7 +153,7 @@ export default function Sidebar({ onNavigate }) {
 
       <div className="m-3 mb-4 rounded-2xl border border-brand-600 bg-brand-700 p-4 text-xs text-brand-50 shadow-soft">
         <div className="mb-1 font-semibold text-white">{t('needHelp')}</div>
-        <div className="text-brand-100">{t('needHelpDescription')}</div>
+        <div className="text-brand-100 dark:text-brand-400">{t('needHelpDescription')}</div>
       </div>
     </div>
   );

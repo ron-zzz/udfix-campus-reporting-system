@@ -1,19 +1,23 @@
-import React, { createContext, useContext, useEffect } from 'react';
-import { saveJSON } from '../lib/storage';
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { loadJSON, saveJSON } from '../lib/storage';
 
 const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
-  const theme = 'light';
+  const [theme, setTheme] = useState(() => loadJSON('theme', 'light') === 'dark' ? 'dark' : 'light');
 
   useEffect(() => {
     saveJSON('theme', theme);
-    document.documentElement.classList.remove('dark');
-    document.documentElement.classList.add('light');
-    document.documentElement.classList.remove('theme-dark');
-  }, []);
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
 
-  return <ThemeContext.Provider value={{ theme, setTheme: () => {}, toggleTheme: () => {} }}>{children}</ThemeContext.Provider>;
+  const toggleTheme = () => {
+    document.documentElement.classList.add('theme-transition');
+    setTheme((current) => current === 'light' ? 'dark' : 'light');
+    window.setTimeout(() => document.documentElement.classList.remove('theme-transition'), 260);
+  };
+
+  return <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {

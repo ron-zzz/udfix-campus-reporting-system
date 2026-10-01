@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Mail, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Mail, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 
 function AuthShell({ children, title, subtitle }) {
   return (
-    <div className="min-h-screen bg-bg text-ink flex items-center justify-center p-4">
+    <div className="relative min-h-screen bg-bg text-ink flex items-center justify-center p-4">
+      <div className="absolute right-4 top-4"><ThemeToggle /></div>
       <div className="w-full max-w-md">
         <Link to="/" className="flex items-center gap-2 justify-center mb-8">
           <div className="w-9 h-9 rounded-lg bg-brand-500 text-black flex items-center justify-center">
@@ -15,6 +17,9 @@ function AuthShell({ children, title, subtitle }) {
           <span className="font-bold text-lg">UD-Fix</span>
         </Link>
         <div className="bg-bg-card border border-border rounded-2xl p-6 sm:p-8">
+          <Link to="/" aria-label="Back to home" className="inline-flex items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 shadow-sm transition-colors hover:bg-brand-100 dark:border-brand-400/50 dark:text-brand-400 mb-5">
+            <ArrowLeft size={16} /> Back
+          </Link>
           <h1 className="text-2xl font-bold mb-1">{title}</h1>
           <p className="text-muted text-sm mb-6">{subtitle}</p>
           {children}

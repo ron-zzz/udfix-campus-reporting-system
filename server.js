@@ -56,7 +56,7 @@ Analyze the text and any attached photos of the reported facility issue. Classif
 
 Category — choose exactly one of: ${CATEGORIES.join(', ')}.
 Department — choose exactly one of: ${DEPARTMENTS.join(', ')}.
-Severity — choose exactly one of: ${SEVERITIES.join(', ')} (Minor = cosmetic/no risk, Moderate = inconvenience, Major = disruptive or a moderate safety risk, Critical = immediate safety hazard).
+Severity — choose exactly one of: ${SEVERITIES.join(', ')} (Mild = cosmetic/no risk, Moderate = inconvenience or a moderate safety concern, Severe = disruptive or an immediate safety hazard).
 
 Also determine:
 - A confidence score (0-100) for your classification.
@@ -100,7 +100,7 @@ Also determine:
     // Guard against the model drifting outside our controlled vocabularies.
     if (!CATEGORIES.includes(analysis.category)) analysis.category = 'Other';
     if (!DEPARTMENTS.includes(analysis.department)) analysis.department = 'Campus Maintenance';
-    if (!SEVERITIES.includes(analysis.severity)) analysis.severity = 'Minor';
+    if (!SEVERITIES.includes(analysis.severity)) analysis.severity = 'Mild';
 
     return res.json({ ...analysis, source: 'gemini' });
   } catch (error) {

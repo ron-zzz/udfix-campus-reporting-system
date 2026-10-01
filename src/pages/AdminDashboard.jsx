@@ -6,23 +6,26 @@ import PageHeader from '../components/PageHeader.jsx';
 import DashboardCard from '../components/DashboardCard.jsx';
 import ReportCard from '../components/ReportCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
-import { CATEGORIES, MONTHLY_TRENDS, DEMO_REPORTS } from '../lib/mockData';
+import { CATEGORIES, MONTHLY_TRENDS, DEMO_REPORTS, normalizeSeverity } from '../lib/mockData';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 
-const SEV_COLORS = { Critical: '#f87171', Major: '#fbbf24', Moderate: '#38bdf8', Minor: '#4ade80' };
-const AXIS_COLOR = '#60776a';
-const GRID_COLOR = '#d4e2d8';
-const TOOLTIP_STYLE = { background: '#ffffff', border: '1px solid #d4e2d8', borderRadius: 8, color: '#193629' };
+const SEV_COLORS = { Severe: '#e66b68', Moderate: '#d99a25', Mild: '#008363' };
+const AXIS_COLOR = 'var(--muted-color)';
+const GRID_COLOR = 'var(--border-color)';
+const TOOLTIP_STYLE = { background: 'var(--surface-color)', border: '1px solid var(--border-color)', borderRadius: 8, color: 'var(--ink-color)' };
 
 export default function AdminDashboard() {
   const { reports } = useReports();
   const { t } = useLanguage();
   const navigate = useNavigate();
-  const displayReports = [...DEMO_REPORTS, ...reports];
+  const displayReports = [...DEMO_REPORTS, ...reports].map((report) => ({
+    ...report,
+    severity: normalizeSeverity(report.severity),
+  }));
 
   const total = displayReports.length;
   const newReports = displayReports.filter((r) => r.status === 'Submitted').length;
-  const critical = displayReports.filter((r) => r.severity === 'Critical').length;
+  const severe = displayReports.filter((r) => r.severity === 'Severe').length;
   const inProgress = displayReports.filter((r) => r.status === 'In Progress').length;
   const resolved = displayReports.filter((r) => ['Resolved', 'Closed'].includes(r.status)).length;
 
@@ -32,12 +35,12 @@ export default function AdminDashboard() {
   );
 
   const bySeverity = useMemo(
-    () => ['Critical', 'Major', 'Moderate', 'Minor'].map((s) => ({ key: s, name: translateOption(s, t), value: displayReports.filter((r) => r.severity === s).length })),
+    () => ['Severe', 'Moderate', 'Mild'].map((s) => ({ key: s, name: translateOption(s, t), value: displayReports.filter((r) => r.severity === s).length })),
     [displayReports, t]
   );
 
   const localizedMonthlyTrends = MONTHLY_TRENDS.map((item) => ({ ...item, month: t(`month${item.month}`) }));
-  const criticalReports = displayReports.filter((r) => r.severity === 'Critical').slice(0, 3);
+  const severeReports = displayReports.filter((r) => r.severity === 'Severe').slice(0, 3);
   const anomalies = displayReports.filter((r) => r.isAnomaly);
   const duplicates = displayReports.filter((r) => r.isDuplicate);
 
@@ -48,7 +51,7 @@ export default function AdminDashboard() {
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
         <DashboardCard label={t('totalReports')} value={total} icon={<FileText size={18} />} trend={`14% ${t('vsLastMonth')}`} />
         <DashboardCard label={t('newReports')} value={newReports} icon={<Clock size={18} />} trend={`6% ${t('vsLastMonth')}`} iconBg="bg-sky-500/15" iconColor="text-sky-400" />
-        <DashboardCard label={t('criticalReports')} value={critical} icon={<AlertTriangle size={18} />} trend={`3% ${t('vsLastMonth')}`} iconBg="bg-red-500/15" iconColor="text-red-400" />
+        <DashboardCard label={t('severeReports')} value={severe} icon={<AlertTriangle size={18} />} trend={`3% ${t('vsLastMonth')}`} iconBg="bg-red-500/15" iconColor="text-red-400" />
         <DashboardCard label={t('inProgress')} value={inProgress} icon={<Clock size={18} />} trend={`5% ${t('vsLastMonth')}`} iconBg="bg-amber-500/15" iconColor="text-amber-400" />
         <DashboardCard label={t('resolvedReports')} value={resolved} icon={<CheckCircle2 size={18} />} trend={`9% ${t('vsLastMonth')}`} />
       </div>
@@ -62,7 +65,7 @@ export default function AdminDashboard() {
               <XAxis type="number" stroke={AXIS_COLOR} fontSize={11} />
               <YAxis type="category" dataKey="category" stroke={AXIS_COLOR} fontSize={11} width={90} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
-              <Bar dataKey="count" fill="#28824c" radius={[0, 6, 6, 0]} />
+              <Bar dataKey="count" fill="#008363" radius={[0, 6, 6, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -91,17 +94,17 @@ export default function AdminDashboard() {
             <XAxis dataKey="month" stroke={AXIS_COLOR} fontSize={11} />
             <YAxis stroke={AXIS_COLOR} fontSize={11} />
             <Tooltip contentStyle={TOOLTIP_STYLE} />
-            <Line type="monotone" dataKey="reports" stroke="#28824c" strokeWidth={2} dot={{ r: 3 }} />
+            <Line type="monotone" dataKey="reports" stroke="#008363" strokeWidth={2} dot={{ r: 3 }} />
           </LineChart>
         </ResponsiveContainer>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
         <div>
-          <h3 className="font-semibold mb-3">{t('recentCriticalReports')}</h3>
+          <h3 className="font-semibold mb-3">{t('recentSevereReports')}</h3>
           <div className="space-y-4">
-            {criticalReports.map((r) => <ReportCard key={r.id} report={r} />)}
-            {criticalReports.length === 0 && <p className="text-muted text-sm">{t('noCriticalReports')}</p>}
+            {severeReports.map((r) => <ReportCard key={r.id} report={r} />)}
+            {severeReports.length === 0 && <p className="text-muted text-sm">{t('noSevereReports')}</p>}
           </div>
         </div>
         <div className="space-y-6">

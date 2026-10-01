@@ -3,13 +3,13 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 import { TrendingUp, TrendingDown } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
-import { BUILDINGS, MONTHLY_TRENDS } from '../lib/mockData';
+import { BUILDINGS, MONTHLY_TRENDS, normalizeSeverity } from '../lib/mockData';
 
-const SEV_COLORS = { Critical: '#f87171', Major: '#fbbf24', Moderate: '#38bdf8', Minor: '#4ade80' };
-const CAT_COLORS = ['#28824c', '#69a77b', '#9ac5a4', '#c0d9c5', '#bd8a4e'];
-const AXIS_COLOR = '#60776a';
-const GRID_COLOR = '#d4e2d8';
-const TOOLTIP_STYLE = { background: '#ffffff', border: '1px solid #d4e2d8', borderRadius: 8, color: '#193629' };
+const SEV_COLORS = { Severe: '#e66b68', Moderate: '#d99a25', Mild: '#008363' };
+const CAT_COLORS = ['#008363', '#3a9f7e', '#76baa0', '#a8d2bf', '#bd8a4e'];
+const AXIS_COLOR = 'var(--muted-color)';
+const GRID_COLOR = 'var(--border-color)';
+const TOOLTIP_STYLE = { background: 'var(--surface-color)', border: '1px solid var(--border-color)', borderRadius: 8, color: 'var(--ink-color)' };
 
 export default function Analytics() {
   const { reports } = useReports();
@@ -26,7 +26,7 @@ export default function Analytics() {
   }, [reports]);
 
   const bySeverity = useMemo(
-    () => ['Critical', 'Major', 'Moderate', 'Minor'].map((s) => ({ name: s, value: reports.filter((r) => r.severity === s).length })),
+    () => ['Severe', 'Moderate', 'Mild'].map((s) => ({ name: s, value: reports.filter((r) => normalizeSeverity(r.severity) === s).length })),
     [reports]
   );
 
@@ -98,7 +98,7 @@ export default function Analytics() {
               <XAxis dataKey="month" stroke={AXIS_COLOR} fontSize={11} />
               <YAxis stroke={AXIS_COLOR} fontSize={11} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
-              <Line type="monotone" dataKey="reports" stroke="#28824c" strokeWidth={2} dot={{ r: 3 }} />
+              <Line type="monotone" dataKey="reports" stroke="#008363" strokeWidth={2} dot={{ r: 3 }} />
             </LineChart>
           </ResponsiveContainer>
           <div className="mt-3 space-y-2">

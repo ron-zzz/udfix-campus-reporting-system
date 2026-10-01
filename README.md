@@ -38,13 +38,12 @@ Without a key, everything still works exactly as before, using the local simulat
 
 ## Demo login credentials
 
-| Role       | Email                     | Password       |
-|------------|----------------------------|----------------|
-| Student    | student@dlsud.edu.ph       | student123     |
-| Admin      | admin@dlsud.edu.ph         | admin123       |
-| Facilities | facilities@dlsud.edu.ph    | facilities123  |
+| Page | Credentials |
+|------|-------------|
+| Regular user | Enter `student@edu.ph` (or another `@edu.ph` address); the demo does not ask for a password. |
+| Admin login | Username `admin`, password `Admin123!` by default. Override with `VITE_DEMO_ADMIN_USERNAME` and `VITE_DEMO_ADMIN_PASSWORD` in `.env`. |
 
-You can also register a new student account from the Register page, or use the role-switcher in the top-right account menu once logged in (demo convenience — no real auth).
+These are local demo credentials only. Admin demo login can be disabled with `VITE_DEMO_MODE=false`.
 
 ## Completed pages
 1. Landing Page (hero, features, how it works, security/privacy, FAQ, footer)
