@@ -6,7 +6,7 @@ import PageHeader from '../components/PageHeader.jsx';
 import DashboardCard from '../components/DashboardCard.jsx';
 import ReportCard from '../components/ReportCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
-import { CATEGORIES, MONTHLY_TRENDS, DEMO_REPORTS, normalizeSeverity } from '../lib/mockData';
+import { CATEGORIES, MONTHLY_TRENDS, DEMO_REPORTS, normalizeSeverity, normalizeStatus } from '../lib/mockData';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 
 const SEV_COLORS = { Severe: '#e66b68', Moderate: '#d99a25', Mild: '#008363' };
@@ -21,13 +21,14 @@ export default function AdminDashboard() {
   const displayReports = [...DEMO_REPORTS, ...reports].map((report) => ({
     ...report,
     severity: normalizeSeverity(report.severity),
+    status: normalizeStatus(report.status),
   }));
 
   const total = displayReports.length;
   const newReports = displayReports.filter((r) => r.status === 'Submitted').length;
   const severe = displayReports.filter((r) => r.severity === 'Severe').length;
   const inProgress = displayReports.filter((r) => r.status === 'In Progress').length;
-  const resolved = displayReports.filter((r) => ['Resolved', 'Closed'].includes(r.status)).length;
+  const resolved = displayReports.filter((r) => r.status === 'Resolved').length;
 
   const byCategory = useMemo(
     () => CATEGORIES.map((c) => ({ category: translateOption(c, t), count: displayReports.filter((r) => r.category === c).length })).filter((d) => d.count > 0),

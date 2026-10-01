@@ -1,16 +1,25 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { loadJSON, saveJSON } from '../lib/storage';
-import { SEED_REPORTS, SEED_NOTIFICATIONS, normalizeSeverity } from '../lib/mockData';
+import { SEED_REPORTS, SEED_NOTIFICATIONS, normalizeSeverity, normalizeStatus } from '../lib/mockData';
 
 const ReportsContext = createContext(null);
 
 let nextIdCounter = SEED_REPORTS.length + 1;
 
 export function ReportsProvider({ children }) {
-  const [reports, setReports] = useState(() => loadJSON('reports', SEED_REPORTS).map((report) => ({
-    ...report,
-    severity: normalizeSeverity(report.severity),
-  })));
+  const [reports, setReports] = useState(() => loadJSON('reports', SEED_REPORTS).map((report) => {
+    const timeline = (report.timeline || []).reduce((steps, step) => {
+      const normalizedStep = { ...step, status: normalizeStatus(step.status) };
+      if (steps[steps.length - 1]?.status !== normalizedStep.status) steps.push(normalizedStep);
+      return steps;
+    }, []);
+    return {
+      ...report,
+      severity: normalizeSeverity(report.severity),
+      status: normalizeStatus(report.status),
+      timeline,
+    };
+  }));
   const [notifications, setNotifications] = useState(() => loadJSON('notifications', SEED_NOTIFICATIONS));
 
   useEffect(() => saveJSON('reports', reports), [reports]);
@@ -21,12 +30,12 @@ export function ReportsProvider({ children }) {
     const newReport = {
       id,
       date: new Date().toISOString().slice(0, 10),
-      status: 'Submitted',
       comments: [],
       timeline: [{ status: 'Submitted', date: new Date().toISOString().slice(0, 10) }],
       images: report.images || 0,
       ...report,
       severity: normalizeSeverity(report.severity),
+      status: normalizeStatus(report.status || 'Submitted'),
     };
     setReports((prev) => [newReport, ...prev]);
     addNotification({
@@ -44,12 +53,16 @@ export function ReportsProvider({ children }) {
     setReports((prev) =>
       prev.map((r) => {
         if (r.id !== id) return r;
-        const normalizedUpdates = updates.severity ? { ...updates, severity: normalizeSeverity(updates.severity) } : updates;
+        const normalizedUpdates = {
+          ...updates,
+          ...(updates.severity ? { severity: normalizeSeverity(updates.severity) } : {}),
+          ...(updates.status ? { status: normalizeStatus(updates.status) } : {}),
+        };
         const updated = { ...r, ...normalizedUpdates };
-        if (updates.status && updates.status !== r.status) {
+        if (normalizedUpdates.status && normalizedUpdates.status !== r.status) {
           statusChanged = true;
-          newStatus = updates.status;
-          updated.timeline = [...(r.timeline || []), { status: updates.status, date: new Date().toISOString().slice(0, 10) }];
+          newStatus = normalizedUpdates.status;
+          updated.timeline = [...(r.timeline || []), { status: normalizedUpdates.status, date: new Date().toISOString().slice(0, 10) }];
         }
         return updated;
       })

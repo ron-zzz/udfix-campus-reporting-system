@@ -6,7 +6,7 @@ import { TextSearch, Select } from '../components/Filters.jsx';
 import Modal from '../components/Modal.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import { DEPARTMENTS, STATUSES, SEVERITIES, CATEGORIES } from '../lib/mockData';
+import { DEPARTMENTS, STATUSES, SEVERITIES, CATEGORIES, STATUS_FILTER_OPTIONS, normalizeSeverity } from '../lib/mockData';
 
 export default function CaseManagement() {
   const { reports, updateReport } = useReports();
@@ -14,6 +14,7 @@ export default function CaseManagement() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('All');
   const [category, setCategory] = useState('All');
+  const [severity, setSeverity] = useState('All');
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState({});
 
@@ -21,9 +22,12 @@ export default function CaseManagement() {
     () =>
       reports.filter((r) => {
         const matchesQ = !q || `${r.title} ${r.id}`.toLowerCase().includes(q.toLowerCase());
-        return matchesQ && (status === 'All' || r.status === status) && (category === 'All' || r.category === category);
+        return matchesQ &&
+          (status === 'All' || r.status === status) &&
+          (category === 'All' || r.category === category) &&
+          (severity === 'All' || normalizeSeverity(r.severity) === severity);
       }),
-    [reports, q, status, category]
+    [reports, q, status, category, severity]
   );
 
   const openEdit = (r) => {
@@ -46,10 +50,14 @@ export default function CaseManagement() {
     <div>
       <PageHeader title="Case Management" subtitle="Assign, update, and resolve campus concern reports." />
 
-      <div className="bg-bg-card border border-border rounded-2xl p-4 mb-6 grid sm:grid-cols-3 gap-3">
-        <TextSearch value={q} onChange={setQ} placeholder="Search by title or ID..." />
-        <Select label="Status" value={status} onChange={setStatus} options={STATUSES} />
+      <div className="bg-bg-card border border-border rounded-2xl p-4 mb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div>
+          <div className="text-xs text-muted mb-1">Search</div>
+          <TextSearch value={q} onChange={setQ} placeholder="Search by title or ID..." />
+        </div>
+        <Select label="Status" value={status} onChange={setStatus} options={STATUS_FILTER_OPTIONS} />
         <Select label="Category" value={category} onChange={setCategory} options={CATEGORIES} />
+        <Select label="Severity" value={severity} onChange={setSeverity} options={SEVERITIES} />
       </div>
 
       <div className="bg-bg-card border border-border rounded-2xl overflow-x-auto">

@@ -19,7 +19,7 @@ export default function StudentDashboard() {
   });
 
   const total = mine.length;
-  const pending = mine.filter((report) => !['Resolved', 'Closed', 'Duplicate'].includes(report.status)).length;
+  const pending = mine.filter((report) => report.status !== 'Resolved').length;
   const inProgress = mine.filter((report) => report.status === 'In Progress').length;
   const resolved = mine.filter((report) => report.status === 'Resolved').length;
 

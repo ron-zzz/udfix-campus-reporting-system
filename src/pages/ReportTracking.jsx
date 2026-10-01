@@ -5,7 +5,7 @@ import ReportCard from '../components/ReportCard.jsx';
 import Pagination from '../components/Pagination.jsx';
 import { TextSearch, Select, SortSelect } from '../components/Filters.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
-import { BUILDINGS, CATEGORIES, STATUSES, SEVERITIES, normalizeSeverity } from '../lib/mockData';
+import { CATEGORIES, STATUS_FILTER_OPTIONS, SEVERITIES, normalizeSeverity } from '../lib/mockData';
 
 const PAGE_SIZE = 6;
 
@@ -14,7 +14,6 @@ export default function ReportTracking() {
   const [params] = useSearchParams();
   const [q, setQ] = useState(params.get('q') || '');
   const [category, setCategory] = useState('All');
-  const [building, setBuilding] = useState('All');
   const [status, setStatus] = useState('All');
   const [severity, setSeverity] = useState('All');
   const [sort, setSort] = useState('newest');
@@ -26,7 +25,6 @@ export default function ReportTracking() {
       return (
         matchesQ &&
         (category === 'All' || r.category === category) &&
-        (building === 'All' || r.building === building) &&
         (status === 'All' || r.status === status) &&
         (severity === 'All' || normalizeSeverity(r.severity) === severity)
       );
@@ -36,7 +34,7 @@ export default function ReportTracking() {
     if (sort === 'oldest') list = [...list].sort((a, b) => (a.date > b.date ? 1 : -1));
     if (sort === 'severity') list = [...list].sort((a, b) => sevRank[normalizeSeverity(b.severity)] - sevRank[normalizeSeverity(a.severity)]);
     return list;
-  }, [reports, q, category, building, status, severity, sort]);
+  }, [reports, q, category, status, severity, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -47,10 +45,9 @@ export default function ReportTracking() {
 
       <div className="bg-bg-card border border-border rounded-2xl p-4 mb-6 space-y-4">
         <TextSearch value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Search by title, ID, or building..." />
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Select label="Category" value={category} onChange={(v) => { setCategory(v); setPage(1); }} options={CATEGORIES} />
-          <Select label="Building" value={building} onChange={(v) => { setBuilding(v); setPage(1); }} options={BUILDINGS} />
-          <Select label="Status" value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUSES} />
+          <Select label="Status" value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUS_FILTER_OPTIONS} />
           <Select label="Severity" value={severity} onChange={(v) => { setSeverity(v); setPage(1); }} options={SEVERITIES} />
           <SortSelect
             value={sort}

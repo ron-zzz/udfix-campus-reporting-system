@@ -31,16 +31,20 @@ export function normalizeSeverity(severity) {
   return SEVERITIES.includes(severity) ? severity : 'Mild';
 }
 
-export const STATUSES = [
-  'Submitted',
-  'Under Review',
-  'Assigned',
-  'In Progress',
-  'Waiting for Information',
-  'Resolved',
-  'Closed',
-  'Duplicate',
-];
+export const STATUSES = ['Submitted', 'Under Review', 'In Progress', 'Resolved'];
+export const STATUS_FILTER_OPTIONS = STATUSES;
+
+export function normalizeStatus(status) {
+  const legacyStatuses = {
+    Assigned: 'In Progress',
+    'Waiting for Information': 'Under Review',
+    Closed: 'Resolved',
+    Duplicate: 'Resolved',
+    Pending: 'Submitted',
+  };
+  const normalizedStatus = legacyStatuses[status] || status;
+  return STATUSES.includes(normalizedStatus) ? normalizedStatus : 'Submitted';
+}
 
 export const DEPARTMENTS = [
   'Physical Plant Office',
@@ -66,12 +70,8 @@ export const SEVERITY_COLOR = {
 export const STATUS_COLOR = {
   Submitted: { bg: 'bg-sky-500/15', text: 'text-sky-400' },
   'Under Review': { bg: 'bg-amber-500/15', text: 'text-amber-400' },
-  Assigned: { bg: 'bg-violet-500/15', text: 'text-violet-400' },
   'In Progress': { bg: 'bg-brand-500/15', text: 'text-brand-400' },
-  'Waiting for Information': { bg: 'bg-orange-500/15', text: 'text-orange-400' },
   Resolved: { bg: 'bg-emerald-500/15', text: 'text-emerald-400' },
-  Closed: { bg: 'bg-gray-500/15', text: 'text-gray-400' },
-  Duplicate: { bg: 'bg-pink-500/15', text: 'text-pink-400' },
 };
 
 // Deterministic placeholder "photo" swatches — no broken image links, no external fetches.
@@ -430,7 +430,7 @@ export const DEMO_REPORTS = [
   },
   {
     id: 'DEMO-ICT-002',
-    title: 'Sample pending report: damaged workstation chair',
+    title: 'Sample submitted report: damaged workstation chair',
     description: 'One workstation chair in the ICT labs is unstable and needs replacement before the next class session.',
     category: 'Classroom Equipment',
     building: 'ICT Building',

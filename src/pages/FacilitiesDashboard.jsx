@@ -21,10 +21,10 @@ export default function FacilitiesDashboard() {
   const [note, setNote] = useState('');
   const [newStatus, setNewStatus] = useState('');
 
-  const assigned = reports.filter((r) => ['Assigned', 'In Progress', 'Waiting for Information'].includes(r.status) || r.status === 'Resolved' || r.status === 'Closed');
+  const assigned = reports.filter((r) => ['Under Review', 'In Progress', 'Resolved'].includes(r.status));
   const assignedToMe = assigned.length ? assigned : reports;
   const inProgress = assignedToMe.filter((r) => r.status === 'In Progress').length;
-  const completed = assignedToMe.filter((r) => ['Resolved', 'Closed'].includes(r.status)).length;
+  const completed = assignedToMe.filter((r) => r.status === 'Resolved').length;
 
   const openUpdate = (report) => {
     setNewStatus(report.status);
@@ -78,7 +78,7 @@ export default function FacilitiesDashboard() {
               <button onClick={() => openUpdate(r)} className="bg-brand-600 hover:bg-brand-500 text-white text-sm px-3 py-1.5 rounded-lg">
                 {t('updateTask')}
               </button>
-              {r.status !== 'Resolved' && r.status !== 'Closed' && (
+              {r.status !== 'Resolved' && (
                 <button onClick={() => markCompleted(r)} className="bg-emerald-600 hover:bg-emerald-500 text-white text-sm px-3 py-1.5 rounded-lg flex items-center gap-1">
                   <CheckCircle2 size={14} /> {t('complete')}
                 </button>
