@@ -20,7 +20,6 @@ export const CATEGORIES = [
   'Air Conditioning or Ventilation',
   'Safety Concern',
   'Accessibility Concern',
-  'Other',
 ];
 
 export const SEVERITIES = ['Severe', 'Moderate', 'Mild'];
@@ -412,7 +411,10 @@ export const DEMO_REPORTS = [
     description: 'The hallway lights in the ICT Building are flickering at irregular intervals, creating a safety concern for students at night.',
     category: 'Electrical Issue',
     building: 'ICT Building',
+    zone: 'Hallway',
+    floor: '2nd floor',
     room: 'Second Floor Hallway',
+    locationDetails: 'Second Floor Hallway',
     severity: 'Moderate',
     status: 'Submitted',
     department: 'Electrical Department',
@@ -434,7 +436,10 @@ export const DEMO_REPORTS = [
     description: 'One workstation chair in the ICT labs is unstable and needs replacement before the next class session.',
     category: 'Classroom Equipment',
     building: 'ICT Building',
+    zone: 'Classrooms',
+    floor: '1st floor',
     room: 'ICT Lab 2',
+    locationDetails: 'ICT Lab 2',
     severity: 'Major',
     status: 'Pending',
     department: 'Campus Maintenance',
@@ -456,7 +461,10 @@ export const DEMO_REPORTS = [
     description: 'Water is dripping from a ceiling tile in the ICT Building server room and needs immediate inspection.',
     category: 'Plumbing Issue',
     building: 'ICT Building',
+    zone: 'IT Dept',
+    floor: '2nd floor',
     room: 'Server Room',
+    locationDetails: 'Server Room',
     severity: 'Critical',
     status: 'In Progress',
     department: 'Plumbing Department',
@@ -476,9 +484,12 @@ export const DEMO_REPORTS = [
     id: 'DEMO-ICT-004',
     title: 'Sample resolved report: broken access door sensor',
     description: 'The entry sensor on the ICT Building side door was replaced and tested successfully.',
-    category: 'Safety and Security',
+    category: 'Safety Concern',
     building: 'ICT Building',
+    zone: 'Hallway',
+    floor: '1st floor',
     room: 'Side Entrance',
+    locationDetails: 'Side Entrance',
     severity: 'Moderate',
     status: 'Resolved',
     department: 'Safety & Security',
@@ -500,7 +511,10 @@ export const DEMO_REPORTS = [
     description: 'Exposed electrical wires near a workstation in the ICT Building pose an immediate safety hazard.',
     category: 'Electrical Issue',
     building: 'ICT Building',
+    zone: 'Classrooms',
+    floor: '1st floor',
     room: 'Workstation Pod 4',
+    locationDetails: 'Workstation Pod 4',
     severity: 'Critical',
     status: 'Submitted',
     department: 'Electrical Department',
@@ -519,11 +533,11 @@ export const DEMO_REPORTS = [
 ];
 
 export const SEED_NOTIFICATIONS = [
-  { id: 'n1', title: 'Report status updated', body: 'SS-2026-001 is now In Progress.', date: '2h ago', read: false, type: 'info' },
-  { id: 'n2', title: 'Severe report flagged', body: 'SS-2026-007 marked as Severe.', date: '5h ago', read: false, type: 'critical' },
-  { id: 'n3', title: 'Report resolved', body: 'SS-2026-003 has been resolved.', date: '1d ago', read: true, type: 'success' },
-  { id: 'n4', title: 'Possible duplicate detected', body: 'SS-2026-008 flagged as a duplicate of SS-2026-001.', date: '2d ago', read: true, type: 'warning' },
-  { id: 'n5', title: 'New comment added', body: 'Facilities Staff commented on SS-2026-006.', date: '3d ago', read: true, type: 'info' },
+  { id: 'n1', title: 'Report status updated', body: 'SS-2026-001 is now In Progress.', date: '2h ago', read: false, type: 'info', author: 'Admin' },
+  { id: 'n2', title: 'Severe report flagged', body: 'SS-2026-007 marked as Severe.', date: '5h ago', read: false, type: 'critical', author: 'Admin' },
+  { id: 'n3', title: 'Report resolved', body: 'SS-2026-003 has been resolved.', date: '1d ago', read: true, type: 'success', author: 'Admin' },
+  { id: 'n4', title: 'Possible duplicate detected', body: 'SS-2026-008 flagged as a duplicate of SS-2026-001.', date: '2d ago', read: true, type: 'warning', author: 'Admin' },
+  { id: 'n5', title: 'New comment added', body: 'Facilities Staff commented on SS-2026-006.', date: '3d ago', read: true, type: 'info', author: 'Facilities Staff' },
 ];
 
 export const MONTHLY_TRENDS = [
@@ -539,7 +553,7 @@ export const MONTHLY_TRENDS = [
 ];
 
 // Very small keyword table to drive the *simulated* AI assessment — not a real model.
-export function simulateAssessment({ title = '', description = '' }) {
+export function simulateAssessment({ title = '', description = '', category = '', zone = '', floor = '', severity = '' }) {
   const text = (title + ' ' + description).toLowerCase();
   const rules = [
     { kw: ['crack', 'wall', 'ceiling', 'structural'], category: 'Facility Damage', dept: 'Physical Plant Office', severity: 'Severe' },
@@ -552,9 +566,16 @@ export function simulateAssessment({ title = '', description = '' }) {
     { kw: ['ramp', 'wheelchair', 'accessib', 'disab'], category: 'Accessibility Concern', dept: 'Physical Plant Office', severity: 'Moderate' },
   ];
   const match = rules.find((r) => r.kw.some((k) => text.includes(k)));
-  const fallback = { category: 'Other', dept: 'Campus Maintenance', severity: 'Mild' };
+  const fallback = { category: 'Facility Damage', dept: 'Campus Maintenance', severity: 'Mild' };
   const picked = match || fallback;
-  const confidence = match ? 82 + Math.min(15, text.length % 16) : 63;
+  let confidence = match ? 82 + Math.min(15, text.length % 16) : 0;
+  // Lower confidence when the report does not align with the selected location/severity.
+  if (severity && severity !== picked.severity) confidence = Math.max(0, confidence - 25);
+  if (category && category !== picked.category) confidence = Math.max(0, confidence - 25);
+  if (zone && !text.includes(zone.toLowerCase())) confidence = Math.max(0, confidence - 20);
+  const floorToken = floor.toLowerCase().replace(/\s*floor\s*/g, '').trim();
+  if (floorToken && !text.includes(floorToken)) confidence = Math.max(0, confidence - 20);
+  confidence = Math.min(100, confidence + 5);
   const languageGuess = /[ñÑ]|ng |mga |po$|opo|salamat/.test(text)
     ? 'fil'
     : /kanang|kani|maayo|dili|unsa/.test(text)
@@ -567,6 +588,6 @@ export function simulateAssessment({ title = '', description = '' }) {
     confidence,
     detectedLanguage: languageGuess,
     possibleDuplicate: text.includes('crack') && text.includes('stairwell'),
-    anomaly: picked.severity === 'Severe' || text.includes('exposed') || text.includes('smoke'),
+    anomaly: picked.severity === 'Severe' || text.includes('exposed') || text.includes('smoke') || confidence < 70,
   };
 }

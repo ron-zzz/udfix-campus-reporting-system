@@ -8,10 +8,11 @@ import ThemeToggle from './ThemeToggle.jsx';
 
 export default function Topbar({ onMenuClick }) {
   const { user, logout } = useAuth();
-  const { notifications } = useReports();
+  const { notifications, markNotificationRead, markAllNotificationsRead } = useReports();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const unread = notifications.filter((n) => !n.read).length;
 
   return (
@@ -21,6 +22,7 @@ export default function Topbar({ onMenuClick }) {
           <Menu size={22} />
         </button>
 
+        {user?.role !== 'student' && (
         <div className="hidden max-w-md flex-1 items-center gap-2 sm:flex">
           <div className="relative w-full">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -36,15 +38,42 @@ export default function Topbar({ onMenuClick }) {
             />
           </div>
         </div>
+      )}
 
         <div className="flex-1 sm:hidden" />
 
         <ThemeToggle />
 
-        <button onClick={() => navigate(user?.role === 'admin' ? '/admin/notifications' : '/notifications')} className="relative rounded-xl p-2 text-muted transition hover:bg-bg-soft hover:text-ink">
-          <Bell size={18} />
-          {unread > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-bg" />}
-        </button>
+        <div className="relative">
+          <button onClick={() => setNotifOpen((v) => !v)} className="relative rounded-xl p-2 text-muted transition hover:bg-bg-soft hover:text-ink">
+            <Bell size={18} />
+            {unread > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-bg" />}
+          </button>
+          {notifOpen && (
+            <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-border bg-bg-card shadow-soft animate-scale-in">
+              <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                <span className="text-sm font-medium text-ink">Notifications</span>
+                <button onClick={markAllNotificationsRead} className="text-xs text-brand-400 hover:underline">Mark all read</button>
+              </div>
+              <div className="max-h-80 overflow-y-auto">
+                {notifications.length === 0 && <p className="p-4 text-sm text-muted">No notifications.</p>}
+                {notifications.slice(0, 6).map((n) => (
+                  <div key={n.id} className={`border-b border-border px-4 py-3 text-sm ${n.read ? '' : 'bg-brand-500/5'}`}>
+                    <div className="font-medium text-ink">{n.title}</div>
+                    {n.author && <div className="text-xs text-muted">from {n.author}</div>}
+                    <div className="text-muted text-xs mt-1">{n.body}</div>
+                    {!n.read && (
+                      <button onClick={() => markNotificationRead(n.id)} className="mt-1 text-xs text-brand-400 hover:underline">Mark read</button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <button onClick={() => { setNotifOpen(false); navigate(user?.role === 'admin' ? '/admin/notifications' : '/notifications'); }} className="w-full border-t border-border px-4 py-2.5 text-sm text-brand-400 hover:bg-bg-soft">
+                View all
+              </button>
+            </div>
+          )}
+        </div>
 
         <div className="relative">
           <button onClick={() => setMenuOpen((v) => !v)} className="flex items-center gap-2 rounded-xl p-1.5 transition hover:bg-bg-soft">

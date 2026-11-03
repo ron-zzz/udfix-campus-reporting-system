@@ -15,7 +15,7 @@ function fileToBase64(file) {
 }
 
 // `imageFiles` is an array of File objects (see FileUploader). Safe to pass an empty array.
-export async function getAIAssessment({ title, description }, imageFiles = []) {
+export async function getAIAssessment({ title, description, category, zone, floor, severity }, imageFiles = []) {
   try {
     const images = await Promise.all(
       imageFiles.filter((f) => f instanceof File).map(fileToBase64)
@@ -24,7 +24,7 @@ export async function getAIAssessment({ title, description }, imageFiles = []) {
     const res = await fetch('/api/analyze-report', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, description, images }),
+      body: JSON.stringify({ title, description, category, zone, floor, severity, images }),
     });
 
     if (!res.ok) throw new Error('AI service unavailable');
@@ -45,6 +45,6 @@ export async function getAIAssessment({ title, description }, imageFiles = []) {
     };
   } catch (err) {
     // No key configured, server not running, offline, or a Gemini error — degrade gracefully.
-    return { ...simulateAssessment({ title, description }), source: 'simulated', fallbackReason: err.message };
+    return { ...simulateAssessment({ title, description, category, zone, floor, severity }), source: 'simulated', fallbackReason: err.message };
   }
 }

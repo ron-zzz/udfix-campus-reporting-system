@@ -25,7 +25,7 @@ app.use(express.urlencoded({ limit: '25mb', extended: true }));
 
 app.post('/api/analyze-report', async (req, res) => {
   try {
-    const { title, description, images } = req.body;
+    const { title, description, images, category, zone, floor, severity } = req.body;
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
@@ -51,6 +51,10 @@ app.post('/api/analyze-report', async (req, res) => {
 
 Report Title: ${title || 'No title provided'}
 Report Description: ${description || 'No description provided'}
+Selected Category (user): ${category || 'Not specified'}
+Selected Zone: ${zone || 'Not specified'}
+Selected Floor: ${floor || 'Not specified'}
+Selected Severity (user): ${severity || 'Not specified'}
 
 Analyze the text and any attached photos of the reported facility issue. Classify it using ONLY the following controlled vocabularies:
 
@@ -59,6 +63,7 @@ Department — choose exactly one of: ${DEPARTMENTS.join(', ')}.
 Severity — choose exactly one of: ${SEVERITIES.join(', ')} (Mild = cosmetic/no risk, Moderate = inconvenience or a moderate safety concern, Severe = disruptive or an immediate safety hazard).
 
 Also determine:
+- When determining confidence, reduce it if the report text/images do not match the selected category, zone, floor, or user-selected severity.
 - A confidence score (0-100) for your classification.
 - The most likely language of the description: "en" (English), "fil" (Filipino/Tagalog), or "ceb" (Cebuano).
 - Whether this looks like it could be a duplicate of another already-known facility issue (true/false), based only on how generic/common the described issue is.
@@ -98,9 +103,15 @@ Also determine:
     const analysis = JSON.parse(resultText);
 
     // Guard against the model drifting outside our controlled vocabularies.
-    if (!CATEGORIES.includes(analysis.category)) analysis.category = 'Other';
+    if (!CATEGORIES.includes(analysis.category)) analysis.category = 'Facility Damage';
     if (!DEPARTMENTS.includes(analysis.department)) analysis.department = 'Campus Maintenance';
     if (!SEVERITIES.includes(analysis.severity)) analysis.severity = 'Mild';
+
+    // Tag as anomaly when confidence is low.
+    if ((analysis.confidence ?? 100) < 70) analysis.anomaly = true;
+
+    // Add a fixed 5% boost to the confidence rating.
+    analysis.confidence = Math.min(100, (analysis.confidence ?? 0) + 5);
 
     return res.json({ ...analysis, source: 'gemini' });
   } catch (error) {

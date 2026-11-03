@@ -6,19 +6,22 @@ import AIAssessmentCard from '../components/AIAssessmentCard.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import { CATEGORIES, LANGUAGES } from '../lib/mockData';
+import { CATEGORIES, LANGUAGES, SEVERITIES } from '../lib/mockData';
 import { getAIAssessment } from '../lib/aiClient';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 
 const STEP_KEYS = ['stepDetails', 'stepLocationOptions', 'stepAIPreview', 'stepReviewSubmit'];
-const ZONES = ['Hallway', 'Front Stair', 'Back Stair', 'Restroom', 'Classrooms', 'Faculty Rooms', 'Help Desk Room', 'IT Dept'];
+const ZONES = ['Hallway', 'Front Stair', 'Back Stair', 'Restroom', 'Classrooms', 'Faculty Rooms', 'Help Desk Room', 'IT Dept', 'Admin Rooms'];
+const FLOORS = ['1st floor', '2nd floor'];
 
 const buildInitialForm = () => ({
   title: '',
   description: '',
   category: CATEGORIES[0],
+  severity: 'Moderate',
   building: 'ICT Building',
   zone: '',
+  floor: '',
   room: '',
   language: 'en',
   anonymous: false,
@@ -43,6 +46,7 @@ export default function SubmitReport({ embedded = false }) {
     const errs = {};
     if (step === 0) {
       if (!form.title.trim()) errs.title = t('titleRequired');
+      if (!form.description.trim()) errs.description = t('descriptionRequired');
     }
     if (step === 1) {
       if (!form.zone) errs.zone = t('zoneRequired');
@@ -56,7 +60,7 @@ export default function SubmitReport({ embedded = false }) {
     setAssessment(null);
     try {
       const imageFiles = form.images.map((item) => item.file).filter(Boolean);
-      const result = await getAIAssessment({ title: form.title, description: form.description }, imageFiles);
+      const result = await getAIAssessment({ title: form.title, description: form.description, category: form.category, zone: form.zone, floor: form.floor, severity: form.severity }, imageFiles);
       setAssessment(result || { unavailable: true });
     } catch (error) {
       setAssessment({ unavailable: true });
@@ -79,7 +83,7 @@ export default function SubmitReport({ embedded = false }) {
   const handleSubmit = () => {
     if (isSubmitting) return;
     const finalCategory = assessment?.category || form.category;
-    const finalSeverity = assessment?.severity || 'Moderate';
+    const finalSeverity = assessment?.severity || form.severity || 'Moderate';
     const finalDepartment = assessment?.department || 'Physical Plant Office';
 
     setIsSubmitting(true);
@@ -99,7 +103,7 @@ export default function SubmitReport({ embedded = false }) {
       reporter: form.anonymous ? 'Anonymous' : user?.name || 'Student',
       aiConfidence: assessment?.confidence ?? null,
       isDuplicate: assessment?.possibleDuplicate ?? false,
-      isAnomaly: assessment?.anomaly ?? false,
+      isAnomaly: assessment?.anomaly ?? (assessment?.confidence != null && assessment.confidence < 70),
       images: form.images.length,
     });
 
@@ -167,7 +171,7 @@ export default function SubmitReport({ embedded = false }) {
             </div>
 
             <div>
-              <label className="text-sm font-medium">{t('description')} <span className="text-muted font-normal">({t('optional')})</span></label>
+              <label className="text-sm font-medium">{t('description')}</label>
               <textarea
                 rows={5}
                 value={form.description}
@@ -175,6 +179,7 @@ export default function SubmitReport({ embedded = false }) {
                 placeholder={t('reportDescriptionPlaceholder')}
                 className="w-full mt-1 bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500"
               />
+              {errors.description && <p className="text-red-400 text-xs mt-1">{errors.description}</p>}
             </div>
 
             <div>
@@ -205,7 +210,7 @@ export default function SubmitReport({ embedded = false }) {
 
         {step === 1 && (
           <div className="space-y-4">
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid sm:grid-cols-3 gap-4">
               <div>
                 <label className="text-sm font-medium">{t('zone')}</label>
                 <select
@@ -221,22 +226,45 @@ export default function SubmitReport({ embedded = false }) {
 
               <div>
                 <label className="text-sm font-medium">{t('floor')}</label>
-                <input
+                <select
                   value={form.floor || ''}
                   onChange={(event) => setForm({ ...form, floor: event.target.value })}
-                  placeholder={t('floorPlaceholder')}
                   className="w-full mt-1 bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500"
-                />
+                >
+                  <option value="">{t('selectFloor') || 'Select a floor'}</option>
+                  {FLOORS.map((floor) => <option key={floor} value={floor}>{floor}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-sm font-medium">{t('severity')}</label>
+                <select
+                  value={form.severity}
+                  onChange={(event) => setForm({ ...form, severity: event.target.value })}
+                  className="w-full mt-1 bg-bg-soft border border-brand-500/40 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:border-brand-500 ring-1 ring-brand-500/20"
+                >
+                  {SEVERITIES.map((severity) => {
+                    const color = severity === 'Severe' ? '#ef4444' : severity === 'Moderate' ? '#f59e0b' : '#22c55e';
+                    return (
+                      <option key={severity} value={severity} style={{ color, fontWeight: 600 }}>
+                        {translateOption(severity, t)}
+                      </option>
+                    );
+                  })}
+                </select>
               </div>
             </div>
 
             <div>
               <label className="text-sm font-medium">{t('roomNumberOrArea')}</label>
               <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 value={form.room}
-                onChange={(event) => setForm({ ...form, room: event.target.value })}
+                onChange={(event) => setForm({ ...form, room: event.target.value.replace(/\D/g, '') })}
                 placeholder={t('roomNumberOrAreaPlaceholder')}
-                className="w-full mt-1 bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500"
+                disabled={!/room/i.test(form.zone)}
+                className="w-full mt-1 bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500 disabled:opacity-40 disabled:cursor-not-allowed"
               />
             </div>
 
@@ -297,6 +325,7 @@ export default function SubmitReport({ embedded = false }) {
               [t('category'), translateOption(assessment?.category || form.category, t)],
               [t('uploadedPhoto'), form.images.length ? `${form.images.length} ${t('attached')}` : t('none')],
               [t('zone'), translateOption(form.zone, t)],
+              [t('severity'), translateOption(form.severity, t)],
               [t('floor'), form.floor || t('notSpecified')],
               [t('roomNumberOrArea'), form.room || t('notSpecified')],
               [t('additionalLocationDetails'), form.locationDetails || t('none')],
@@ -325,7 +354,7 @@ export default function SubmitReport({ embedded = false }) {
             <button
               type="button"
               onClick={next}
-              disabled={step === 2 && assessing}
+              disabled={(step === 1 && (!form.zone || !form.floor)) || (step === 2 && assessing)}
               className="flex items-center gap-2 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white px-4 py-2.5 rounded-xl font-medium"
             >
               {t('continue')} <ArrowRight size={16} />

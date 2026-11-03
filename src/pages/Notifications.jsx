@@ -48,12 +48,13 @@ export default function Notifications() {
 
       <div className="space-y-3">
         {filtered.map((n) => (
-          <div key={n.id} className={`flex items-start gap-3 bg-bg-card border rounded-2xl p-4 ${n.read ? 'border-border' : 'border-brand-600/50'}`}>
+          <div key={n.id} className={`flex items-start gap-3 border rounded-2xl p-4 ${n.type === 'critical' || n.title?.toLowerCase().includes('anomaly') ? 'bg-red-500/5 border-red-500/40' : n.read ? 'bg-bg-card border-border' : 'bg-bg-card border-brand-600/50'}`}>
             <div className="w-9 h-9 rounded-xl bg-bg-soft flex items-center justify-center shrink-0">
               {ICONS[n.type] || <Bell size={16} />}
             </div>
             <div className="flex-1">
               <div className="font-medium">{n.title}</div>
+              {n.author && <div className="text-muted text-xs mt-0.5">from {n.author}</div>}
               <div className="text-muted text-sm">{n.body}</div>
               <div className="text-muted text-xs mt-1">{n.date}</div>
             </div>

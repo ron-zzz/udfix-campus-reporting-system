@@ -44,12 +44,23 @@ export default function ReportDetails() {
         <ArrowLeft size={16} /> Back
       </button>
 
+      {report.isAnomaly && (
+        <div className="mb-4 flex items-center gap-2 bg-red-500/10 border border-red-500/40 text-red-400 rounded-xl p-3 text-sm font-medium">
+          <ShieldAlert size={16} /> This report was flagged as an anomaly and requires priority review.
+        </div>
+      )}
+
       <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
           <div className="flex items-center gap-2 flex-wrap mb-2">
             <span className="text-brand-400 font-mono text-sm">{report.id}</span>
             <StatusBadge status={report.status} />
             <SeverityBadge severity={report.severity} />
+            {report.isAnomaly && (
+              <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-xs font-semibold flex items-center gap-1">
+                <ShieldAlert size={12} /> {t('anomaly')}
+              </span>
+            )}
           </div>
           <h1 className="text-2xl font-bold">{report.title}</h1>
         </div>
@@ -92,7 +103,7 @@ export default function ReportDetails() {
           <div className="bg-bg-card border border-border rounded-2xl p-5">
             <h3 className="font-semibold mb-2 flex items-center gap-2"><Sparkles size={16} className="text-brand-400"/> AI Assessment</h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
-              <div><div className="text-muted text-xs mb-1">Confidence</div><div className="text-brand-400 font-medium">{report.aiConfidence}%</div></div>
+              <div><div className="text-muted text-xs mb-1">Confidence</div><div className={`${report.isAnomaly ? 'text-red-400' : 'text-brand-400'} font-medium`}>{report.aiConfidence}%</div></div>
               <div><div className="text-muted text-xs mb-1">Possible Duplicate</div><div>{report.isDuplicate ? 'Yes' : 'No'}</div></div>
               <div><div className="text-muted text-xs mb-1">Anomaly</div><div>{report.isAnomaly ? 'Flagged' : 'None'}</div></div>
             </div>

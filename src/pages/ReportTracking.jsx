@@ -16,6 +16,7 @@ export default function ReportTracking() {
   const [category, setCategory] = useState('All');
   const [status, setStatus] = useState('All');
   const [severity, setSeverity] = useState('All');
+  const [anomalyOnly, setAnomalyOnly] = useState(false);
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
 
@@ -26,15 +27,17 @@ export default function ReportTracking() {
         matchesQ &&
         (category === 'All' || r.category === category) &&
         (status === 'All' || r.status === status) &&
-        (severity === 'All' || normalizeSeverity(r.severity) === severity)
+        (severity === 'All' || normalizeSeverity(r.severity) === severity) &&
+        (!anomalyOnly || r.isAnomaly)
       );
     });
     const sevRank = { Mild: 0, Moderate: 1, Severe: 2 };
     if (sort === 'newest') list = [...list].sort((a, b) => (a.date < b.date ? 1 : -1));
     if (sort === 'oldest') list = [...list].sort((a, b) => (a.date > b.date ? 1 : -1));
     if (sort === 'severity') list = [...list].sort((a, b) => sevRank[normalizeSeverity(b.severity)] - sevRank[normalizeSeverity(a.severity)]);
+    if (anomalyOnly) list = [...list].sort((a, b) => (b.isAnomaly ? 1 : 0) - (a.isAnomaly ? 1 : 0));
     return list;
-  }, [reports, q, category, status, severity, sort]);
+  }, [reports, q, category, status, severity, sort, anomalyOnly]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -58,6 +61,12 @@ export default function ReportTracking() {
               { value: 'severity', label: 'Highest severity' },
             ]}
           />
+          <button
+            onClick={() => { setAnomalyOnly((v) => !v); setPage(1); }}
+            className={`px-3 py-2 rounded-xl text-sm border ${anomalyOnly ? 'bg-red-500/15 text-red-400 border-red-500/40' : 'border-border text-muted hover:bg-bg-soft'}`}
+          >
+            Anomalies only
+          </button>
         </div>
       </div>
 

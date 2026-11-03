@@ -1,13 +1,18 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { loadJSON, saveJSON } from '../lib/storage';
-import { SEED_REPORTS, SEED_NOTIFICATIONS, normalizeSeverity, normalizeStatus } from '../lib/mockData';
+import { SEED_REPORTS, SEED_NOTIFICATIONS, DEMO_REPORTS, normalizeSeverity, normalizeStatus } from '../lib/mockData';
 
 const ReportsContext = createContext(null);
 
 let nextIdCounter = SEED_REPORTS.length + 1;
 
 export function ReportsProvider({ children }) {
-  const [reports, setReports] = useState(() => loadJSON('reports', SEED_REPORTS).map((report) => {
+  const [reports, setReports] = useState(() => {
+    const stored = loadJSON('reports', null);
+    const base = Array.isArray(stored) ? stored : [...SEED_REPORTS, ...DEMO_REPORTS];
+    const existingIds = new Set(base.map((r) => r.id));
+    const merged = [...base, ...DEMO_REPORTS.filter((r) => !existingIds.has(r.id))];
+    return merged.map((report) => {
     const timeline = (report.timeline || []).reduce((steps, step) => {
       const normalizedStep = { ...step, status: normalizeStatus(step.status) };
       if (steps[steps.length - 1]?.status !== normalizedStep.status) steps.push(normalizedStep);
@@ -19,7 +24,8 @@ export function ReportsProvider({ children }) {
       status: normalizeStatus(report.status),
       timeline,
     };
-  }));
+  });
+});
   const [notifications, setNotifications] = useState(() => loadJSON('notifications', SEED_NOTIFICATIONS));
 
   useEffect(() => saveJSON('reports', reports), [reports]);
@@ -42,11 +48,13 @@ export function ReportsProvider({ children }) {
       title: 'Report submitted',
       body: `${id} has been submitted for review.`,
       type: 'info',
+      author: 'System',
+      reportId: id,
     });
     return newReport;
   };
 
-  const updateReport = (id, updates) => {
+  const updateReport = (id, updates, author = 'Administrator') => {
     let statusChanged = false;
     let newStatus = null;
 
@@ -73,6 +81,8 @@ export function ReportsProvider({ children }) {
         title: 'Report status updated',
         body: `Report ${id} is now marked as ${newStatus}.`,
         type: 'info',
+        author,
+        reportId: id,
       });
     }
 
@@ -81,6 +91,8 @@ export function ReportsProvider({ children }) {
         title: 'Severe report flagged',
         body: `Report ${id} has been escalated as a severe issue.`,
         type: 'critical',
+        author,
+        reportId: id,
       });
     }
   };
@@ -102,7 +114,7 @@ export function ReportsProvider({ children }) {
   };
 
   const addNotification = (notif) => {
-    setNotifications((prev) => [{ id: 'n' + Date.now(), read: false, date: 'Just now', ...notif }, ...prev]);
+    setNotifications((prev) => [{ id: 'n' + Date.now(), read: false, date: 'Just now', ...notif, author: notif.author || 'System', reportId: notif.reportId || null }, ...prev]);
   };
 
   const markNotificationRead = (id) => {

@@ -4,17 +4,20 @@ import StatusBadge from '../components/StatusBadge.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
 import { TextSearch, Select } from '../components/Filters.jsx';
 import Modal from '../components/Modal.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { DEPARTMENTS, STATUSES, SEVERITIES, CATEGORIES, STATUS_FILTER_OPTIONS, normalizeSeverity } from '../lib/mockData';
 
 export default function CaseManagement() {
+  const { user } = useAuth();
   const { reports, updateReport } = useReports();
   const { addToast } = useToast();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('All');
   const [category, setCategory] = useState('All');
   const [severity, setSeverity] = useState('All');
+  const [anomalyOnly, setAnomalyOnly] = useState(false);
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState({});
 
@@ -25,7 +28,8 @@ export default function CaseManagement() {
         return matchesQ &&
           (status === 'All' || r.status === status) &&
           (category === 'All' || r.category === category) &&
-          (severity === 'All' || normalizeSeverity(r.severity) === severity);
+          (severity === 'All' || normalizeSeverity(r.severity) === severity) &&
+          (!anomalyOnly || r.isAnomaly);
       }),
     [reports, q, status, category, severity]
   );
@@ -36,13 +40,13 @@ export default function CaseManagement() {
   };
 
   const save = () => {
-    updateReport(editing.id, draft);
+    updateReport(editing.id, draft, user?.name || 'Administrator');
     addToast(`${editing.id} case updated.`, 'success');
     setEditing(null);
   };
 
   const resolve = (r) => {
-    updateReport(r.id, { status: 'Resolved' });
+    updateReport(r.id, { status: 'Resolved' }, user?.name || 'Administrator');
     addToast(`${r.id} marked as resolved.`, 'success');
   };
 
@@ -60,6 +64,13 @@ export default function CaseManagement() {
         <Select label="Severity" value={severity} onChange={setSeverity} options={SEVERITIES} />
       </div>
 
+      <button
+        onClick={() => setAnomalyOnly((v) => !v)}
+        className={`mb-4 px-3 py-2 rounded-xl text-sm border ${anomalyOnly ? 'bg-red-500/15 text-red-400 border-red-500/40' : 'border-border text-muted hover:bg-bg-soft'}`}
+      >
+        Anomalies only
+      </button>
+
       <div className="bg-bg-card border border-border rounded-2xl overflow-x-auto">
         <table className="w-full text-sm min-w-[820px]">
           <thead>
@@ -74,9 +85,12 @@ export default function CaseManagement() {
           </thead>
           <tbody>
             {filtered.map((r) => (
-              <tr key={r.id} className="border-b border-border last:border-0 hover:bg-bg-soft/40">
+              <tr key={r.id} className={`border-b border-border last:border-0 hover:bg-bg-soft/40 ${r.isAnomaly ? 'bg-red-500/5' : ''}`}>
                 <td className="p-4 font-mono text-brand-400">{r.id}</td>
-                <td className="p-4">{r.title}</td>
+                <td className="p-4">
+                {r.title}
+                {r.isAnomaly && <span className="ml-2 px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-xs font-semibold">Anomaly</span>}
+              </td>
                 <td className="p-4 text-muted">{r.department}</td>
                 <td className="p-4"><SeverityBadge severity={r.severity} /></td>
                 <td className="p-4"><StatusBadge status={r.status} /></td>

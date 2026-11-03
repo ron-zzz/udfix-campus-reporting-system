@@ -6,7 +6,7 @@ import PageHeader from '../components/PageHeader.jsx';
 import DashboardCard from '../components/DashboardCard.jsx';
 import ReportCard from '../components/ReportCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
-import { CATEGORIES, MONTHLY_TRENDS, DEMO_REPORTS, normalizeSeverity, normalizeStatus } from '../lib/mockData';
+import { CATEGORIES, MONTHLY_TRENDS, normalizeSeverity, normalizeStatus } from '../lib/mockData';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 
 const SEV_COLORS = { Severe: '#e66b68', Moderate: '#d99a25', Mild: '#008363' };
@@ -18,7 +18,7 @@ export default function AdminDashboard() {
   const { reports } = useReports();
   const { t } = useLanguage();
   const navigate = useNavigate();
-  const displayReports = [...DEMO_REPORTS, ...reports].map((report) => ({
+  const displayReports = reports.map((report) => ({
     ...report,
     severity: normalizeSeverity(report.severity),
     status: normalizeStatus(report.status),
@@ -48,6 +48,22 @@ export default function AdminDashboard() {
   return (
     <div>
       <PageHeader title={t('adminDashboard')} subtitle={t('campusOverview')} />
+
+      {anomalies.length > 0 && (
+        <div className="mb-6 bg-red-500/10 border border-red-500/40 rounded-2xl p-4 sm:p-5">
+          <div className="flex items-center gap-2 text-red-400 font-semibold mb-3">
+            <AlertTriangle size={18} /> {anomalies.length} Anomaly Alert{anomalies.length > 1 ? 's' : ''} Requiring Priority Review
+          </div>
+          <div className="space-y-2">
+            {anomalies.slice(0, 5).map((r) => (
+              <button key={r.id} onClick={() => navigate(`/reports/${r.id}`)} className="w-full text-left flex items-center justify-between text-sm bg-bg-soft rounded-xl px-3 py-2 hover:bg-border/40">
+                <span className="text-ink">{r.id} — {r.title}</span>
+                <span className="text-red-400 text-xs font-semibold">Flagged</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
         <DashboardCard label={t('totalReports')} value={total} icon={<FileText size={18} />} trend={`14% ${t('vsLastMonth')}`} />

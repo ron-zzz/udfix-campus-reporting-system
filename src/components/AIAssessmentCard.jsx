@@ -57,7 +57,7 @@ export default function AIAssessmentCard({ assessment, loading }) {
         </div>
         <div>
           <div className="text-muted text-xs mb-1">{t('confidence')}</div>
-          <div className="font-medium text-brand-400">{confidence}%</div>
+          <div className={`font-medium ${anomaly ? 'text-red-400' : 'text-brand-400'}`}>{confidence}%</div>
         </div>
         <div>
           <div className="text-muted text-xs mb-1">{t('assignedDepartment')}</div>

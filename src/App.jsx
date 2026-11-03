@@ -67,13 +67,13 @@ export default function App() {
           <Route path="/dashboard" element={<StudentDashboard />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/help" element={<Help />} />
+          <Route path="/notifications" element={<Notifications />} />
         </Route>
 
         <Route element={<StudentBlockedRoute />}>
           <Route path="/submit-report" element={<SubmitReport />} />
           <Route path="/report-tracking" element={<ReportTracking />} />
           <Route path="/analytics" element={<Analytics />} />
-          <Route path="/notifications" element={<Notifications />} />
         </Route>
 
         <Route path="/reports/:id" element={<ReportDetails />} />
