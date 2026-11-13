@@ -8,7 +8,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { LANGUAGES } from '../lib/mockData';
 
 export default function Profile() {
-  const { user, logout } = useAuth();
+  const { user, logout, changePassword } = useAuth();
   const { lang, setLang, t } = useLanguage();
   const { addToast } = useToast();
   const navigate = useNavigate();
@@ -18,12 +18,24 @@ export default function Profile() {
 
   const toggleNotif = (key) => setNotifSettings((s) => ({ ...s, [key]: !s[key] }));
 
-  const changePassword = (e) => {
+  const submitPasswordChange = async (e) => {
     e.preventDefault();
     if (!pw.current || !pw.next || !pw.confirm) return addToast(t('fillPasswordFields'), 'warning');
     if (pw.next !== pw.confirm) return addToast(t('passwordsDoNotMatch'), 'warning');
+    if (pw.next.length < 8) return addToast('New password must be at least 8 characters.', 'warning');
+    const result = await changePassword(pw.current, pw.next);
+    if (!result.ok) return addToast(`Could not update password: ${result.error}`, 'error');
     addToast(t('passwordUpdated'), 'success');
     setPw({ current: '', next: '', confirm: '' });
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate('/');
+    } catch (error) {
+      addToast(`Could not sign out: ${error.message}`, 'error');
+    }
   };
 
   return (
@@ -41,7 +53,7 @@ export default function Profile() {
             <span className="mt-2 text-xs bg-brand-500/15 text-brand-400 px-2 py-0.5 rounded-full capitalize">{translateOption(user?.role, t)}</span>
           </div>
           <button
-            onClick={() => { logout(); navigate('/'); }}
+            onClick={handleLogout}
             className="w-full mt-5 flex items-center justify-center gap-2 border border-red-500/30 text-red-400 hover:bg-red-500/10 py-2.5 rounded-xl text-sm font-medium"
           >
             <LogOut size={14} /> {t('logout')}
@@ -89,7 +101,7 @@ export default function Profile() {
 
           <div className="bg-bg-card border border-border rounded-2xl p-5">
             <h3 className="font-semibold mb-4 flex items-center gap-2"><Lock size={16} className="text-brand-400"/> {t('changePassword')}</h3>
-            <form onSubmit={changePassword} className="space-y-3">
+            <form onSubmit={submitPasswordChange} className="space-y-3">
               <input type="password" placeholder={t('currentPassword')} value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} className="w-full bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
               <input type="password" placeholder={t('newPassword')} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} className="w-full bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
               <input type="password" placeholder={t('confirmNewPassword')} value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} className="w-full bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500" />

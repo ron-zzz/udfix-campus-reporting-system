@@ -11,7 +11,7 @@ import { useLanguage } from '../context/LanguageContext.jsx';
 
 export default function StudentDashboard() {
   const { user } = useAuth();
-  const { reports, notifications, markNotificationRead, markAllNotificationsRead } = useReports();
+  const { reports, notifications, markNotificationRead, markAllNotificationsRead, deleteOpenReport } = useReports();
   const { t } = useLanguage();
   const navigate = useNavigate();
 
@@ -56,7 +56,13 @@ export default function StudentDashboard() {
           <p className="text-muted text-sm">You haven’t submitted any reports yet.</p>
         ) : (
           <div className="space-y-4">
-            {recentMine.map((r) => <ReportCard key={r.id} report={r} />)}
+            {recentMine.map((r) => (
+              <ReportCard
+                key={r.id}
+                report={r}
+                onDelete={r.ownerId === user?.id && r.status !== 'Resolved' ? deleteOpenReport : undefined}
+              />
+            ))}
           </div>
         )}
       </div>

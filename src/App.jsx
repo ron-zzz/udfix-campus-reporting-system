@@ -8,6 +8,7 @@ import Login from './pages/Login.jsx';
 import AdminLogin from './pages/AdminLogin.jsx';
 import Register from './pages/Register.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
+import PasswordReset from './pages/PasswordReset.jsx';
 import StudentDashboard from './pages/StudentDashboard.jsx';
 import SubmitReport from './pages/SubmitReport.jsx';
 import ReportTracking from './pages/ReportTracking.jsx';
@@ -61,10 +62,12 @@ export default function App() {
       <Route path="/admin-login" element={<AdminLogin />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<PasswordReset />} />
 
       <Route element={<ProtectedLayout />}>
         <Route element={<StudentRoute />}>
           <Route path="/dashboard" element={<StudentDashboard />} />
+          <Route path="/report-tracking" element={<ReportTracking />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/help" element={<Help />} />
           <Route path="/notifications" element={<Notifications />} />
@@ -72,7 +75,6 @@ export default function App() {
 
         <Route element={<StudentBlockedRoute />}>
           <Route path="/submit-report" element={<SubmitReport />} />
-          <Route path="/report-tracking" element={<ReportTracking />} />
           <Route path="/analytics" element={<Analytics />} />
         </Route>
 

@@ -1,30 +1,33 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShieldCheck, User, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 
 export default function AdminLogin() {
-  const { adminLogin } = useAuth();
+  const { adminLogin, authError } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ username: '', password: '' });
+  const [form, setForm] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
 
-    if (!form.username.trim() || !form.password.trim()) {
-      setError('Username and password are required.');
+    if (!form.email.trim() || !form.password) {
+      setError('Email and password are required.');
       return;
     }
 
-    const result = adminLogin(form.username, form.password);
+    setIsSubmitting(true);
+    const result = await adminLogin(form.email, form.password);
+    setIsSubmitting(false);
 
     if (!result.ok) {
-      setError(result.error === 'Invalid username or password.' ? 'Invalid administrator username or password.' : result.error);
+      setError(result.error);
       return;
     }
 
@@ -48,18 +51,19 @@ export default function AdminLogin() {
           <p className="text-muted text-sm mb-6">Use your administrator account to continue.</p>
 
           <form onSubmit={submit} className="space-y-4">
-            {error && <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-xl p-3">{error}</div>}
+            {(error || authError) && <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-xl p-3">{error || authError}</div>}
 
             <div>
-              <label className="text-sm font-medium">Username</label>
+              <label className="text-sm font-medium">Administrator Email</label>
               <div className="relative mt-1">
-                <User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                 <input
-                  type="text"
-                  value={form.username}
-                  onChange={(e) => setForm({ ...form, username: e.target.value })}
+                  type="email"
+                  autoComplete="username"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
                   className="w-full bg-bg-soft border border-border rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-brand-500"
-                  placeholder="admin"
+                  placeholder="admin@school.edu"
                 />
               </div>
             </div>
@@ -81,8 +85,8 @@ export default function AdminLogin() {
               </div>
             </div>
 
-            <button type="submit" className="w-full bg-brand-600 hover:bg-brand-500 text-white py-2.5 rounded-xl font-medium flex items-center justify-center gap-2">
-              Log In <ArrowRight size={16} />
+            <button disabled={isSubmitting} type="submit" className="w-full bg-brand-600 hover:bg-brand-500 disabled:opacity-60 text-white py-2.5 rounded-xl font-medium flex items-center justify-center gap-2">
+              {isSubmitting ? 'Signing in…' : 'Log In'} <ArrowRight size={16} />
             </button>
           </form>
 

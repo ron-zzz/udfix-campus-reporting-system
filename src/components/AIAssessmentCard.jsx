@@ -24,7 +24,7 @@ export default function AIAssessmentCard({ assessment, loading }) {
     );
   }
 
-  const { category, severity, confidence, department, detectedLanguage, possibleDuplicate, anomaly, source, reasoning, safetyTip, fallbackReason } = assessment;
+  const { category, severity, confidence, detectedLanguage, possibleDuplicate, anomaly, source, reasoning, safetyTip } = assessment;
   const langLabel = { en: 'English', fil: 'Filipino' }[detectedLanguage] || 'English';
   const isLive = source === 'gemini';
 
@@ -60,16 +60,16 @@ export default function AIAssessmentCard({ assessment, loading }) {
           <div className={`font-medium ${anomaly ? 'text-red-400' : 'text-brand-400'}`}>{confidence}%</div>
         </div>
         <div>
-          <div className="text-muted text-xs mb-1">{t('assignedDepartment')}</div>
-          <div className="font-medium">{translateOption(department, t)}</div>
-        </div>
-        <div>
           <div className="text-muted text-xs mb-1 flex items-center gap-1"><Languages size={12}/> {t('detectedLanguage')}</div>
           <div className="font-medium">{langLabel}</div>
         </div>
         <div>
           <div className="text-muted text-xs mb-1 flex items-center gap-1"><Copy size={12}/> {t('possibleDuplicate')}</div>
-          <div className="font-medium">{possibleDuplicate ? t('similarReportFound') : t('no')}</div>
+          <div className="font-medium">
+            {assessment.duplicateCheckError
+              ? t('duplicateCheckUnavailable')
+              : possibleDuplicate ? t('similarReportFound') : t('no')}
+          </div>
         </div>
       </div>
       {anomaly && (

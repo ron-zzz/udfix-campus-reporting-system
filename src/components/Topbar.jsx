@@ -4,12 +4,14 @@ import { Search, Bell, ChevronDown, Menu, LogOut, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 
 export default function Topbar({ onMenuClick }) {
   const { user, logout } = useAuth();
   const { notifications, markNotificationRead, markAllNotificationsRead } = useReports();
   const { t } = useLanguage();
+  const { addToast } = useToast();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -95,9 +97,13 @@ export default function Topbar({ onMenuClick }) {
                 <User size={14} /> {t('profileSettings')}
               </button>
               <button
-                onClick={() => {
-                  logout();
-                  navigate(user?.role === 'admin' ? '/admin/login' : '/');
+                onClick={async () => {
+                  try {
+                    await logout();
+                    navigate('/');
+                  } catch (error) {
+                    addToast(`Could not sign out: ${error.message}`, 'error');
+                  }
                   setMenuOpen(false);
                 }}
                 className="flex w-full items-center gap-2 border-t border-border px-4 py-2.5 text-left text-sm text-red-400 transition hover:bg-bg-soft"

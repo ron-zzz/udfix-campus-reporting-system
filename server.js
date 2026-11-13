@@ -2,7 +2,7 @@
 //
 // Adapted from AnshiPandey/CivicAI (https://github.com/AnshiPandey/CivicAI) — its
 // server-side pattern of calling Google's Gemini API with a structured JSON response
-// schema, retargeted here to campus-facility categories/severities/departments instead
+// schema, retargeted here to campus-facility categories and severities instead
 // of CivicAI's general civic-issue schema.
 //
 // This is a small standalone Express server, separate from the Vite dev server. Run it
@@ -12,7 +12,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { GoogleGenAI, Type } from '@google/genai';
-import { CATEGORIES, DEPARTMENTS, SEVERITIES } from './src/lib/mockData.js';
+import { CATEGORIES, SEVERITIES } from './src/lib/mockData.js';
 
 dotenv.config();
 
@@ -59,14 +59,12 @@ Selected Severity (user): ${severity || 'Not specified'}
 Analyze the text and any attached photos of the reported facility issue. Classify it using ONLY the following controlled vocabularies:
 
 Category — choose exactly one of: ${CATEGORIES.join(', ')}.
-Department — choose exactly one of: ${DEPARTMENTS.join(', ')}.
 Severity — choose exactly one of: ${SEVERITIES.join(', ')} (Mild = cosmetic/no risk, Moderate = inconvenience or a moderate safety concern, Severe = disruptive or an immediate safety hazard).
 
 Also determine:
 - When determining confidence, reduce it if the report text/images do not match the selected category, zone, floor, or user-selected severity.
 - A confidence score (0-100) for your classification.
 - The most likely language of the description: "en" (English), "fil" (Filipino/Tagalog), or "ceb" (Cebuano).
-- Whether this looks like it could be a duplicate of another already-known facility issue (true/false), based only on how generic/common the described issue is.
 - Whether this report shows anomalous patterns worth flagging for priority human review — e.g. an urgent safety hazard, inconsistent text/image, or a likely fake/prank report (true/false).
 - A short one-to-two sentence plain-language reasoning for your classification.
 - One short, practical safety tip for students near this issue while it's unresolved.`;
@@ -82,18 +80,16 @@ Also determine:
           type: Type.OBJECT,
           properties: {
             category: { type: Type.STRING, description: `One of: ${CATEGORIES.join(', ')}` },
-            department: { type: Type.STRING, description: `One of: ${DEPARTMENTS.join(', ')}` },
             severity: { type: Type.STRING, description: `One of: ${SEVERITIES.join(', ')}` },
             confidence: { type: Type.INTEGER, description: 'Confidence percentage, 0-100.' },
             detectedLanguage: { type: Type.STRING, description: 'One of: en, fil, ceb.' },
-            possibleDuplicate: { type: Type.BOOLEAN },
             anomaly: { type: Type.BOOLEAN },
             reasoning: { type: Type.STRING },
             safetyTip: { type: Type.STRING },
           },
           required: [
-            'category', 'department', 'severity', 'confidence',
-            'detectedLanguage', 'possibleDuplicate', 'anomaly', 'reasoning', 'safetyTip',
+            'category', 'severity', 'confidence',
+            'detectedLanguage', 'anomaly', 'reasoning', 'safetyTip',
           ],
         },
       },
@@ -104,7 +100,6 @@ Also determine:
 
     // Guard against the model drifting outside our controlled vocabularies.
     if (!CATEGORIES.includes(analysis.category)) analysis.category = 'Facility Damage';
-    if (!DEPARTMENTS.includes(analysis.department)) analysis.department = 'Campus Maintenance';
     if (!SEVERITIES.includes(analysis.severity)) analysis.severity = 'Mild';
 
     // Tag as anomaly when confidence is low.

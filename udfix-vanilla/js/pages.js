@@ -4,7 +4,7 @@
 // This is the plain-JS stand-in for what used to be one React component per page.
 
 import { auth, reportsStore, themeStore, langStore, addToast } from './state.js';
-import { BUILDINGS, CATEGORIES, SEVERITIES, STATUSES, DEPARTMENTS, LANGUAGES, MONTHLY_TRENDS, DEMO_REPORTS, evidenceColor, simulateAssessment } from './data.js';
+import { BUILDINGS, CATEGORIES, SEVERITIES, STATUSES, LANGUAGES, MONTHLY_TRENDS, DEMO_REPORTS, evidenceColor, simulateAssessment } from './data.js';
 import { esc, severityBadge, statusBadge, pageHeader, dashboardCard, reportCard, timeline, evidenceGrid, modal, pagination, selectField } from './components.js';
 import { barChartHorizontal, barChartVertical, pieChart, lineChart } from './charts.js';
 import { getAIAssessment } from './aiClient.js';
@@ -100,7 +100,7 @@ export const Landing = {
         <div class="container feature-grid cols-4">
           ${[
             ['1', 'Submit', 'Describe the issue, pick a location, and attach a photo if you have one.'],
-            ['2', 'AI Assessment', 'Our assistant estimates category, severity, and routes it to the right department.'],
+            ['2', 'AI Assessment', 'Our assistant estimates the issue category and severity to help staff prioritize the report.'],
             ['3', 'Track', 'Follow status updates in real time, from Submitted to Resolved.'],
             ['4', 'Resolved', 'Facilities staff close the loop and you get notified.'],
           ].map(([n, t, d]) => `
@@ -558,7 +558,6 @@ export const StudentDashboard = {
         floor,
         locationDetails,
         severity: ai.severity || 'Moderate',
-        department: ai.department || 'Campus Maintenance',
         anonymous: false,
         reporter: auth.user.name,
         language: langStore.lang,
@@ -709,7 +708,7 @@ function renderStep() {
       ${ai ? `
         <div class="alert alert-info mt-3">
           <strong>AI Assessment ${ai.source === 'simulated' ? '(simulated)' : ''}:</strong>
-          Severity <strong>${esc(ai.severity)}</strong>, routed to <strong>${esc(ai.department)}</strong> (${ai.confidence}% confidence).
+          Severity <strong>${esc(ai.severity)}</strong> (${ai.confidence}% confidence).
         </div>` : ''}
     </div>`;
 }
@@ -787,7 +786,6 @@ function wireSubmitStep(container) {
       building: submitState.building,
       room: submitState.room,
       severity: ai.severity || 'Minor',
-      department: ai.department || 'Campus Maintenance',
       anonymous: submitState.anonymous,
       reporter: submitState.anonymous ? 'Anonymous' : auth.user.name,
       language: langStore.lang,
@@ -932,7 +930,6 @@ export const ReportDetails = {
             <h3 style="margin:0 0 .75rem;font-weight:600">Details</h3>
             <div class="space-y-sm" style="font-size:.9rem">
               <div class="flex justify-between"><span class="muted">Category</span><span>${esc(report.category)}</span></div>
-              <div class="flex justify-between"><span class="muted">Department</span><span>${esc(report.department)}</span></div>
               <div class="flex justify-between"><span class="muted">Reported by</span><span>${report.anonymous ? 'Anonymous' : esc(report.reporter)}</span></div>
               <div class="flex justify-between"><span class="muted">Date filed</span><span>${esc(report.date)}</span></div>
               <div class="flex justify-between"><span class="muted">AI confidence</span><span>${report.aiConfidence ?? '—'}%</span></div>
@@ -1012,7 +1009,7 @@ export const FacilitiesDashboard = {
                 ${statusBadge(r.status)}${severityBadge(r.severity)}
               </div>
               <div style="font-weight:600">${esc(r.title)}</div>
-              <div class="muted" style="font-size:.875rem">${esc(r.building)} · ${esc(r.room || '')} · <span class="brand-text">${esc(r.department)}</span></div>
+              <div class="muted" style="font-size:.875rem">${esc(r.building)} · ${esc(r.room || '')}</div>
             </div>
             <div class="flex gap-2 flex-wrap">
               <button class="btn btn-outline btn-sm" data-action="view-report" data-id="${esc(r.id)}">View</button>
@@ -1187,13 +1184,12 @@ export const CaseManagement = {
       </div>
       <div class="card table-wrap" style="padding:0">
         <table class="data-table">
-          <thead><tr><th>ID</th><th>Title</th><th>Department</th><th>Severity</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+          <thead><tr><th>ID</th><th>Title</th><th>Severity</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
           <tbody>
             ${filtered.map((r) => `
               <tr>
                 <td class="mono brand-text">${esc(r.id)}</td>
                 <td>${esc(r.title)}</td>
-                <td class="muted">${esc(r.department)}</td>
                 <td>${severityBadge(r.severity)}</td>
                 <td>${statusBadge(r.status)}</td>
                 <td style="text-align:right">
@@ -1202,7 +1198,7 @@ export const CaseManagement = {
                     ${r.status !== 'Resolved' ? `<button class="btn btn-primary btn-sm" data-action="case-resolve" data-id="${esc(r.id)}">Resolve</button>` : ''}
                   </div>
                 </td>
-              </tr>`).join('') || `<tr><td colspan="6" class="text-center muted" style="padding:2rem">No matching cases.</td></tr>`}
+              </tr>`).join('') || `<tr><td colspan="5" class="text-center muted" style="padding:2rem">No matching cases.</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -1217,7 +1213,7 @@ export const CaseManagement = {
     container.querySelectorAll('[data-action="case-manage"]').forEach((btn) =>
       btn.addEventListener('click', () => {
         const r = reportsStore.reports.find((x) => x.id === btn.dataset.id);
-        caseEditing = r; caseDraft = { status: r.status, severity: r.severity, department: r.department };
+        caseEditing = r; caseDraft = { status: r.status, severity: r.severity };
         renderCaseModal(container);
       }));
     container.querySelectorAll('[data-action="case-resolve"]').forEach((btn) =>
@@ -1236,9 +1232,6 @@ function renderCaseModal(container) {
     id: 'case-manage', title: `Manage ${caseEditing.id}`,
     bodyHtml: `
       <div class="stack-form">
-        <div><label class="field-label">Assign Department</label>
-          <select class="input" id="case-dept">${DEPARTMENTS.map((d) => `<option ${d === caseDraft.department ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
-        </div>
         <div><label class="field-label">Status</label>
           <select class="input" id="case-status-sel">${STATUSES.map((s) => `<option ${s === caseDraft.status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
         </div>
@@ -1250,7 +1243,6 @@ function renderCaseModal(container) {
   });
   slot.querySelector('#case-save').addEventListener('click', () => {
     reportsStore.updateReport(caseEditing.id, {
-      department: slot.querySelector('#case-dept').value,
       status: slot.querySelector('#case-status-sel').value,
       severity: slot.querySelector('#case-sev').value,
     });

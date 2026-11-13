@@ -57,16 +57,6 @@ CATEGORIES = [
     "Other",
 ]
 
-DEPARTMENTS = [
-    "Physical Plant Office",
-    "Campus Maintenance",
-    "Plumbing Department",
-    "Electrical Department",
-    "Sanitation Services",
-    "IT Services",
-    "Safety & Security",
-]
-
 SEVERITIES = ["Minor", "Moderate", "Major", "Critical"]
 
 DATA_URL_RE = re.compile(r"^data:([^;]+);base64,(.*)$", re.DOTALL)
@@ -112,7 +102,6 @@ Report Description: {description or 'No description provided'}
 Analyze the text and any attached photos of the reported facility issue. Classify it using ONLY the following controlled vocabularies:
 
 Category — choose exactly one of: {', '.join(CATEGORIES)}.
-Department — choose exactly one of: {', '.join(DEPARTMENTS)}.
 Severity — choose exactly one of: {', '.join(SEVERITIES)} (Minor = cosmetic/no risk, Moderate = inconvenience, Major = disruptive or a moderate safety risk, Critical = immediate safety hazard).
 
 Also determine:
@@ -134,7 +123,6 @@ Also determine:
                     "type": "OBJECT",
                     "properties": {
                         "category": {"type": "STRING", "description": f"One of: {', '.join(CATEGORIES)}"},
-                        "department": {"type": "STRING", "description": f"One of: {', '.join(DEPARTMENTS)}"},
                         "severity": {"type": "STRING", "description": f"One of: {', '.join(SEVERITIES)}"},
                         "confidence": {"type": "INTEGER", "description": "Confidence percentage, 0-100."},
                         "detectedLanguage": {"type": "STRING", "description": "One of: en, fil, ceb."},
@@ -144,7 +132,7 @@ Also determine:
                         "safetyTip": {"type": "STRING"},
                     },
                     "required": [
-                        "category", "department", "severity", "confidence",
+                        "category", "severity", "confidence",
                         "detectedLanguage", "possibleDuplicate", "anomaly",
                         "reasoning", "safetyTip",
                     ],
@@ -158,8 +146,6 @@ Also determine:
         # Guard against the model drifting outside our controlled vocabularies.
         if analysis.get("category") not in CATEGORIES:
             analysis["category"] = "Other"
-        if analysis.get("department") not in DEPARTMENTS:
-            analysis["department"] = "Campus Maintenance"
         if analysis.get("severity") not in SEVERITIES:
             analysis["severity"] = "Minor"
 

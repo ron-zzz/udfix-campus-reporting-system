@@ -33,11 +33,9 @@ export async function getAIAssessment({ title, description, category, zone, floo
 
     return {
       category: data.category,
-      department: data.department,
       severity: data.severity,
       confidence: data.confidence,
       detectedLanguage: data.detectedLanguage,
-      possibleDuplicate: data.possibleDuplicate,
       anomaly: data.anomaly,
       reasoning: data.reasoning,
       safetyTip: data.safetyTip,

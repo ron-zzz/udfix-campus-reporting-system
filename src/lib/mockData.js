@@ -45,16 +45,6 @@ export function normalizeStatus(status) {
   return STATUSES.includes(normalizedStatus) ? normalizedStatus : 'Submitted';
 }
 
-export const DEPARTMENTS = [
-  'Physical Plant Office',
-  'Campus Maintenance',
-  'Plumbing Department',
-  'Electrical Department',
-  'Sanitation Services',
-  'IT Services',
-  'Safety & Security',
-];
-
 export const LANGUAGES = [
   { code: 'en', label: 'English' },
   { code: 'fil', label: 'Filipino' },
@@ -97,7 +87,6 @@ export const SEED_REPORTS = [
     room: 'Room 201',
     severity: 'Major',
     status: 'In Progress',
-    department: 'Physical Plant Office',
     anonymous: false,
     language: 'en',
     reporter: 'Maria Santos',
@@ -108,7 +97,7 @@ export const SEED_REPORTS = [
     images: 1,
     comments: [
       { author: 'Facilities Staff', text: 'Inspected the wall, scheduling repair crew.', date: daysAgo(9) },
-      { author: 'Admin', text: 'Escalated to Physical Plant Office for structural review.', date: daysAgo(10) },
+      { author: 'Admin', text: 'Escalated to the campus facilities team for structural review.', date: daysAgo(10) },
     ],
     timeline: [
       { status: 'Submitted', date: daysAgo(11) },
@@ -127,7 +116,6 @@ export const SEED_REPORTS = [
     room: 'Room 104',
     severity: 'Minor',
     status: 'Assigned',
-    department: 'Campus Maintenance',
     anonymous: false,
     language: 'en',
     reporter: 'John Dela Cruz',
@@ -136,7 +124,7 @@ export const SEED_REPORTS = [
     isDuplicate: false,
     isAnomaly: false,
     images: 2,
-    comments: [{ author: 'Admin', text: 'Assigned to Campus Maintenance for chair replacement.', date: daysAgo(8) }],
+    comments: [{ author: 'Admin', text: 'Assigned to the campus facilities team for chair replacement.', date: daysAgo(8) }],
     timeline: [
       { status: 'Submitted', date: daysAgo(9) },
       { status: 'Under Review', date: daysAgo(8) },
@@ -153,7 +141,6 @@ export const SEED_REPORTS = [
     room: 'Room Lab 3',
     severity: 'Moderate',
     status: 'Resolved',
-    department: 'Electrical Department',
     anonymous: false,
     language: 'en',
     reporter: 'Angela Reyes',
@@ -183,7 +170,6 @@ export const SEED_REPORTS = [
     room: 'Room Lobby',
     severity: 'Major',
     status: 'Under Review',
-    department: 'Plumbing Department',
     anonymous: true,
     language: 'fil',
     reporter: 'Anonymous',
@@ -208,7 +194,6 @@ export const SEED_REPORTS = [
     room: 'Room 3F Restroom',
     severity: 'Moderate',
     status: 'Submitted',
-    department: 'Sanitation Services',
     anonymous: true,
     language: 'ceb',
     reporter: 'Anonymous',
@@ -230,7 +215,6 @@ export const SEED_REPORTS = [
     room: 'Room 305',
     severity: 'Minor',
     status: 'In Progress',
-    department: 'IT Services',
     anonymous: false,
     language: 'en',
     reporter: 'Kevin Ramos',
@@ -257,7 +241,6 @@ export const SEED_REPORTS = [
     room: 'Room Stairwell S',
     severity: 'Critical',
     status: 'Submitted',
-    department: 'Safety & Security',
     anonymous: false,
     language: 'en',
     reporter: 'Patricia Lim',
@@ -279,7 +262,6 @@ export const SEED_REPORTS = [
     room: 'Room 201',
     severity: 'Major',
     status: 'Duplicate',
-    department: 'Physical Plant Office',
     anonymous: false,
     language: 'en',
     reporter: 'Carlo Villanueva',
@@ -305,7 +287,6 @@ export const SEED_REPORTS = [
     room: 'Room Side Entrance',
     severity: 'Major',
     status: 'Assigned',
-    department: 'Physical Plant Office',
     anonymous: false,
     language: 'en',
     reporter: 'Grace Fernandez',
@@ -331,7 +312,6 @@ export const SEED_REPORTS = [
     room: 'Room Locker Bay 1',
     severity: 'Critical',
     status: 'In Progress',
-    department: 'Electrical Department',
     anonymous: true,
     language: 'en',
     reporter: 'Anonymous',
@@ -357,7 +337,6 @@ export const SEED_REPORTS = [
     room: 'Room Ground Floor',
     severity: 'Minor',
     status: 'Waiting for Information',
-    department: 'Plumbing Department',
     anonymous: false,
     language: 'fil',
     reporter: 'Michael Torres',
@@ -383,7 +362,6 @@ export const SEED_REPORTS = [
     room: 'Room Cafeteria Exterior',
     severity: 'Moderate',
     status: 'Closed',
-    department: 'Sanitation Services',
     anonymous: false,
     language: 'ceb',
     reporter: 'Bea Villaruel',
@@ -417,7 +395,6 @@ export const DEMO_REPORTS = [
     locationDetails: 'Second Floor Hallway',
     severity: 'Moderate',
     status: 'Submitted',
-    department: 'Electrical Department',
     anonymous: false,
     language: 'en',
     reporter: 'Demo Administrator',
@@ -442,7 +419,6 @@ export const DEMO_REPORTS = [
     locationDetails: 'ICT Lab 2',
     severity: 'Major',
     status: 'Pending',
-    department: 'Campus Maintenance',
     anonymous: false,
     language: 'en',
     reporter: 'Demo Administrator',
@@ -461,13 +437,12 @@ export const DEMO_REPORTS = [
     description: 'Water is dripping from a ceiling tile in the ICT Building server room and needs immediate inspection.',
     category: 'Plumbing Issue',
     building: 'ICT Building',
-    zone: 'IT Dept',
+    zone: 'ICTC Building',
     floor: '2nd floor',
     room: 'Server Room',
     locationDetails: 'Server Room',
     severity: 'Critical',
     status: 'In Progress',
-    department: 'Plumbing Department',
     anonymous: false,
     language: 'en',
     reporter: 'Demo Administrator',
@@ -492,7 +467,6 @@ export const DEMO_REPORTS = [
     locationDetails: 'Side Entrance',
     severity: 'Moderate',
     status: 'Resolved',
-    department: 'Safety & Security',
     anonymous: false,
     language: 'en',
     reporter: 'Demo Administrator',
@@ -517,7 +491,6 @@ export const DEMO_REPORTS = [
     locationDetails: 'Workstation Pod 4',
     severity: 'Critical',
     status: 'Submitted',
-    department: 'Electrical Department',
     anonymous: false,
     language: 'en',
     reporter: 'Demo Administrator',
@@ -556,17 +529,17 @@ export const MONTHLY_TRENDS = [
 export function simulateAssessment({ title = '', description = '', category = '', zone = '', floor = '', severity = '' }) {
   const text = (title + ' ' + description).toLowerCase();
   const rules = [
-    { kw: ['crack', 'wall', 'ceiling', 'structural'], category: 'Facility Damage', dept: 'Physical Plant Office', severity: 'Severe' },
-    { kw: ['wire', 'wiring', 'electric', 'flicker', 'light', 'outlet'], category: 'Electrical Issue', dept: 'Electrical Department', severity: 'Severe' },
-    { kw: ['leak', 'pipe', 'faucet', 'drain', 'water', 'plumb'], category: 'Plumbing Issue', dept: 'Plumbing Department', severity: 'Moderate' },
-    { kw: ['smell', 'restroom', 'sanit', 'dirty', 'trash', 'odor'], category: 'Sanitation Concern', dept: 'Sanitation Services', severity: 'Moderate' },
-    { kw: ['chair', 'desk', 'projector', 'classroom', 'equipment'], category: 'Classroom Equipment', dept: 'Campus Maintenance', severity: 'Mild' },
-    { kw: ['computer', 'laptop', 'wifi', 'network', 'printer'], category: 'IT Equipment', dept: 'IT Services', severity: 'Mild' },
-    { kw: ['handrail', 'fire', 'unsafe', 'danger', 'security', 'theft'], category: 'Safety and Security', dept: 'Safety & Security', severity: 'Severe' },
-    { kw: ['ramp', 'wheelchair', 'accessib', 'disab'], category: 'Accessibility Concern', dept: 'Physical Plant Office', severity: 'Moderate' },
+    { kw: ['crack', 'wall', 'ceiling', 'structural'], category: 'Facility Damage', severity: 'Severe' },
+    { kw: ['wire', 'wiring', 'electric', 'flicker', 'light', 'outlet'], category: 'Electrical Issue', severity: 'Severe' },
+    { kw: ['leak', 'pipe', 'faucet', 'drain', 'water', 'plumb'], category: 'Plumbing Issue', severity: 'Moderate' },
+    { kw: ['smell', 'restroom', 'sanit', 'dirty', 'trash', 'odor'], category: 'Sanitation Concern', severity: 'Moderate' },
+    { kw: ['chair', 'desk', 'projector', 'classroom', 'equipment'], category: 'Classroom Equipment', severity: 'Mild' },
+    { kw: ['computer', 'laptop', 'wifi', 'network', 'printer'], category: 'IT Equipment', severity: 'Mild' },
+    { kw: ['handrail', 'fire', 'unsafe', 'danger', 'security', 'theft'], category: 'Safety and Security', severity: 'Severe' },
+    { kw: ['ramp', 'wheelchair', 'accessib', 'disab'], category: 'Accessibility Concern', severity: 'Moderate' },
   ];
   const match = rules.find((r) => r.kw.some((k) => text.includes(k)));
-  const fallback = { category: 'Facility Damage', dept: 'Campus Maintenance', severity: 'Mild' };
+  const fallback = { category: 'Facility Damage', severity: 'Mild' };
   const picked = match || fallback;
   let confidence = match ? 82 + Math.min(15, text.length % 16) : 0;
   // Lower confidence when the report does not align with the selected location/severity.
@@ -583,11 +556,9 @@ export function simulateAssessment({ title = '', description = '', category = ''
     : 'en';
   return {
     category: picked.category,
-    department: picked.dept,
     severity: picked.severity,
     confidence,
     detectedLanguage: languageGuess,
-    possibleDuplicate: text.includes('crack') && text.includes('stairwell'),
     anomaly: picked.severity === 'Severe' || text.includes('exposed') || text.includes('smoke') || confidence < 70,
   };
 }

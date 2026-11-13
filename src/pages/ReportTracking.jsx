@@ -1,16 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { ShieldAlert } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import ReportCard from '../components/ReportCard.jsx';
 import Pagination from '../components/Pagination.jsx';
 import { TextSearch, Select, SortSelect } from '../components/Filters.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { CATEGORIES, STATUS_FILTER_OPTIONS, SEVERITIES, normalizeSeverity } from '../lib/mockData';
 
 const PAGE_SIZE = 6;
 
 export default function ReportTracking() {
-  const { reports } = useReports();
+  const { reports, deleteOpenReport } = useReports();
+  const { user } = useAuth();
   const [params] = useSearchParams();
   const [q, setQ] = useState(params.get('q') || '');
   const [category, setCategory] = useState('All');
@@ -41,14 +44,23 @@ export default function ReportTracking() {
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const handleDelete = async (report) => {
+    const result = await deleteOpenReport(report);
+    if (result.ok && paged.length === 1 && page > 1) setPage(page - 1);
+    return result;
+  };
 
   return (
     <div>
       <PageHeader title="Report Tracking" subtitle="Search, filter, and track all your submitted reports." />
 
-      <div className="bg-bg-card border border-border rounded-2xl p-4 mb-6 space-y-4">
-        <TextSearch value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Search by title, ID, or building..." />
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="bg-bg-card border border-border rounded-2xl p-4 sm:p-5 mb-6 space-y-4">
+        <TextSearch
+          value={q}
+          onChange={(v) => { setQ(v); setPage(1); }}
+          placeholder="Search by title, ID, or building..."
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           <Select label="Category" value={category} onChange={(v) => { setCategory(v); setPage(1); }} options={CATEGORIES} />
           <Select label="Status" value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUS_FILTER_OPTIONS} />
           <Select label="Severity" value={severity} onChange={(v) => { setSeverity(v); setPage(1); }} options={SEVERITIES} />
@@ -61,11 +73,23 @@ export default function ReportTracking() {
               { value: 'severity', label: 'Highest severity' },
             ]}
           />
+        </div>
+        <div className="flex justify-end border-t border-border pt-3">
           <button
+            type="button"
+            aria-pressed={anomalyOnly}
             onClick={() => { setAnomalyOnly((v) => !v); setPage(1); }}
-            className={`px-3 py-2 rounded-xl text-sm border ${anomalyOnly ? 'bg-red-500/15 text-red-400 border-red-500/40' : 'border-border text-muted hover:bg-bg-soft'}`}
+            className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium ${
+              anomalyOnly
+                ? 'border-red-500/40 bg-red-500/10 text-red-400'
+                : 'border-border text-muted hover:bg-bg-soft hover:text-ink'
+            }`}
           >
+            <ShieldAlert size={15} />
             Anomalies only
+            <span className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${anomalyOnly ? 'bg-red-500' : 'bg-border'}`}>
+              <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${anomalyOnly ? 'translate-x-4' : ''}`} />
+            </span>
           </button>
         </div>
       </div>
@@ -76,7 +100,15 @@ export default function ReportTracking() {
         <div className="text-center py-16 text-muted">No reports match your filters.</div>
       ) : (
         <div className="grid sm:grid-cols-2 gap-4">
-          {paged.map((r) => <ReportCard key={r.id} report={r} />)}
+          {paged.map((r) => (
+            <ReportCard
+              key={r.id}
+              report={r}
+              onDelete={user?.role === 'student' && r.ownerId === user.id && r.status !== 'Resolved'
+                ? handleDelete
+                : undefined}
+            />
+          ))}
         </div>
       )}
 

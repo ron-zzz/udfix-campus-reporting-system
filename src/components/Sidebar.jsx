@@ -6,10 +6,13 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 
 const linksByRole = {
   student: [
     { to: '/dashboard', label: 'dashboard', icon: LayoutGrid },
+    { to: '/report-tracking', label: 'reportTracking', icon: ListChecks },
+    { to: '/notifications', label: 'notifications', icon: Bell },
   ],
   admin: [
     { to: '/admin/dashboard', label: 'dashboard', icon: LayoutGrid },
@@ -32,6 +35,7 @@ const linksByRole = {
 export default function Sidebar({ onNavigate }) {
   const { user, logout } = useAuth();
   const { t } = useLanguage();
+  const { addToast } = useToast();
   const navigate = useNavigate();
   const links = linksByRole[user?.role] || linksByRole.student;
 
@@ -137,10 +141,14 @@ export default function Sidebar({ onNavigate }) {
             </button>
             {user?.role === 'admin' && (
               <button
-                onClick={() => {
-                  logout();
-                  navigate('/admin/login', { replace: true });
-                  if (onNavigate) onNavigate();
+                onClick={async () => {
+                  try {
+                    await logout();
+                    navigate('/admin/login', { replace: true });
+                    if (onNavigate) onNavigate();
+                  } catch (error) {
+                    addToast(`Could not sign out: ${error.message}`, 'error');
+                  }
                 }}
                 className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-red-200 transition hover:bg-brand-700 hover:text-red-100"
               >

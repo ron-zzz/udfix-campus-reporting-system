@@ -5,9 +5,12 @@ import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
 
 export default function ProtectedLayout() {
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  if (isLoading) {
+    return <div className="min-h-screen bg-bg text-ink flex items-center justify-center">Checking your sign-in…</div>;
+  }
   if (!user) return <Navigate to="/login" replace />;
 
   return (

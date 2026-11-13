@@ -5,11 +5,10 @@ import DashboardCard from '../components/DashboardCard.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
 import Modal from '../components/Modal.jsx';
-import { EvidenceSwatch } from '../components/FileUploader.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useNavigate } from 'react-router-dom';
-import { STATUSES, evidenceColor } from '../lib/mockData';
+import { STATUSES } from '../lib/mockData';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 
 export default function FacilitiesDashboard() {
@@ -32,16 +31,17 @@ export default function FacilitiesDashboard() {
     setModal({ type: 'update', report });
   };
 
-  const submitUpdate = () => {
-    updateReport(modal.report.id, { status: newStatus });
-    if (note.trim()) addComment(modal.report.id, 'Facilities Staff', note.trim());
+  const submitUpdate = async () => {
+    const saved = await updateReport(modal.report.id, { status: newStatus });
+    if (!saved) return;
+    if (note.trim()) await addComment(modal.report.id, 'Facilities Staff', note.trim());
     addToast(t('reportUpdatedToStatus').replace('{id}', modal.report.id).replace('{status}', translateOption(newStatus, t)), 'success');
     setModal(null);
   };
 
-  const markCompleted = (report) => {
-    updateReport(report.id, { status: 'Resolved' });
-    addToast(t('reportMarkedCompleted').replace('{id}', report.id), 'success');
+  const markCompleted = async (report) => {
+    const saved = await updateReport(report.id, { status: 'Resolved' });
+    if (saved) addToast(t('reportMarkedCompleted').replace('{id}', report.id), 'success');
   };
 
   return (
@@ -66,7 +66,7 @@ export default function FacilitiesDashboard() {
                 <SeverityBadge severity={r.severity} />
               </div>
               <div className="font-semibold">{r.title}</div>
-              <div className="text-muted text-sm">{r.building} · {r.room} · <span className="text-brand-400">{translateOption(r.department, t)}</span></div>
+              <div className="text-muted text-sm">{r.building} · {r.room}</div>
             </div>
             <div className="flex gap-2 flex-wrap">
               <button onClick={() => navigate(`/reports/${r.id}`)} className="border border-border hover:bg-bg-soft text-sm px-3 py-1.5 rounded-lg flex items-center gap-1">
@@ -90,8 +90,10 @@ export default function FacilitiesDashboard() {
 
       <Modal open={modal?.type === 'evidence'} onClose={() => setModal(null)} title={`${t('evidenceTitle')} — ${modal?.report?.id || ''}`}>
         <div className="grid grid-cols-3 gap-3">
-          {Array.from({ length: modal?.report?.images || 0 }).map((_, i) => (
-            <EvidenceSwatch key={i} color={evidenceColor(i + (modal?.report?.id.length || 0))} className="h-24" />
+          {(modal?.report?.imageFiles || []).map((image) => (
+            <a key={image.id} href={image.url} target="_blank" rel="noreferrer">
+              <img src={image.url} alt={image.name} className="h-24 w-full rounded-xl border border-border object-cover" />
+            </a>
           ))}
           {(!modal?.report?.images) && <p className="text-muted text-sm col-span-3">{t('noEvidenceImages')}</p>}
         </div>

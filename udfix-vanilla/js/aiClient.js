@@ -35,7 +35,6 @@ export async function getAIAssessment({ title, description }, imageFiles = []) {
 
     return {
       category: data.category,
-      department: data.department,
       severity: data.severity,
       confidence: data.confidence,
       detectedLanguage: data.detectedLanguage,

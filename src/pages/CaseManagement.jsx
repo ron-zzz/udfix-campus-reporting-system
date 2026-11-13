@@ -7,7 +7,7 @@ import Modal from '../components/Modal.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import { DEPARTMENTS, STATUSES, SEVERITIES, CATEGORIES, STATUS_FILTER_OPTIONS, normalizeSeverity } from '../lib/mockData';
+import { STATUSES, SEVERITIES, CATEGORIES, STATUS_FILTER_OPTIONS, normalizeSeverity } from '../lib/mockData';
 
 export default function CaseManagement() {
   const { user } = useAuth();
@@ -35,24 +35,25 @@ export default function CaseManagement() {
   );
 
   const openEdit = (r) => {
-    setDraft({ status: r.status, severity: r.severity, department: r.department });
+    setDraft({ status: r.status, severity: r.severity });
     setEditing(r);
   };
 
-  const save = () => {
-    updateReport(editing.id, draft, user?.name || 'Administrator');
+  const save = async () => {
+    const saved = await updateReport(editing.id, draft, user?.name || 'Administrator');
+    if (!saved) return;
     addToast(`${editing.id} case updated.`, 'success');
     setEditing(null);
   };
 
-  const resolve = (r) => {
-    updateReport(r.id, { status: 'Resolved' }, user?.name || 'Administrator');
-    addToast(`${r.id} marked as resolved.`, 'success');
+  const resolve = async (r) => {
+    const saved = await updateReport(r.id, { status: 'Resolved' }, user?.name || 'Administrator');
+    if (saved) addToast(`${r.id} marked as resolved.`, 'success');
   };
 
   return (
     <div>
-      <PageHeader title="Case Management" subtitle="Assign, update, and resolve campus concern reports." />
+      <PageHeader title="Case Management" subtitle="Review, update, and resolve campus concern reports." />
 
       <div className="bg-bg-card border border-border rounded-2xl p-4 mb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div>
@@ -72,12 +73,11 @@ export default function CaseManagement() {
       </button>
 
       <div className="bg-bg-card border border-border rounded-2xl overflow-x-auto">
-        <table className="w-full text-sm min-w-[820px]">
+        <table className="w-full text-sm min-w-[680px]">
           <thead>
             <tr className="text-left text-muted border-b border-border">
               <th className="p-4 font-medium">ID</th>
               <th className="p-4 font-medium">Title</th>
-              <th className="p-4 font-medium">Department</th>
               <th className="p-4 font-medium">Severity</th>
               <th className="p-4 font-medium">Status</th>
               <th className="p-4 font-medium text-right">Actions</th>
@@ -91,7 +91,6 @@ export default function CaseManagement() {
                 {r.title}
                 {r.isAnomaly && <span className="ml-2 px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-xs font-semibold">Anomaly</span>}
               </td>
-                <td className="p-4 text-muted">{r.department}</td>
                 <td className="p-4"><SeverityBadge severity={r.severity} /></td>
                 <td className="p-4"><StatusBadge status={r.status} /></td>
                 <td className="p-4 text-right">
@@ -105,7 +104,7 @@ export default function CaseManagement() {
               </tr>
             ))}
             {filtered.length === 0 && (
-              <tr><td colSpan={6} className="text-center text-muted p-8">No matching cases.</td></tr>
+              <tr><td colSpan={5} className="text-center text-muted p-8">No matching cases.</td></tr>
             )}
           </tbody>
         </table>
@@ -124,12 +123,6 @@ export default function CaseManagement() {
       >
         {editing && (
           <div className="space-y-4">
-            <div>
-              <label className="text-sm font-medium">Assign Department</label>
-              <select value={draft.department} onChange={(e) => setDraft({ ...draft, department: e.target.value })} className="w-full mt-1 bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500">
-                {DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}
-              </select>
-            </div>
             <div>
               <label className="text-sm font-medium">Status</label>
               <select value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value })} className="w-full mt-1 bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500">

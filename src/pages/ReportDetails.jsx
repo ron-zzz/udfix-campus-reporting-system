@@ -1,19 +1,17 @@
 import React, { useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Building2, Calendar, Sparkles, Send, ShieldAlert } from 'lucide-react';
 import StatusBadge from '../components/StatusBadge.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
 import Timeline from '../components/Timeline.jsx';
-import { EvidenceSwatch } from '../components/FileUploader.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { evidenceColor } from '../lib/mockData';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 
 export default function ReportDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { reports, addComment } = useReports();
+  const { reports, addComment, isLoading } = useReports();
   const { user } = useAuth();
   const { t } = useLanguage();
   const [comment, setComment] = useState('');
@@ -22,6 +20,10 @@ export default function ReportDetails() {
   const reportLocation = report?.zone
     ? [translateOption(report.zone, t), report.floor, report.room].filter(Boolean).join(' · ')
     : [report?.building, report?.floor, report?.room].filter(Boolean).join(' · ');
+
+  if (isLoading) {
+    return <div className="text-center py-20 text-muted">Loading report…</div>;
+  }
 
   if (!report) {
     return (
@@ -32,10 +34,10 @@ export default function ReportDetails() {
     );
   }
 
-  const submitComment = () => {
+  const submitComment = async () => {
     if (!comment.trim()) return;
-    addComment(report.id, user?.name || 'You', comment.trim());
-    setComment('');
+    const saved = await addComment(report.id, user?.name || 'You', comment.trim());
+    if (saved) setComment('');
   };
 
   return (
@@ -73,7 +75,6 @@ export default function ReportDetails() {
             <p className="text-muted text-sm mb-4">{report.description}</p>
             <div className="grid sm:grid-cols-2 gap-4 text-sm">
               <div><div className="text-muted text-xs mb-1">Category</div><div>{report.category}</div></div>
-              <div><div className="text-muted text-xs mb-1">Department</div><div className="text-brand-400">{report.department}</div></div>
               <div><div className="text-muted text-xs mb-1 flex items-center gap-1"><Building2 size={12}/> Location</div><div>{reportLocation}</div></div>
               {report.locationDetails && <div><div className="text-muted text-xs mb-1">Additional Location Details</div><div>{report.locationDetails}</div></div>}
               <div><div className="text-muted text-xs mb-1 flex items-center gap-1"><Calendar size={12}/> Date Submitted</div><div>{report.date}</div></div>
@@ -93,8 +94,10 @@ export default function ReportDetails() {
             <div className="bg-bg-card border border-border rounded-2xl p-5">
               <h3 className="font-semibold mb-3">Evidence Images</h3>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                {Array.from({ length: report.images }).map((_, i) => (
-                  <EvidenceSwatch key={i} color={evidenceColor(i + report.id.length)} className="h-24" />
+                {report.imageFiles.map((image) => (
+                  <a key={image.id} href={image.url} target="_blank" rel="noreferrer" className="block">
+                    <img src={image.url} alt={image.name} className="h-24 w-full rounded-xl border border-border object-cover" />
+                  </a>
                 ))}
               </div>
             </div>
@@ -116,10 +119,10 @@ export default function ReportDetails() {
               {(report.comments || []).map((c, i) => (
                 <div key={i} className="flex gap-3">
                   <div className="w-8 h-8 rounded-full bg-brand-500/15 text-brand-400 flex items-center justify-center text-xs font-bold shrink-0">
-                    {c.author.split(' ').map((p) => p[0]).join('').slice(0, 2)}
+                    {(c.author || 'User').split(' ').map((p) => p[0]).join('').slice(0, 2)}
                   </div>
                   <div>
-                    <div className="text-sm font-medium">{c.author} <span className="text-muted font-normal text-xs">· {c.date}</span></div>
+                    <div className="text-sm font-medium">{c.author || 'User'} <span className="text-muted font-normal text-xs">· {c.date}</span></div>
                     <div className="text-sm text-muted">{c.text}</div>
                   </div>
                 </div>

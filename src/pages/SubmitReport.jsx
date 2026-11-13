@@ -11,7 +11,7 @@ import { getAIAssessment } from '../lib/aiClient';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 
 const STEP_KEYS = ['stepDetails', 'stepLocationOptions', 'stepAIPreview', 'stepReviewSubmit'];
-const ZONES = ['Hallway', 'Front Stair', 'Back Stair', 'Restroom', 'Classrooms', 'Faculty Rooms', 'Help Desk Room', 'IT Dept', 'Admin Rooms'];
+const ZONES = ['Hallway', 'Front Stair', 'Back Stair', 'Restroom', 'Classrooms', 'Faculty Rooms', 'Help Desk Room', 'Admin Rooms'];
 const FLOORS = ['1st floor', '2nd floor'];
 
 const buildInitialForm = () => ({
@@ -30,7 +30,7 @@ const buildInitialForm = () => ({
 
 export default function SubmitReport({ embedded = false }) {
   const { user } = useAuth();
-  const { addReport } = useReports();
+  const { addReport, checkDuplicate } = useReports();
   const { addToast } = useToast();
   const { t } = useLanguage();
 
@@ -58,12 +58,24 @@ export default function SubmitReport({ embedded = false }) {
   const runAssessment = async () => {
     setAssessing(true);
     setAssessment(null);
+    let result;
     try {
       const imageFiles = form.images.map((item) => item.file).filter(Boolean);
-      const result = await getAIAssessment({ title: form.title, description: form.description, category: form.category, zone: form.zone, floor: form.floor, severity: form.severity }, imageFiles);
-      setAssessment(result || { unavailable: true });
+      result = await getAIAssessment({ title: form.title, description: form.description, category: form.category, zone: form.zone, floor: form.floor, severity: form.severity }, imageFiles);
+      const possibleDuplicate = await checkDuplicate({
+        title: form.title,
+        description: form.description,
+        building: form.building,
+        zone: form.zone,
+        floor: form.floor,
+        room: form.room,
+      });
+      setAssessment({ ...result, possibleDuplicate });
     } catch (error) {
-      setAssessment({ unavailable: true });
+      setAssessment(result
+        ? { ...result, possibleDuplicate: null, duplicateCheckError: true }
+        : { unavailable: true });
+      addToast(t('duplicateCheckFailed').replace('{error}', error.message), 'error');
     } finally {
       setAssessing(false);
     }
@@ -80,40 +92,56 @@ export default function SubmitReport({ embedded = false }) {
 
   const back = () => setStep((current) => Math.max(current - 1, 0));
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (isSubmitting) return;
     const finalCategory = assessment?.category || form.category;
     const finalSeverity = assessment?.severity || form.severity || 'Moderate';
-    const finalDepartment = assessment?.department || 'Physical Plant Office';
-
     setIsSubmitting(true);
-    const report = addReport({
-      title: form.title.trim(),
-      description: form.description.trim(),
-      category: finalCategory,
-      building: form.building,
-      zone: form.zone,
-      floor: form.floor?.trim() || '',
-      room: form.room.trim(),
-      locationDetails: form.locationDetails?.trim() || '',
-      severity: finalSeverity,
-      department: finalDepartment,
-      anonymous: form.anonymous,
-      language: form.language,
-      reporter: form.anonymous ? 'Anonymous' : user?.name || 'Student',
-      aiConfidence: assessment?.confidence ?? null,
-      isDuplicate: assessment?.possibleDuplicate ?? false,
-      isAnomaly: assessment?.anomaly ?? (assessment?.confidence != null && assessment.confidence < 70),
-      images: form.images.length,
-    });
+    try {
+      const isDuplicate = await checkDuplicate({
+        title: form.title,
+        description: form.description,
+        building: form.building,
+        zone: form.zone,
+        floor: form.floor,
+        room: form.room,
+      });
+      const result = await addReport({
+        title: form.title.trim(),
+        description: form.description.trim(),
+        category: finalCategory,
+        building: form.building,
+        zone: form.zone,
+        floor: form.floor?.trim() || '',
+        room: form.room.trim(),
+        locationDetails: form.locationDetails?.trim() || '',
+        severity: finalSeverity,
+        anonymous: form.anonymous,
+        language: form.language,
+        reporter: form.anonymous ? 'Anonymous' : user?.name || 'Student',
+        aiConfidence: assessment?.confidence ?? null,
+        isDuplicate,
+        isAnomaly: assessment?.anomaly ?? (assessment?.confidence != null && assessment.confidence < 70),
+        aiAssessment: assessment && !assessment.unavailable ? assessment : null,
+      }, form.images.map((item) => item.file).filter(Boolean));
 
-    setSubmitted(report);
-    setForm(buildInitialForm());
-    setStep(0);
-    setErrors({});
-    setAssessment(null);
-    setIsSubmitting(false);
-    addToast(t('reportSubmitToast').replace('{id}', report.id), 'success');
+      if (!result.report) throw new Error('The report was saved, but it could not be loaded. Refresh the page to check it.');
+      setSubmitted(result.report);
+      form.images.forEach((image) => URL.revokeObjectURL(image.url));
+      setForm(buildInitialForm());
+      setStep(0);
+      setErrors({});
+      setAssessment(null);
+      if (result.imageUploadErrors.length) {
+        addToast(`Report ${result.report.id} was saved, but ${result.imageUploadErrors.length} evidence image(s) could not be uploaded: ${result.imageUploadErrors[0]}`, 'warning');
+      } else {
+        addToast(t('reportSubmitToast').replace('{id}', result.report.id), 'success');
+      }
+    } catch (error) {
+      addToast(`Could not submit report: ${error.message}`, 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (submitted) {
@@ -215,7 +243,11 @@ export default function SubmitReport({ embedded = false }) {
                 <label className="text-sm font-medium">{t('zone')}</label>
                 <select
                   value={form.zone}
-                  onChange={(event) => setForm({ ...form, zone: event.target.value })}
+                  onChange={(event) => setForm({
+                    ...form,
+                    zone: event.target.value,
+                    room: event.target.value === 'Restroom' ? '' : form.room,
+                  })}
                   className="w-full mt-1 bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500"
                 >
                   <option value="">{t('selectZone')}</option>
@@ -263,7 +295,7 @@ export default function SubmitReport({ embedded = false }) {
                 value={form.room}
                 onChange={(event) => setForm({ ...form, room: event.target.value.replace(/\D/g, '') })}
                 placeholder={t('roomNumberOrAreaPlaceholder')}
-                disabled={!/room/i.test(form.zone)}
+                disabled={form.zone === 'Restroom' || !/room/i.test(form.zone)}
                 className="w-full mt-1 bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500 disabled:opacity-40 disabled:cursor-not-allowed"
               />
             </div>
@@ -354,7 +386,7 @@ export default function SubmitReport({ embedded = false }) {
             <button
               type="button"
               onClick={next}
-              disabled={(step === 1 && (!form.zone || !form.floor)) || (step === 2 && assessing)}
+              disabled={(step === 1 && (!form.zone || !form.floor)) || (step === 2 && (assessing || assessment?.possibleDuplicate == null))}
               className="flex items-center gap-2 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white px-4 py-2.5 rounded-xl font-medium"
             >
               {t('continue')} <ArrowRight size={16} />

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Mail, ArrowRight, ArrowLeft } from 'lucide-react';
+import { ShieldCheck, Mail, Lock, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
@@ -30,49 +30,80 @@ function AuthShell({ children, title, subtitle }) {
 }
 
 export default function Login() {
-  const { loginAsRole } = useAuth();
+  const { login, authError } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: '' });
+  const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     const email = form.email.trim();
-    const isValidEmail = /^[^\s@]+@edu\.ph$/i.test(email);
 
-    if (!email || !isValidEmail) {
-      setErrors({ email: 'Please enter a valid school email address ending in @edu.ph.' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setErrors({ email: 'Please enter a valid email address.' });
+      return;
+    }
+    if (!form.password) {
+      setErrors({ password: 'Enter your password.' });
       return;
     }
 
     setErrors({});
-    loginAsRole('student');
+    setIsSubmitting(true);
+    const result = await login(email, form.password);
+    setIsSubmitting(false);
+    if (!result.ok) {
+      setErrors({ form: result.error });
+      return;
+    }
     addToast('Welcome to UD-Fix.', 'success');
-    navigate('/dashboard');
+    navigate(result.user.role === 'admin' ? '/admin/dashboard' : result.user.role === 'facilities' ? '/facilities-dashboard' : '/dashboard');
   };
 
   return (
-    <AuthShell title="Welcome to UD-Fix" subtitle="Use your school email address to continue.">
+    <AuthShell title="Welcome to UD-Fix" subtitle="Sign in with your account to continue.">
       <form onSubmit={submit} className="space-y-4">
+        {(errors.form || authError) && <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-xl p-3">{errors.form || authError}</div>}
         <div>
-          <label className="text-sm font-medium">School Email Address</label>
+          <label className="text-sm font-medium">Email Address</label>
           <div className="relative mt-1">
             <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input
               type="email"
+              autoComplete="email"
               value={form.email}
-              onChange={(e) => setForm({ email: e.target.value })}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
               className="w-full bg-bg-soft border border-border rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-brand-500"
-              placeholder="name@edu.ph"
+              placeholder="you@school.edu"
             />
           </div>
           {errors.email && <p className="text-red-400 text-xs mt-1">{errors.email}</p>}
         </div>
 
-        <button type="submit" className="w-full bg-brand-600 hover:bg-brand-500 text-white py-2.5 rounded-xl font-medium flex items-center justify-center gap-2">
-          Continue with School Email <ArrowRight size={16} />
+        <div>
+          <label className="text-sm font-medium">Password</label>
+          <div className="relative mt-1">
+            <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              className="w-full bg-bg-soft border border-border rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-brand-500"
+              placeholder="Enter your password"
+            />
+          </div>
+          {errors.password && <p className="text-red-400 text-xs mt-1">{errors.password}</p>}
+        </div>
+
+        <button disabled={isSubmitting} type="submit" className="w-full bg-brand-600 hover:bg-brand-500 disabled:opacity-60 text-white py-2.5 rounded-xl font-medium flex items-center justify-center gap-2">
+          {isSubmitting ? 'Signing in…' : 'Sign in'} <ArrowRight size={16} />
         </button>
+        <div className="text-right">
+          <Link to="/forgot-password" className="text-sm text-brand-400 hover:underline">Forgot password?</Link>
+        </div>
       </form>
 
       <div className="mt-5 pt-5 border-t border-border">

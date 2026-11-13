@@ -66,11 +66,11 @@ export default function AdminDashboard() {
       )}
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-        <DashboardCard label={t('totalReports')} value={total} icon={<FileText size={18} />} trend={`14% ${t('vsLastMonth')}`} />
-        <DashboardCard label={t('newReports')} value={newReports} icon={<Clock size={18} />} trend={`6% ${t('vsLastMonth')}`} iconBg="bg-sky-500/15" iconColor="text-sky-400" />
-        <DashboardCard label={t('severeReports')} value={severe} icon={<AlertTriangle size={18} />} trend={`3% ${t('vsLastMonth')}`} iconBg="bg-red-500/15" iconColor="text-red-400" />
-        <DashboardCard label={t('inProgress')} value={inProgress} icon={<Clock size={18} />} trend={`5% ${t('vsLastMonth')}`} iconBg="bg-amber-500/15" iconColor="text-amber-400" />
-        <DashboardCard label={t('resolvedReports')} value={resolved} icon={<CheckCircle2 size={18} />} trend={`9% ${t('vsLastMonth')}`} />
+        <DashboardCard label={t('totalReports')} value={total} icon={<FileText size={18} />} />
+        <DashboardCard label={t('newReports')} value={newReports} icon={<Clock size={18} />} iconBg="bg-sky-500/15" iconColor="text-sky-400" />
+        <DashboardCard label={t('severeReports')} value={severe} icon={<AlertTriangle size={18} />} iconBg="bg-red-500/15" iconColor="text-red-400" />
+        <DashboardCard label={t('inProgress')} value={inProgress} icon={<Clock size={18} />} iconBg="bg-amber-500/15" iconColor="text-amber-400" />
+        <DashboardCard label={t('resolvedReports')} value={resolved} icon={<CheckCircle2 size={18} />} />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6 mb-6">

@@ -59,10 +59,7 @@ export function reportCard(r, { showActions = true } = {}) {
         <span>${esc(r.date)}</span>
         ${r.images > 0 ? `<span>${r.images} image${r.images > 1 ? 's' : ''}</span>` : ''}
       </div>
-      <div class="report-footer">
-        <span class="brand-text" style="font-size:.9rem">${esc(r.department)}</span>
-        ${showActions ? `<div class="flex gap-2"><button class="btn btn-primary btn-sm" data-action="view-report" data-id="${esc(r.id)}">View details</button></div>` : ''}
-      </div>
+      ${showActions ? `<div class="report-footer"><div class="flex gap-2"><button class="btn btn-primary btn-sm" data-action="view-report" data-id="${esc(r.id)}">View details</button></div></div>` : ''}
     </div>`;
 }
 
