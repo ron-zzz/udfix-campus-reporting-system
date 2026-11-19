@@ -21,7 +21,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` starts **both** the Vite frontend (http://localhost:5173) and the AI Assessment API (http://localhost:3001) together, with Vite proxying `/api/*` requests to the API. To run them separately: `npm run client` and `npm run server`.
+`npm run dev` starts the Vite frontend (http://localhost:5173), the AI Assessment API (http://localhost:3001), and the optional NLP inference service (http://127.0.0.1:8000) together, with Vite proxying `/api/*` requests to the API. To run the frontend and API separately: `npm run client` and `npm run server`.
 
 To build for production:
 ```bash
@@ -104,6 +104,32 @@ Before production:
 3. Restart `npm run dev` (or `npm run server`). The Submit Report page will now show "AI Assessment (Gemini) · Live" instead of "Simulated AI Assessment · Demo mode" once you reach the AI Preview step.
 
 Without a key, everything still works exactly as before, using the local simulated assessment.
+
+### Using the traditional NLP model
+
+The Python inference service loads the trained model from
+`ml-service/models/sumbong_nlp_model.joblib`. Install its dependencies with
+the following commands in PowerShell from the repository root:
+
+```powershell
+py -3.10 -m venv ml-service\.venv
+.\ml-service\.venv\Scripts\Activate.ps1
+python -m pip install -r ml-service\requirements.txt
+```
+
+Then put the `.joblib` artifact at that path. The file must be a trusted artifact containing a dictionary
+with `category_model` and `severity_model` pipelines that support `predict_proba()`.
+Train it with the same input formatting as the Colab notebook:
+`Title: ... Description: ... Zone: ...`.
+
+The artifact is intentionally excluded from Git. Keep it and the training data in a
+private, access-controlled location, and use the same scikit-learn version used to
+train the model. Keep the virtual environment activated when starting `npm run dev`.
+Once installed, restart `npm run dev`; the report assessment will use
+the NLP model for category and severity. That text model does not analyze images or
+predict language. If the artifact is missing or the service is unavailable, the API
+falls back to Gemini when configured, and the frontend uses its simulated assessment
+if neither service is available.
 
 ## Completed pages
 1. Landing Page (hero, features, how it works, security/privacy, FAQ, footer)

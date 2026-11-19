@@ -20,13 +20,15 @@ export const CATEGORIES = [
   'Air Conditioning or Ventilation',
   'Safety Concern',
   'Accessibility Concern',
+  'Other',
 ];
 
-export const SEVERITIES = ['Severe', 'Moderate', 'Mild'];
+export const SEVERITIES = ['Severe', 'Concerning', 'Mild'];
 
 export function normalizeSeverity(severity) {
   if (severity === 'Critical' || severity === 'Major') return 'Severe';
   if (severity === 'Minor') return 'Mild';
+  if (severity === 'Moderate') return 'Concerning';
   return SEVERITIES.includes(severity) ? severity : 'Mild';
 }
 
@@ -52,7 +54,7 @@ export const LANGUAGES = [
 
 export const SEVERITY_COLOR = {
   Mild: { bg: 'bg-brand-500/15', text: 'text-brand-400', dot: 'bg-brand-500' },
-  Moderate: { bg: 'bg-amber-500/15', text: 'text-amber-400', dot: 'bg-amber-500' },
+  Concerning: { bg: 'bg-amber-500/15', text: 'text-amber-400', dot: 'bg-amber-500' },
   Severe: { bg: 'bg-red-500/15', text: 'text-red-400', dot: 'bg-red-500' },
 };
 
@@ -85,7 +87,7 @@ export const SEED_REPORTS = [
     category: 'Facility Damage',
     building: 'Aklatang Emilio Aguinaldo',
     room: 'Room 201',
-    severity: 'Major',
+    severity: 'Severe',
     status: 'In Progress',
     anonymous: false,
     language: 'en',
@@ -114,7 +116,7 @@ export const SEED_REPORTS = [
     category: 'Classroom Equipment',
     building: 'Mariano Brothers Hall',
     room: 'Room 104',
-    severity: 'Minor',
+    severity: 'Mild',
     status: 'Assigned',
     anonymous: false,
     language: 'en',
@@ -139,7 +141,7 @@ export const SEED_REPORTS = [
     category: 'Electrical Issue',
     building: 'Engr. Virata Hall',
     room: 'Room Lab 3',
-    severity: 'Moderate',
+    severity: 'Concerning',
     status: 'Resolved',
     anonymous: false,
     language: 'en',
@@ -168,7 +170,7 @@ export const SEED_REPORTS = [
     category: 'Plumbing Issue',
     building: 'Aklatang Emilio Aguinaldo',
     room: 'Room Lobby',
-    severity: 'Major',
+    severity: 'Severe',
     status: 'Under Review',
     anonymous: true,
     language: 'fil',
@@ -192,7 +194,7 @@ export const SEED_REPORTS = [
     category: 'Sanitation Concern',
     building: 'Vito Cruz Hall',
     room: 'Room 3F Restroom',
-    severity: 'Moderate',
+    severity: 'Concerning',
     status: 'Submitted',
     anonymous: true,
     language: 'ceb',
@@ -213,7 +215,7 @@ export const SEED_REPORTS = [
     category: 'IT Equipment',
     building: 'Don Placido Campus Hall',
     room: 'Room 305',
-    severity: 'Minor',
+    severity: 'Mild',
     status: 'In Progress',
     anonymous: false,
     language: 'en',
@@ -236,10 +238,10 @@ export const SEED_REPORTS = [
     title: 'Loose handrail on stairs',
     description:
       'The handrail on the south stairwell is loose and wobbles significantly when used, posing a fall risk especially during rush hours.',
-    category: 'Safety and Security',
+    category: 'Safety Concern',
     building: 'Jorge B. Vargas Hall',
     room: 'Room Stairwell S',
-    severity: 'Critical',
+    severity: 'Severe',
     status: 'Submitted',
     anonymous: false,
     language: 'en',
@@ -260,7 +262,7 @@ export const SEED_REPORTS = [
     category: 'Facility Damage',
     building: 'Aklatang Emilio Aguinaldo',
     room: 'Room 201',
-    severity: 'Major',
+    severity: 'Severe',
     status: 'Duplicate',
     anonymous: false,
     language: 'en',
@@ -285,7 +287,7 @@ export const SEED_REPORTS = [
     category: 'Accessibility Concern',
     building: 'Mariano Brothers Hall',
     room: 'Room Side Entrance',
-    severity: 'Major',
+    severity: 'Severe',
     status: 'Assigned',
     anonymous: false,
     language: 'en',
@@ -310,7 +312,7 @@ export const SEED_REPORTS = [
     category: 'Electrical Issue',
     building: 'Engr. Virata Hall',
     room: 'Room Locker Bay 1',
-    severity: 'Critical',
+    severity: 'Severe',
     status: 'In Progress',
     anonymous: true,
     language: 'en',
@@ -335,7 +337,7 @@ export const SEED_REPORTS = [
     category: 'Plumbing Issue',
     building: 'Don Placido Campus Hall',
     room: 'Room Ground Floor',
-    severity: 'Minor',
+    severity: 'Mild',
     status: 'Waiting for Information',
     anonymous: false,
     language: 'fil',
@@ -360,7 +362,7 @@ export const SEED_REPORTS = [
     category: 'Sanitation Concern',
     building: 'Vito Cruz Hall',
     room: 'Room Cafeteria Exterior',
-    severity: 'Moderate',
+    severity: 'Concerning',
     status: 'Closed',
     anonymous: false,
     language: 'ceb',
@@ -393,7 +395,7 @@ export const DEMO_REPORTS = [
     floor: '2nd floor',
     room: 'Second Floor Hallway',
     locationDetails: 'Second Floor Hallway',
-    severity: 'Moderate',
+    severity: 'Concerning',
     status: 'Submitted',
     anonymous: false,
     language: 'en',
@@ -417,7 +419,7 @@ export const DEMO_REPORTS = [
     floor: '1st floor',
     room: 'ICT Lab 2',
     locationDetails: 'ICT Lab 2',
-    severity: 'Major',
+    severity: 'Severe',
     status: 'Pending',
     anonymous: false,
     language: 'en',
@@ -441,7 +443,7 @@ export const DEMO_REPORTS = [
     floor: '2nd floor',
     room: 'Server Room',
     locationDetails: 'Server Room',
-    severity: 'Critical',
+    severity: 'Severe',
     status: 'In Progress',
     anonymous: false,
     language: 'en',
@@ -465,7 +467,7 @@ export const DEMO_REPORTS = [
     floor: '1st floor',
     room: 'Side Entrance',
     locationDetails: 'Side Entrance',
-    severity: 'Moderate',
+    severity: 'Concerning',
     status: 'Resolved',
     anonymous: false,
     language: 'en',
@@ -489,7 +491,7 @@ export const DEMO_REPORTS = [
     floor: '1st floor',
     room: 'Workstation Pod 4',
     locationDetails: 'Workstation Pod 4',
-    severity: 'Critical',
+    severity: 'Severe',
     status: 'Submitted',
     anonymous: false,
     language: 'en',
@@ -531,15 +533,15 @@ export function simulateAssessment({ title = '', description = '', category = ''
   const rules = [
     { kw: ['crack', 'wall', 'ceiling', 'structural'], category: 'Facility Damage', severity: 'Severe' },
     { kw: ['wire', 'wiring', 'electric', 'flicker', 'light', 'outlet'], category: 'Electrical Issue', severity: 'Severe' },
-    { kw: ['leak', 'pipe', 'faucet', 'drain', 'water', 'plumb'], category: 'Plumbing Issue', severity: 'Moderate' },
-    { kw: ['smell', 'restroom', 'sanit', 'dirty', 'trash', 'odor'], category: 'Sanitation Concern', severity: 'Moderate' },
+    { kw: ['leak', 'pipe', 'faucet', 'drain', 'water', 'plumb'], category: 'Plumbing Issue', severity: 'Concerning' },
+    { kw: ['smell', 'restroom', 'sanit', 'dirty', 'trash', 'odor'], category: 'Sanitation Concern', severity: 'Concerning' },
     { kw: ['chair', 'desk', 'projector', 'classroom', 'equipment'], category: 'Classroom Equipment', severity: 'Mild' },
     { kw: ['computer', 'laptop', 'wifi', 'network', 'printer'], category: 'IT Equipment', severity: 'Mild' },
-    { kw: ['handrail', 'fire', 'unsafe', 'danger', 'security', 'theft'], category: 'Safety and Security', severity: 'Severe' },
-    { kw: ['ramp', 'wheelchair', 'accessib', 'disab'], category: 'Accessibility Concern', severity: 'Moderate' },
+    { kw: ['handrail', 'fire', 'unsafe', 'danger', 'security', 'theft'], category: 'Safety Concern', severity: 'Severe' },
+    { kw: ['ramp', 'wheelchair', 'accessib', 'disab'], category: 'Accessibility Concern', severity: 'Concerning' },
   ];
   const match = rules.find((r) => r.kw.some((k) => text.includes(k)));
-  const fallback = { category: 'Facility Damage', severity: 'Mild' };
+  const fallback = { category: 'Other', severity: 'Mild' };
   const picked = match || fallback;
   let confidence = match ? 82 + Math.min(15, text.length % 16) : 0;
   // Lower confidence when the report does not align with the selected location/severity.

@@ -1,7 +1,7 @@
 // Plain-JS application state for UD-Fix, backed by localStorage.
 // This replaces the old React Context providers with simple objects + functions.
 
-import { SEED_REPORTS, SEED_NOTIFICATIONS } from './data.js';
+import { SEED_REPORTS, SEED_NOTIFICATIONS, normalizeSeverity } from './data.js';
 
 const NS = 'udfix:';
 
@@ -117,7 +117,10 @@ export const auth = {
 let nextIdCounter = SEED_REPORTS.length + 1;
 
 export const reportsStore = {
-  reports: loadJSON('reports', SEED_REPORTS),
+  reports: loadJSON('reports', SEED_REPORTS).map((report) => ({
+    ...report,
+    severity: normalizeSeverity(report.severity),
+  })),
   notifications: loadJSON('notifications', SEED_NOTIFICATIONS),
 
   persist() {

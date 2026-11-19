@@ -6,7 +6,7 @@ import { useReports } from '../context/ReportsContext.jsx';
 import { normalizeSeverity } from '../lib/mockData';
 import { translateOption, useLanguage } from '../context/LanguageContext.jsx';
 
-const SEV_COLORS = { Severe: '#e66b68', Moderate: '#d99a25', Mild: '#008363' };
+const SEV_COLORS = { Severe: '#e66b68', Concerning: '#d99a25', Mild: '#008363' };
 const CAT_COLORS = ['#008363', '#3a9f7e', '#76baa0', '#a8d2bf', '#bd8a4e'];
 const AXIS_COLOR = 'var(--muted-color)';
 const GRID_COLOR = 'var(--border-color)';
@@ -51,7 +51,7 @@ export default function Analytics() {
   }, [reports]);
 
   const bySeverity = useMemo(
-    () => ['Severe', 'Moderate', 'Mild'].map((s) => ({ name: s, value: reports.filter((r) => normalizeSeverity(r.severity) === s).length })),
+    () => ['Severe', 'Concerning', 'Mild'].map((s) => ({ name: s, value: reports.filter((r) => normalizeSeverity(r.severity) === s).length })),
     [reports]
   );
 

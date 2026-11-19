@@ -8,7 +8,7 @@ export function esc(str) {
 }
 
 export function severityBadge(severity) {
-  const cls = SEVERITY_COLOR[severity] || SEVERITY_COLOR.Minor;
+  const cls = SEVERITY_COLOR[severity] || SEVERITY_COLOR.Mild;
   return `<span class="badge ${cls}">${esc(severity)}</span>`;
 }
 

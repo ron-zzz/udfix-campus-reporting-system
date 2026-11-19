@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -n CLIENT,API -c green,yellow \"vite\" \"node server.js\"",
+    "dev": "concurrently -n CLIENT,API,NLP -c green,yellow,blue \"vite\" \"node server.js\" \"python ml-service/app.py\"",
     "client": "vite",
     "server": "node server.js",
     "build": "vite build",

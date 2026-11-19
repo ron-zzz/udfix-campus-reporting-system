@@ -5,7 +5,7 @@
 // transport (fetch) and the language it's written in stayed the same; nothing about
 // the AI assessment logic itself was changed.
 
-import { simulateAssessment } from './data.js';
+import { normalizeSeverity, simulateAssessment } from './data.js';
 
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
@@ -35,7 +35,7 @@ export async function getAIAssessment({ title, description }, imageFiles = []) {
 
     return {
       category: data.category,
-      severity: data.severity,
+      severity: normalizeSeverity(data.severity),
       confidence: data.confidence,
       detectedLanguage: data.detectedLanguage,
       possibleDuplicate: data.possibleDuplicate,

@@ -42,7 +42,7 @@ PORT = int(os.environ.get("PORT", 3001))
 def index():
     return send_from_directory(BASE_DIR, "index.html")
 
-# Controlled vocabularies — identical to js/data.js (mockData.js in the original app).
+# Controlled vocabularies — aligned with js/data.js and the main React app.
 CATEGORIES = [
     "Facility Damage",
     "Electrical Issue",
@@ -57,7 +57,7 @@ CATEGORIES = [
     "Other",
 ]
 
-SEVERITIES = ["Minor", "Moderate", "Major", "Critical"]
+SEVERITIES = ["Severe", "Concerning", "Mild"]
 
 DATA_URL_RE = re.compile(r"^data:([^;]+);base64,(.*)$", re.DOTALL)
 
@@ -102,7 +102,7 @@ Report Description: {description or 'No description provided'}
 Analyze the text and any attached photos of the reported facility issue. Classify it using ONLY the following controlled vocabularies:
 
 Category — choose exactly one of: {', '.join(CATEGORIES)}.
-Severity — choose exactly one of: {', '.join(SEVERITIES)} (Minor = cosmetic/no risk, Moderate = inconvenience, Major = disruptive or a moderate safety risk, Critical = immediate safety hazard).
+Severity — choose exactly one of: {', '.join(SEVERITIES)} (Mild = cosmetic/no risk, Concerning = inconvenience or a moderate safety concern, Severe = disruptive or an immediate safety hazard).
 
 Also determine:
 - A confidence score (0-100) for your classification.
@@ -147,7 +147,7 @@ Also determine:
         if analysis.get("category") not in CATEGORIES:
             analysis["category"] = "Other"
         if analysis.get("severity") not in SEVERITIES:
-            analysis["severity"] = "Minor"
+            analysis["severity"] = "Mild"
 
         analysis["source"] = "gemini"
         return jsonify(analysis)

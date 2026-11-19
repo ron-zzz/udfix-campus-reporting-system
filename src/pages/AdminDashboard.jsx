@@ -9,7 +9,7 @@ import { useReports } from '../context/ReportsContext.jsx';
 import { CATEGORIES, MONTHLY_TRENDS, normalizeSeverity, normalizeStatus } from '../lib/mockData';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 
-const SEV_COLORS = { Severe: '#e66b68', Moderate: '#d99a25', Mild: '#008363' };
+const SEV_COLORS = { Severe: '#e66b68', Concerning: '#d99a25', Mild: '#008363' };
 const AXIS_COLOR = 'var(--muted-color)';
 const GRID_COLOR = 'var(--border-color)';
 const TOOLTIP_STYLE = { background: 'var(--surface-color)', border: '1px solid var(--border-color)', borderRadius: 8, color: 'var(--ink-color)' };
@@ -36,7 +36,7 @@ export default function AdminDashboard() {
   );
 
   const bySeverity = useMemo(
-    () => ['Severe', 'Moderate', 'Mild'].map((s) => ({ key: s, name: translateOption(s, t), value: displayReports.filter((r) => r.severity === s).length })),
+    () => ['Severe', 'Concerning', 'Mild'].map((s) => ({ key: s, name: translateOption(s, t), value: displayReports.filter((r) => normalizeSeverity(r.severity) === s).length })),
     [displayReports, t]
   );
 

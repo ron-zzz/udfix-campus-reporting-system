@@ -3,7 +3,7 @@
 // simulateAssessment() mock whenever the API is unreachable or not configured, so the
 // app still works out of the box without a Gemini API key.
 
-import { simulateAssessment } from './mockData';
+import { normalizeSeverity, simulateAssessment } from './mockData';
 
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
@@ -33,13 +33,13 @@ export async function getAIAssessment({ title, description, category, zone, floo
 
     return {
       category: data.category,
-      severity: data.severity,
+      severity: normalizeSeverity(data.severity),
       confidence: data.confidence,
       detectedLanguage: data.detectedLanguage,
       anomaly: data.anomaly,
       reasoning: data.reasoning,
       safetyTip: data.safetyTip,
-      source: 'gemini',
+      source: data.source || 'gemini',
     };
   } catch (err) {
     // No key configured, server not running, offline, or a Gemini error — degrade gracefully.

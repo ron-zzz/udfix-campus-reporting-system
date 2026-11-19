@@ -34,7 +34,7 @@ export default function ReportTracking() {
         (!anomalyOnly || r.isAnomaly)
       );
     });
-    const sevRank = { Mild: 0, Moderate: 1, Severe: 2 };
+    const sevRank = { Mild: 0, Concerning: 1, Severe: 2 };
     if (sort === 'newest') list = [...list].sort((a, b) => (a.date < b.date ? 1 : -1));
     if (sort === 'oldest') list = [...list].sort((a, b) => (a.date > b.date ? 1 : -1));
     if (sort === 'severity') list = [...list].sort((a, b) => sevRank[normalizeSeverity(b.severity)] - sevRank[normalizeSeverity(a.severity)]);

@@ -6,7 +6,7 @@ import AIAssessmentCard from '../components/AIAssessmentCard.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import { CATEGORIES, LANGUAGES, SEVERITIES } from '../lib/mockData';
+import { CATEGORIES, LANGUAGES, SEVERITIES, normalizeSeverity } from '../lib/mockData';
 import { getAIAssessment } from '../lib/aiClient';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 
@@ -18,7 +18,7 @@ const buildInitialForm = () => ({
   title: '',
   description: '',
   category: CATEGORIES[0],
-  severity: 'Moderate',
+  severity: 'Concerning',
   building: 'ICT Building',
   zone: '',
   floor: '',
@@ -95,7 +95,7 @@ export default function SubmitReport({ embedded = false }) {
   const handleSubmit = async () => {
     if (isSubmitting) return;
     const finalCategory = assessment?.category || form.category;
-    const finalSeverity = assessment?.severity || form.severity || 'Moderate';
+    const finalSeverity = normalizeSeverity(assessment?.severity || form.severity || 'Concerning');
     setIsSubmitting(true);
     try {
       const isDuplicate = await checkDuplicate({
@@ -275,7 +275,7 @@ export default function SubmitReport({ embedded = false }) {
                   className="w-full mt-1 bg-bg-soft border border-brand-500/40 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:border-brand-500 ring-1 ring-brand-500/20"
                 >
                   {SEVERITIES.map((severity) => {
-                    const color = severity === 'Severe' ? '#ef4444' : severity === 'Moderate' ? '#f59e0b' : '#22c55e';
+                    const color = severity === 'Severe' ? '#ef4444' : severity === 'Concerning' ? '#f59e0b' : '#22c55e';
                     return (
                       <option key={severity} value={severity} style={{ color, fontWeight: 600 }}>
                         {translateOption(severity, t)}

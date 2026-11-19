@@ -27,6 +27,7 @@ export default function AIAssessmentCard({ assessment, loading }) {
   const { category, severity, confidence, detectedLanguage, possibleDuplicate, anomaly, source, reasoning, safetyTip } = assessment;
   const langLabel = { en: 'English', fil: 'Filipino' }[detectedLanguage] || 'English';
   const isLive = source === 'gemini';
+  const isNlp = source === 'nlp';
 
   return (
     <div className="bg-bg-card border border-border rounded-2xl p-5">
@@ -35,14 +36,16 @@ export default function AIAssessmentCard({ assessment, loading }) {
           <div className="w-8 h-8 rounded-lg bg-brand-500/15 text-brand-400 flex items-center justify-center">
             <Sparkles size={16} />
           </div>
-          <h3 className="font-semibold">{isLive ? t('aiAssessmentGemini') : t('simulatedAIAssessment')}</h3>
+          <h3 className="font-semibold">{isNlp ? t('aiAssessmentNLP') : isLive ? t('aiAssessmentGemini') : t('simulatedAIAssessment')}</h3>
         </div>
-        <span className={`text-xs px-2 py-0.5 rounded-full ${isLive ? 'bg-brand-500/15 text-brand-400' : 'bg-amber-500/15 text-amber-400'}`}>
-          {isLive ? t('live') : t('demoMode')}
+        <span className={`text-xs px-2 py-0.5 rounded-full ${isLive || isNlp ? 'bg-brand-500/15 text-brand-400' : 'bg-amber-500/15 text-amber-400'}`}>
+          {isNlp ? t('nlpModel') : isLive ? t('live') : t('demoMode')}
         </span>
       </div>
       <p className="text-xs text-muted mb-4">
-        {isLive
+        {isNlp
+          ? t('generatedByNLP')
+          : isLive
           ? t('generatedByGemini')
           : t('simulatedLogic')}
       </p>
@@ -59,10 +62,10 @@ export default function AIAssessmentCard({ assessment, loading }) {
           <div className="text-muted text-xs mb-1">{t('confidence')}</div>
           <div className={`font-medium ${anomaly ? 'text-red-400' : 'text-brand-400'}`}>{confidence}%</div>
         </div>
-        <div>
+        {detectedLanguage && <div>
           <div className="text-muted text-xs mb-1 flex items-center gap-1"><Languages size={12}/> {t('detectedLanguage')}</div>
           <div className="font-medium">{langLabel}</div>
-        </div>
+        </div>}
         <div>
           <div className="text-muted text-xs mb-1 flex items-center gap-1"><Copy size={12}/> {t('possibleDuplicate')}</div>
           <div className="font-medium">

@@ -10,7 +10,7 @@ import { barChartHorizontal, barChartVertical, pieChart, lineChart } from './cha
 import { getAIAssessment } from './aiClient.js';
 import { navigate } from './router.js';
 
-const SEV_COLORS = { Critical: '#f87171', Major: '#fbbf24', Moderate: '#38bdf8', Minor: '#4ade80' };
+const SEV_COLORS = { Severe: '#f87171', Concerning: '#d99a25', Mild: '#4ade80' };
 const CAT_COLORS = ['#4ade80', '#fbbf24', '#38bdf8', '#a78bfa', '#f472b6'];
 
 /* =========================================================================
@@ -557,7 +557,7 @@ export const StudentDashboard = {
         room,
         floor,
         locationDetails,
-        severity: ai.severity || 'Moderate',
+        severity: ai.severity || 'Concerning',
         anonymous: false,
         reporter: auth.user.name,
         language: langStore.lang,
@@ -785,7 +785,7 @@ function wireSubmitStep(container) {
       category: submitState.category || ai.category || 'Other',
       building: submitState.building,
       room: submitState.room,
-      severity: ai.severity || 'Minor',
+      severity: ai.severity || 'Mild',
       anonymous: submitState.anonymous,
       reporter: submitState.anonymous ? 'Anonymous' : auth.user.name,
       language: langStore.lang,
@@ -1094,7 +1094,7 @@ export const AdminDashboard = {
     const display = [...DEMO_REPORTS, ...reportsStore.reports];
     const total = display.length;
     const newReports = display.filter((r) => r.status === 'Submitted').length;
-    const critical = display.filter((r) => r.severity === 'Critical').length;
+    const severe = display.filter((r) => r.severity === 'Severe').length;
     const inProgress = display.filter((r) => r.status === 'In Progress').length;
     const resolved = display.filter((r) => ['Resolved', 'Closed'].includes(r.status)).length;
 
@@ -1102,7 +1102,7 @@ export const AdminDashboard = {
       .map((c) => ({ category: c.replace(' Issue', '').replace(' Concern', ''), count: display.filter((r) => r.category === c).length }))
       .filter((d) => d.count > 0);
     const bySeverity = SEVERITIES.map((s) => ({ name: s, value: display.filter((r) => r.severity === s).length })).reverse();
-    const criticalReports = display.filter((r) => r.severity === 'Critical').slice(0, 3);
+    const severeReports = display.filter((r) => r.severity === 'Severe').slice(0, 3);
     const anomalies = display.filter((r) => r.isAnomaly);
     const duplicates = display.filter((r) => r.isDuplicate);
 
@@ -1111,7 +1111,7 @@ export const AdminDashboard = {
       <div class="grid grid-5 mb-6">
         ${dashboardCard({ label: 'Total Reports', value: total, iconSvg: 'Total', trend: '14% vs last month' })}
         ${dashboardCard({ label: 'New Reports', value: newReports, iconSvg: 'New', iconClass: 'sky', trend: '6% vs last month' })}
-        ${dashboardCard({ label: 'Critical Reports', value: critical, iconSvg: 'Critical', iconClass: 'red', trend: '3% vs last month' })}
+        ${dashboardCard({ label: 'Severe Reports', value: severe, iconSvg: 'Critical', iconClass: 'red', trend: '3% vs last month' })}
         ${dashboardCard({ label: 'In Progress', value: inProgress, iconSvg: 'Active', iconClass: 'amber', trend: '5% vs last month' })}
         ${dashboardCard({ label: 'Resolved Reports', value: resolved, iconSvg: 'Done', trend: '9% vs last month' })}
       </div>
@@ -1134,9 +1134,9 @@ export const AdminDashboard = {
       </div>
       <div class="grid grid-lg-2">
         <div>
-          <h3 style="font-weight:600;margin-bottom:.75rem">Recent Critical Reports</h3>
+          <h3 style="font-weight:600;margin-bottom:.75rem">Recent Severe Reports</h3>
           <div class="space-y">
-            ${criticalReports.map((r) => reportCard(r)).join('') || '<p class="muted" style="font-size:.9rem">No critical reports right now.</p>'}
+            ${severeReports.map((r) => reportCard(r)).join('') || '<p class="muted" style="font-size:.9rem">No severe reports right now.</p>'}
           </div>
         </div>
         <div class="space-y">
