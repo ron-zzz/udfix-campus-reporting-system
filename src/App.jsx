@@ -45,6 +45,13 @@ function FacilitiesRoute() {
   return <Navigate to={user.role === 'admin' ? '/admin/dashboard' : '/dashboard'} replace />;
 }
 
+function StudentOrFacilitiesRoute() {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role === 'admin') return <Navigate to="/admin/dashboard" replace />;
+  return <Outlet />;
+}
+
 function StudentBlockedRoute() {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
@@ -67,6 +74,9 @@ export default function App() {
       <Route element={<ProtectedLayout />}>
         <Route element={<StudentRoute />}>
           <Route path="/dashboard" element={<StudentDashboard />} />
+        </Route>
+
+        <Route element={<StudentOrFacilitiesRoute />}>
           <Route path="/report-tracking" element={<ReportTracking />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/help" element={<Help />} />

@@ -1,0 +1,71 @@
+@startuml
+title UD-Fix Campus Reporting System - Use Case Diagram
+left to right direction
+skinparam packageStyle rectangle
+
+actor Student
+actor Staff
+actor "Facilities Staff" as Facilities
+actor Administrator as Admin
+actor "Supabase Platform\n(Auth, Database, Storage)" as Supabase
+actor "AI Assessment API\n(NLP / Gemini)" as AI
+
+Facilities --|> Staff
+Admin --|> Staff
+
+rectangle "UD-Fix Campus Reporting System" {
+  usecase "Register / sign in" as Authenticate
+  usecase "Manage profile\nand preferences" as Profile
+  usecase "Submit campus\nconcern report" as Submit
+  usecase "Attach evidence photos" as Attach
+  usecase "Report anonymously" as Anonymous
+  usecase "Get category and\nseverity assessment" as Assess
+  usecase "Check for possible\nduplicate reports" as Duplicate
+  usecase "Track own reports\nand status history" as Track
+  usecase "View report details\nand evidence" as Details
+  usecase "Add a report comment" as Comment
+  usecase "Receive and manage\nnotifications" as Notifications
+  usecase "Delete own open report" as Delete
+  usecase "Review campus reports" as Review
+  usecase "Update case status" as UpdateStatus
+  usecase "Add work notes" as WorkNotes
+  usecase "Manage case severity\nand resolution" as ManageCase
+  usecase "View dashboards\nand analytics" as Analytics
+}
+
+Student --> Authenticate
+Student --> Profile
+Student --> Submit
+Student --> Track
+Student --> Details
+Student --> Comment
+Student --> Notifications
+Student --> Delete
+
+Submit .> Assess : <<include>>
+Submit .> Duplicate : <<include>>
+Attach .> Submit : <<extend>>
+Anonymous .> Submit : <<extend>>
+AI --> Assess
+
+Staff --> Authenticate
+Staff --> Review
+Staff --> Details
+Staff --> UpdateStatus
+Staff --> WorkNotes
+Staff --> Analytics
+
+Admin --> ManageCase
+Supabase --> Authenticate
+Supabase --> Submit
+Supabase --> Track
+Supabase --> Details
+Supabase --> Notifications
+
+note right of Assess
+  Uses the trained NLP model when it is
+  installed; otherwise the API may use
+  Gemini, with a simulated frontend fallback.
+end note
+
+@enduml

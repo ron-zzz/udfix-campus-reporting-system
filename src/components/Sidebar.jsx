@@ -23,11 +23,10 @@ const linksByRole = {
     { to: '/admin/notifications', label: 'notifications', icon: Bell },
   ],
   facilities: [
-    { to: '/dashboard', label: 'dashboard', icon: LayoutGrid },
+    { to: '/facilities-dashboard', label: 'dashboard', icon: LayoutGrid },
     { to: '/submit-report', label: 'submitReport', icon: FilePlus2 },
     { to: '/report-tracking', label: 'reportTracking', icon: ListChecks },
     { to: '/analytics', label: 'analytics', icon: BarChart3 },
-    { to: '/facilities-dashboard', label: 'facilitiesStaff', icon: Wrench },
     { to: '/notifications', label: 'notifications', icon: Bell },
   ],
 };

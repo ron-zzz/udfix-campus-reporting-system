@@ -1,0 +1,126 @@
+﻿@startuml
+title UD-Fix: Campus Facility Issue Reporting and\nAI-Assisted Severity Classification System (DLSU-D)\nUse Case Diagram
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #F7F9FC
+  BorderColor #3A5A8C
+}
+skinparam rectangle {
+  BorderColor #3A5A8C
+}
+
+' ---------- Primary actors ----------
+actor "Campus User" as User
+actor "Student" as Student
+actor "Facilities Staff" as Facilities
+actor "Administrator\n(Facilities Management Office)" as Admin
+
+User <|-- Student
+User <|-- Facilities
+User <|-- Admin
+
+' ---------- Secondary (supporting) actors ----------
+actor "Text Severity Classifier\n(TF-IDF + Logistic Regression)" as NLP
+actor "Image Severity Predictor\n(Vision-capable LLM / Gemini)" as LLM
+
+rectangle "UD-Fix System" {
+
+  package "Account" {
+    usecase "Register account" as UC_Register
+    usecase "Sign in" as UC_Login
+    usecase "Reset forgotten\npassword" as UC_Reset
+    usecase "Manage profile and\npreferences" as UC_Profile
+    usecase "Receive and manage\nnotifications" as UC_Notif
+  }
+
+  package "Issue Reporting" {
+    usecase "Submit facility\nissue report" as UC_Submit
+    usecase "Attach photo\nevidence" as UC_Photo
+    usecase "Report anonymously" as UC_Anon
+    usecase "Get AI-suggested\nseverity" as UC_AI
+    usecase "Classify severity\nfrom description" as UC_Text
+    usecase "Predict severity\nfrom photo" as UC_Image
+    usecase "Check for duplicate\nreports" as UC_Dup
+  }
+
+  package "Report Monitoring" {
+    usecase "Track own reports" as UC_Track
+    usecase "Delete own report\n(before it is resolved)" as UC_Delete
+    usecase "View report details,\nevidence, and status history" as UC_Details
+    usecase "Comment on report" as UC_Comment
+  }
+
+  package "Maintenance Work" {
+    usecase "View assigned\nmaintenance tasks" as UC_Tasks
+    usecase "Update task status" as UC_TaskStatus
+    usecase "Add repair notes" as UC_Notes
+    usecase "Mark task completed" as UC_Complete
+  }
+
+  package "Administration" {
+    usecase "Monitor dashboard\nand alerts" as UC_AdminDash
+    usecase "Filter and sort\nall reports" as UC_Filter
+    usecase "Manage case" as UC_Case
+    usecase "Override AI-suggested\nseverity" as UC_Override
+    usecase "Resolve case" as UC_Resolve
+    usecase "View analytics\nand trends" as UC_Analytics
+  }
+}
+
+' ---------- Shared by every signed-in user ----------
+User --> UC_Login
+User --> UC_Reset
+User --> UC_Profile
+User --> UC_Notif
+User --> UC_Details
+User --> UC_Comment
+
+' ---------- Student ----------
+Student --> UC_Register
+Student --> UC_Submit
+Student --> UC_Track
+Student --> UC_Delete
+
+' ---------- Facilities Staff ----------
+Facilities --> UC_Submit
+Facilities --> UC_Tasks
+Facilities --> UC_TaskStatus
+Facilities --> UC_Complete
+Facilities --> UC_Analytics
+
+' ---------- Administrator ----------
+Admin --> UC_AdminDash
+Admin --> UC_Filter
+Admin --> UC_Case
+Admin --> UC_Analytics
+Admin --> UC_Tasks
+
+' ---------- Relationships between use cases ----------
+UC_Submit ..> UC_AI : <<include>>
+UC_Submit ..> UC_Dup : <<include>>
+UC_Photo ..> UC_Submit : <<extend>>
+UC_Anon ..> UC_Submit : <<extend>>
+
+UC_AI ..> UC_Text : <<include>>
+UC_Image ..> UC_AI : <<extend>>\n[photo attached]
+
+UC_Notes ..> UC_TaskStatus : <<extend>>
+UC_Override ..> UC_Case : <<extend>>
+UC_Resolve ..> UC_Case : <<extend>>
+
+' ---------- Secondary actor links ----------
+UC_Text --> NLP
+UC_Image --> LLM
+
+note top of UC_AI
+  Advisory only: suggests Mild, Concerning,
+  or Severe. Low-confidence results are
+  flagged for staff review, and the
+  Administrator can override them.
+end note
+
+@enduml
