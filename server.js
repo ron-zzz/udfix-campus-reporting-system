@@ -11,7 +11,8 @@
 // (https://github.com/AnshiPandey/CivicAI), narrowed here to photo severity only.
 //
 // This is a small standalone Express server, separate from the Vite dev server. Run it
-// alongside `npm run client`, or use `npm run dev` to start both together.
+// alongside `npm run client`, or use `npm run dev` to start both together. On Vercel it
+// runs as a serverless function instead (api/index.js imports the app; see vercel.json).
 
 import express from 'express';
 import cors from 'cors';
@@ -24,6 +25,11 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3001;
 const NLP_SERVICE_URL = process.env.NLP_SERVICE_URL || 'http://127.0.0.1:8000';
+// Shared secret the hosted NLP service checks (NLP_API_KEY there too). Unset locally.
+const NLP_API_KEY = process.env.NLP_API_KEY || '';
+// A hosted NLP service that was asleep (Render's free tier) can take 30-60 s to answer,
+// so deployments raise this; the local service answers well within the default.
+const NLP_TIMEOUT_MS = Number(process.env.NLP_TIMEOUT_MS) || 5000;
 
 // Review thresholds come from the trained model (see mock_model_calibrated.ipynb).
 // This is only used if the NLP service does not send one.
@@ -44,17 +50,21 @@ const PHOTO_SOURCES = [
 const TRUSTED_PHOTO_SOURCES = ['camera_photo', 'unclear'];
 
 app.use(cors());
-// Photos are resized in the browser (max 1600 px JPEG, see src/lib/imageProcessing.js),
-// so four of them fit comfortably in this limit.
+// Photos for the AI check are resized in the browser to at most 1024 px JPEG and capped at
+// about 4 MB in total (see prepareAnalysisImage and aiClient.js), which also keeps requests
+// under Vercel's 4.5 MB body limit.
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
 async function getNlpAssessment({ title, description, zone }) {
   const response = await fetch(`${NLP_SERVICE_URL}/predict`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(NLP_API_KEY ? { 'X-NLP-Key': NLP_API_KEY } : {}),
+    },
     body: JSON.stringify({ title, description, zone }),
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(NLP_TIMEOUT_MS),
   });
   const result = await response.json();
   if (!response.ok) {
@@ -326,9 +336,14 @@ app.get('/api/health', async (req, res) => {
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`SafeSumbong AI Assessment API running at http://localhost:${PORT}`);
-  if (!process.env.GEMINI_API_KEY) {
-    console.warn('GEMINI_API_KEY is not set — photos will not be analyzed. Text classification still uses the NLP model.');
-  }
-});
+// Vercel calls the exported app for each request; everywhere else this starts a server.
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`SafeSumbong AI Assessment API running at http://localhost:${PORT}`);
+    if (!process.env.GEMINI_API_KEY) {
+      console.warn('GEMINI_API_KEY is not set — photos will not be analyzed. Text classification still uses the NLP model.');
+    }
+  });
+}
+
+export default app;

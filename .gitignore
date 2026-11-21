@@ -11,6 +11,8 @@ __pycache__/
 *.py[cod]
 .venv/
 *.joblib
+# The trained model ships with the (private) repo so Render can load it.
+!ml-service/models/sumbong_nlp_model.joblib
 
 # Supabase CLI local state (written by `supabase link`)
 supabase/.temp/

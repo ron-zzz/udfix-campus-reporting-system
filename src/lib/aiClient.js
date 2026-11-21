@@ -4,22 +4,33 @@
 // { unavailable: true } and the report keeps the reporter's own category and severity.
 
 import { normalizeSeverity } from './mockData';
+import { prepareAnalysisImage } from './imageProcessing';
 
-function fileToBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
+// Vercel rejects request bodies over 4.5 MB. If the photos still add up to more than this
+// after shrinking, they're left out: the text is still classified, and the photo check
+// shows as not analyzed.
+const MAX_IMAGE_PAYLOAD_CHARS = 4_000_000;
+
+async function prepareImages(imageFiles) {
+  const images = await Promise.all(imageFiles.filter((f) => f instanceof File).map(prepareAnalysisImage));
+  const total = images.reduce((sum, image) => sum + image.length, 0);
+  if (total > MAX_IMAGE_PAYLOAD_CHARS) {
+    console.warn(`Photos skipped for the AI check: ${total} characters is over the request size limit.`);
+    return [];
+  }
+  return images;
+}
+
+// Pings the API so a hosted NLP service that went to sleep (Render's free tier) starts
+// waking up while the reporter fills in the form. Errors don't matter here.
+export function warmUpAIService() {
+  fetch('/api/health').catch(() => {});
 }
 
 // `imageFiles` is an array of File objects (see FileUploader). Safe to pass an empty array.
 export async function getAIAssessment({ title, description, zone, severity }, imageFiles = []) {
   try {
-    const images = await Promise.all(
-      imageFiles.filter((f) => f instanceof File).map(fileToBase64)
-    );
+    const images = await prepareImages(imageFiles);
 
     const res = await fetch('/api/analyze-report', {
       method: 'POST',

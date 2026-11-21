@@ -14,7 +14,7 @@ import { useReports } from '../context/ReportsContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { CATEGORIES, SEVERITY_COLOR, normalizeSeverity } from '../lib/mockData';
 import { categoryIcon } from '../lib/categoryIcons';
-import { getAIAssessment } from '../lib/aiClient';
+import { getAIAssessment, warmUpAIService } from '../lib/aiClient';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { reportsPathFor } from '../lib/roles';
 import { loadSession, saveSession, removeSession } from '../lib/storage';
@@ -150,6 +150,9 @@ export default function SubmitReport() {
   const imagesRef = useRef(form.images);
   imagesRef.current = form.images;
   useEffect(() => () => imagesRef.current.forEach((image) => URL.revokeObjectURL(image.url)), []);
+
+  // Start waking the AI service now, so it's ready by the AI Preview step.
+  useEffect(() => { warmUpAIService(); }, []);
 
   // Move focus to the new step's heading so keyboard and screen-reader users know where they are.
   const isFirstRender = useRef(true);

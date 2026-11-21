@@ -165,13 +165,64 @@ In Colab, install the same scikit-learn version the service uses
 `ml-service/requirements.txt` to match the version you trained with. The service
 logs a warning when the artifact's recorded version differs.
 
-The artifact is intentionally excluded from Git. Keep it and the training data in a
-private, access-controlled location, and use the same scikit-learn version used to
-train the model. Once installed, restart `npm run dev`; the report assessment will use
+The repository is private, so the model file is committed (only
+`ml-service/models/sumbong_nlp_model.joblib`; other `.joblib` files stay ignored) and
+the hosted NLP service loads it from there. Keep the training data private, and use
+the same scikit-learn version used to train the model. Once installed, restart `npm run dev`; the report assessment will use
 the NLP model for category and severity. That text model does not analyze images or
 predict language. If the artifact is missing or the service is unavailable, the AI
 Preview step shows that suggestions are unavailable; there is no Gemini or simulated
 fallback for text.
+
+## Deploying
+
+The frontend and the Express API run on **Vercel**; the Python NLP service runs on
+**Render**, because Vercel can't host the model's Python packages. Supabase is
+already hosted.
+
+**1. NLP service on Render**
+
+1. Commit and push, including `ml-service/models/sumbong_nlp_model.joblib`. The repo is private, so the
+   model ships with it; `.gitignore` allows only that one `.joblib` file.
+2. Choose a shared secret, for example the output of `node -e "console.log(crypto.randomUUID())"`.
+3. In Render, choose **New → Blueprint** and pick the repo. It reads `render.yaml`, which sets up the
+   service. Enter the secret as `NLP_API_KEY` when asked.
+4. When it's live, open `https://<service>.onrender.com/health`. It should show `"modelLoaded": true`.
+
+**2. Frontend and API on Vercel**
+
+1. In Vercel, choose **Add New → Project** and import the repo. Vercel detects Vite; keep the defaults
+   (build command `npm run build`, output directory `dist`).
+2. Add these environment variables:
+
+   | Variable | Value |
+   |---|---|
+   | `VITE_SUPABASE_URL` | Same as in `.env.local` |
+   | `VITE_SUPABASE_ANON_KEY` | Same as in `.env.local` |
+   | `NLP_SERVICE_URL` | `https://<service>.onrender.com` |
+   | `NLP_API_KEY` | The same secret as on Render |
+   | `NLP_TIMEOUT_MS` | `45000` |
+   | `GEMINI_API_KEY` | Optional, turns on the photo check |
+
+3. Deploy. `vercel.json` sends `/api/*` to the Express app (`api/index.js` → `server.js`) and every other
+   path to `index.html`, so page refreshes work.
+4. Open `https://<site>.vercel.app/api/health`. It should show `"nlpModelLoaded": true`. It may show
+   `false` the first time, while Render wakes up.
+
+**3. Supabase**
+
+1. Apply any new migrations: `npx supabase db push --remote`.
+2. In **Authentication → URL Configuration**, set the Site URL to `https://<site>.vercel.app` and add
+   `https://<site>.vercel.app/**` to the redirect URLs. Keep the `localhost:5173` entries for development.
+
+**Free-tier cold starts:** Render's free service sleeps after about 15 minutes without traffic and takes
+30–60 seconds to wake. Opening the Submit Report page pings the API to start waking it, and
+`NLP_TIMEOUT_MS=45000` makes the API wait. If it still isn't ready, the AI Preview shows suggestions as
+unavailable and the report can still be submitted. Render's paid plan stays awake.
+
+**Request size:** Vercel accepts at most 4.5 MB per request. Photos sent for the AI check are shrunk to
+1024 px, and if they still add up to more than about 4 MB they're left out of the check (the text is still
+classified). Stored evidence photos are unaffected.
 
 ## Completed pages
 1. Landing Page (hero, features, how it works, security/privacy, FAQ, footer)

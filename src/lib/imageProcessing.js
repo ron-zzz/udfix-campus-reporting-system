@@ -101,6 +101,40 @@ export async function prepareEvidenceImage(file) {
   }
 }
 
+// The AI photo check needs far less detail than the stored evidence, and the request must
+// stay under Vercel's 4.5 MB body limit, so photos sent for analysis are smaller still.
+const ANALYSIS_MAX_EDGE_PX = 1024;
+const ANALYSIS_JPEG_QUALITY = 0.8;
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error('The browser could not read the photo.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+// Returns a JPEG data URL whose longest edge is at most 1024 px, for /api/analyze-report.
+// Throws if the photo can't be decoded.
+export async function prepareAnalysisImage(file) {
+  const source = await decodeImage(file);
+  try {
+    const { width, height } = sizeOf(source);
+    if (!width || !height) throw new Error('The photo has no readable dimensions.');
+
+    const scale = Math.min(1, ANALYSIS_MAX_EDGE_PX / Math.max(width, height));
+    const { canvas } = drawToCanvas(
+      source,
+      Math.max(1, Math.round(width * scale)),
+      Math.max(1, Math.round(height * scale)),
+    );
+    return blobToDataUrl(await canvasToBlob(canvas, 'image/jpeg', ANALYSIS_JPEG_QUALITY));
+  } finally {
+    releaseImage(source);
+  }
+}
+
 // Returns a 16-character hex dHash, or null when the image is too uniform to compare
 // reliably. Throws if the photo can't be decoded.
 export async function computeImageHash(file) {

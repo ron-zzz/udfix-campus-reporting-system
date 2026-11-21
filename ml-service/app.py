@@ -1,3 +1,4 @@
+import hmac
 import logging
 import math
 import os
@@ -17,6 +18,9 @@ MODEL_PATH = Path(os.environ.get(
     Path(__file__).parent / "models" / "sumbong_nlp_model.joblib",
 ))
 PORT = int(os.environ.get("NLP_PORT", "8000"))
+# When hosted publicly (Render), set the same NLP_API_KEY here and on the API server so
+# only the API can call /predict. Unset for local development: no check.
+API_KEY = os.environ.get("NLP_API_KEY", "")
 CATEGORIES = [
     "Facility Damage",
     "Electrical Issue",
@@ -176,6 +180,11 @@ def health():
 
 @app.post("/predict")
 def predict():
+    if API_KEY and not hmac.compare_digest(
+        request.headers.get("X-NLP-Key", "").encode(), API_KEY.encode()
+    ):
+        return jsonify({"error": "Missing or invalid X-NLP-Key header."}), 401
+
     if model_bundle is None:
         return jsonify({"error": "The NLP model artifact is not installed."}), 503
 

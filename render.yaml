@@ -1,0 +1,20 @@
+# Render Blueprint for the NLP inference service (ml-service/app.py).
+# In Render: New -> Blueprint -> pick this repo. Enter NLP_API_KEY when asked, and use the
+# same value for NLP_API_KEY on Vercel. See "Deploying" in README.md.
+services:
+  - type: web
+    name: sumbong-nlp
+    runtime: python
+    plan: free
+    rootDir: ml-service
+    buildCommand: pip install -r requirements.txt
+    # One worker keeps memory inside the free plan; the generous timeout covers loading
+    # the model on a cold start.
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --timeout 120
+    healthCheckPath: /health
+    envVars:
+      # Same Python as the local venv, so scikit-learn 1.6.1 installs and matches the model.
+      - key: PYTHON_VERSION
+        value: 3.10.5
+      - key: NLP_API_KEY
+        sync: false

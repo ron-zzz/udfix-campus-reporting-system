@@ -4,3 +4,5 @@ scikit-learn==1.6.1
 # Imported directly by app.py for temperature scaling (both also install with scikit-learn).
 numpy
 scipy
+# Production server used on Render (see render.yaml); local development uses Flask's own.
+gunicorn>=22.0

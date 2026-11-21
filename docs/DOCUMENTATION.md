@@ -145,6 +145,9 @@ Node 24) and **Python 3.10**.
 sumbong-kita/
 ├── index.html                  Vite entry page (browser title "UD-Fix | Campus Reporting")
 ├── server.js                   AI Assessment API (Express)
+├── api/index.js                Vercel entry point for the API (imports server.js)
+├── vercel.json                 Vercel routing: /api/* to the API, everything else to index.html
+├── render.yaml                 Render Blueprint for the NLP service
 ├── vite.config.js              React plugin, and /api forwarding to port 3001
 ├── tailwind.config.js, postcss.config.js
 ├── package.json                npm scripts and dependencies
@@ -158,8 +161,9 @@ sumbong-kita/
 │   └── lib/                    Helpers (see below)
 ├── ml-service/
 │   ├── app.py                  NLP inference service (Flask)
+│   ├── start.js                Starts app.py with ml-service/.venv (used by npm run dev / nlp)
 │   ├── requirements.txt        Python packages for the service
-│   └── models/                 The trained model file (not in Git)
+│   └── models/                 The trained model file
 ├── supabase/migrations/        Database changes, applied in timestamp order
 ├── docs/                       This document and the use-case diagrams (PlantUML)
 ├── out/docs/                   Rendered PNG images of the use-case diagrams
@@ -215,8 +219,8 @@ You don't need to activate this environment. `npm run dev` finds `ml-service/.ve
 
 ### 3. Add the trained model
 
-Put the model file at `ml-service/models/sumbong_nlp_model.joblib`. It isn't stored in Git; get it from the
-team's private storage, or train one (see [Training the NLP model](#13-training-the-nlp-model)).
+The model file is committed at `ml-service/models/sumbong_nlp_model.joblib` (the repository is private), so
+it's there after cloning. To replace it, train a new one (see [Training the NLP model](#13-training-the-nlp-model)).
 
 ### 4. Create the environment files
 
@@ -295,6 +299,8 @@ Reports already submitted keep the label the reporter had at the time.
 | `PORT` | `.env` | `server.js` | No | API port. Default `3001`. |
 | `NLP_MODEL_PATH` | Terminal environment | `ml-service/app.py` | No | Model file location. Default `ml-service/models/sumbong_nlp_model.joblib`. |
 | `NLP_PORT` | Terminal environment | `ml-service/app.py` | No | NLP service port. Default `8000`. |
+| `NLP_API_KEY` | Vercel and Render (deployment only) | `server.js`, `ml-service/app.py` | No | Shared secret. When set on the NLP service, `/predict` requires the same value in the `X-NLP-Key` header, which `server.js` sends. Leave unset locally. |
+| `NLP_TIMEOUT_MS` | Vercel (deployment only) | `server.js` | No | How long the API waits for the NLP service. Default `5000`; use `45000` with Render's free tier. |
 
 - `server.js` reads `.env`. Vite reads `.env` and `.env.local`, but only passes variables that start with
   `VITE_` to the browser.
@@ -729,19 +735,56 @@ loading a `.joblib` file can run code.
 
 ## 17. Deployment notes
 
-The app isn't deployed yet. A production setup needs all three parts:
-
-| Part | What to host | Notes |
+| Part | Where | Set up by |
 |---|---|---|
-| Frontend | The `dist/` folder from `npm run build`, on any static host | Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` at build time |
-| AI Assessment API | `server.js` on a Node.js host | Needs `src/lib/mockData.js` too, because `server.js` imports it. Set `GEMINI_API_KEY`, `NLP_SERVICE_URL` and `PORT`. |
-| NLP service | `ml-service/` on a Python host, with the model file | Install `requirements.txt`. `python app.py` uses Flask's development server; for production, run `app:app` with a production server such as Waitress or Gunicorn. |
+| Frontend | Vercel (static files from `npm run build`) | Vercel's Vite preset |
+| AI Assessment API | Vercel serverless function | `api/index.js` imports the app from `server.js`, which only calls `listen()` when not on Vercel. `vercel.json` routes `/api/*` to it. |
+| NLP service | Render web service, run with Gunicorn | `render.yaml` |
 
-- The app calls the API at the relative path `/api/analyze-report`. Locally, Vite forwards it to port 3001, but
-  that forwarding only exists in development. In production, serve the API under `/api` on the same domain as
-  the frontend (for example with a reverse proxy), or change the URL in `src/lib/aiClient.js`.
-- In Supabase **Authentication → URL Configuration**, set the Site URL and redirect URLs to the production
-  domain.
+**1. NLP service on Render**
+
+1. Commit and push, including `ml-service/models/sumbong_nlp_model.joblib`. The repo is private, so the
+   model ships with it; `.gitignore` allows only that one `.joblib` file.
+2. Choose a shared secret, for example the output of `node -e "console.log(crypto.randomUUID())"`.
+3. In Render, choose **New → Blueprint** and pick the repo. It reads `render.yaml`, which sets up the
+   service. Enter the secret as `NLP_API_KEY` when asked.
+4. When it's live, open `https://<service>.onrender.com/health`. It should show `"modelLoaded": true`.
+
+**2. Frontend and API on Vercel**
+
+1. In Vercel, choose **Add New → Project** and import the repo. Vercel detects Vite; keep the defaults
+   (build command `npm run build`, output directory `dist`).
+2. Add these environment variables:
+
+   | Variable | Value |
+   |---|---|
+   | `VITE_SUPABASE_URL` | Same as in `.env.local` |
+   | `VITE_SUPABASE_ANON_KEY` | Same as in `.env.local` |
+   | `NLP_SERVICE_URL` | `https://<service>.onrender.com` |
+   | `NLP_API_KEY` | The same secret as on Render |
+   | `NLP_TIMEOUT_MS` | `45000` |
+   | `GEMINI_API_KEY` | Optional, turns on the photo check |
+
+3. Deploy. `vercel.json` sends `/api/*` to the Express app (`api/index.js` → `server.js`) and every other
+   path to `index.html`, so page refreshes work.
+4. Open `https://<site>.vercel.app/api/health`. It should show `"nlpModelLoaded": true`. It may show
+   `false` the first time, while Render wakes up.
+
+**3. Supabase**
+
+1. Apply any new migrations: `npx supabase db push --remote`.
+2. In **Authentication → URL Configuration**, set the Site URL to `https://<site>.vercel.app` and add
+   `https://<site>.vercel.app/**` to the redirect URLs. Keep the `localhost:5173` entries for development.
+
+**Free-tier cold starts:** Render's free service sleeps after about 15 minutes without traffic and takes
+30–60 seconds to wake. Opening the Submit Report page pings the API to start waking it, and
+`NLP_TIMEOUT_MS=45000` makes the API wait. If it still isn't ready, the AI Preview shows suggestions as
+unavailable and the report can still be submitted. Render's paid plan stays awake.
+
+**Request size:** Vercel accepts at most 4.5 MB per request. Photos sent for the AI check are shrunk to
+1024 px, and if they still add up to more than about 4 MB they're left out of the check (the text is still
+classified). Stored evidence photos are unaffected.
+
 - Address the [known limitations](#16-known-limitations) around the API (authentication, rate limiting,
   allowed origins) and complete the [before-production checklist](#before-production).
 
