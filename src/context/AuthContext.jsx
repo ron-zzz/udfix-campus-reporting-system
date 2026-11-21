@@ -3,6 +3,20 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 const AuthContext = createContext(null);
 
+// Notification preference keys used by the app, mapped to their profiles columns.
+const NOTIFICATION_PREF_COLUMNS = {
+  statusUpdates: 'notify_status_updates',
+  comments: 'notify_comments',
+  severeReports: 'notify_severe_reports',
+};
+
+// A missing column (migration not applied yet) counts as on, matching the database default.
+function readNotificationPrefs(profile) {
+  return Object.fromEntries(
+    Object.entries(NOTIFICATION_PREF_COLUMNS).map(([key, column]) => [key, profile[column] !== false]),
+  );
+}
+
 function initialsFor(name) {
   return (name || 'User')
     .trim()
@@ -26,7 +40,7 @@ export function AuthProvider({ children }) {
 
     const { data: profile, error } = await supabase
       .from('profiles')
-      .select('display_name, role')
+      .select('*')
       .eq('id', authUser.id)
       .single();
 
@@ -39,6 +53,7 @@ export function AuthProvider({ children }) {
       name,
       role: profile.role,
       initials: initialsFor(name),
+      notificationPrefs: readNotificationPrefs(profile),
     };
     return mappedUser;
   }, []);
@@ -196,6 +211,30 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Updates the switch at once, then saves; restores the old value if the save fails.
+  const updateNotificationPreference = async (key, value) => {
+    const column = NOTIFICATION_PREF_COLUMNS[key];
+    if (!supabase || !user || !column) return { ok: false, error: 'Unable to save this preference.' };
+    const previous = user.notificationPrefs?.[key];
+    const setPref = (next) => setUser((current) => (
+      current ? { ...current, notificationPrefs: { ...current.notificationPrefs, [key]: next } } : current
+    ));
+    setPref(value);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ [column]: value })
+        .eq('id', user.id)
+        .select('id');
+      if (error) throw error;
+      if (!data?.length) throw new Error('The preference was not saved. Check that the latest database migration is applied.');
+      return { ok: true };
+    } catch (error) {
+      setPref(previous);
+      return { ok: false, error: error.message || 'Unable to save this preference.' };
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -209,6 +248,7 @@ export function AuthProvider({ children }) {
         requestPasswordReset,
         changePassword,
         updatePassword,
+        updateNotificationPreference,
       }}
     >
       {children}

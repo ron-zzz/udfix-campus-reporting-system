@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import {
   ShieldCheck, Send, MapPin, CheckCircle2, FilePlus2, ListChecks, Wrench, Sparkles, BarChart3, Bell, EyeOff, Menu, X,
 } from 'lucide-react';
@@ -9,9 +10,23 @@ import ThemeToggle from '../components/ThemeToggle.jsx';
 import LanguageToggle from '../components/LanguageToggle.jsx';
 import Logo from '../components/Logo.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
+import Collapse from '../components/Collapse.jsx';
 import useDismiss from '../lib/useDismiss';
 import { homePathFor } from '../lib/roles';
 import { CATEGORIES, LANGUAGES } from '../lib/mockData';
+import { slow } from '../lib/transitions';
+
+const REVEAL = {
+  hidden: { opacity: 0, y: 12 },
+  show: { opacity: 1, y: 0, transition: slow },
+};
+
+const STAGGER = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.05 } },
+};
+
+const IN_VIEW = { initial: 'hidden', whileInView: 'show', viewport: { once: true, amount: 0.2 }, variants: STAGGER };
 
 // Same order as the sections on the page.
 const NAV = [
@@ -96,57 +111,62 @@ export default function Landing() {
             </button>
           </div>
         </div>
-        {menuOpen && (
-          <div id="landing-menu" className="border-t border-brand-700 px-4 pb-4 pt-2 animate-slide-down md:hidden">
-            <nav aria-label={t('mainNavigation')} className="flex flex-col">
-              {NAV.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMenuOpen(false)}
-                  className="rounded-xl px-3 py-2.5 text-brand-100 transition hover:bg-brand-700 hover:text-white dark:text-brand-400"
-                >
-                  {t(item.label)}
-                </a>
-              ))}
-            </nav>
-            <div className="mt-3 grid grid-cols-2 gap-2 border-t border-brand-700 pt-3">
-              {user ? (
-                <Link to={dashboardPath} className="btn col-span-2 bg-white text-brand-800 hover:bg-white/90">{t('dashboard')}</Link>
-              ) : (
-                <>
-                  <Link to="/login" className="btn border border-white/25 text-white hover:bg-white/10">{t('login')}</Link>
-                  <Link to="/register" className="btn bg-white text-brand-800 hover:bg-white/90">{t('register')}</Link>
-                </>
-              )}
-            </div>
+        <Collapse open={menuOpen} id="landing-menu" className="border-t border-brand-700 px-4 pb-4 pt-2 md:hidden">
+          <nav aria-label={t('mainNavigation')} className="flex flex-col">
+            {NAV.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setMenuOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-brand-100 transition hover:bg-brand-700 hover:text-white dark:text-brand-400"
+              >
+                {t(item.label)}
+              </a>
+            ))}
+          </nav>
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-brand-700 pt-3">
+            {user ? (
+              <Link to={dashboardPath} className="btn col-span-2 bg-white text-brand-800 hover:bg-white/90">{t('dashboard')}</Link>
+            ) : (
+              <>
+                <Link to="/login" className="btn border border-white/25 text-white hover:bg-white/10">{t('login')}</Link>
+                <Link to="/register" className="btn bg-white text-brand-800 hover:bg-white/90">{t('register')}</Link>
+              </>
+            )}
           </div>
-        )}
+        </Collapse>
       </header>
 
       <main>
         <section id="home" className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-2">
-          <div>
-            <span className="mb-4 inline-block rounded-full bg-brand-500/15 px-3 py-1 text-xs font-medium text-accent">
+          <motion.div initial="hidden" animate="show" variants={STAGGER}>
+            <motion.span variants={REVEAL} className="mb-4 inline-block rounded-full bg-brand-500/15 px-3 py-1 text-xs font-medium text-accent">
               {t('heroBadge')}
-            </span>
-            <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl">
+            </motion.span>
+            <motion.h1 variants={REVEAL} className="text-4xl font-extrabold leading-tight sm:text-5xl">
               {t('heroTitleLead')} <span className="text-accent">{t('heroTitleAccent')}</span>
-            </h1>
-            <p className="mt-5 max-w-lg text-lg text-muted">{t('heroBody')}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            </motion.h1>
+            <motion.p variants={REVEAL} className="mt-5 max-w-lg text-lg text-muted">{t('heroBody')}</motion.p>
+            <motion.div variants={REVEAL} className="mt-7 flex flex-wrap gap-3">
               <Link to={reportHref} className="btn btn-primary px-5 py-3 text-base">
                 {t('reportConcern')} <Send size={16} aria-hidden="true" />
               </Link>
               <a href="#how" className="btn btn-secondary px-5 py-3 text-base">{t('learnMore')}</a>
-            </div>
-            <ul className="mt-6 flex flex-wrap gap-6 text-sm text-muted">
+            </motion.div>
+            <motion.ul variants={REVEAL} className="mt-6 flex flex-wrap gap-6 text-sm text-muted">
               <li className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-accent" aria-hidden="true" /> {t('heroPointAnonymous')}</li>
               <li className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-accent" aria-hidden="true" /> {t('heroPointAI')}</li>
-            </ul>
-          </div>
+            </motion.ul>
+          </motion.div>
 
-          <div role="img" aria-label={t('mockAlt')} className="relative rounded-2xl border-2 border-brand-300 border-t-4 border-t-brand-600 bg-bg-card p-5 shadow-glow sm:p-6">
+          <motion.div
+            role="img"
+            aria-label={t('mockAlt')}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...slow, delay: 0.2 }}
+            className="relative rounded-2xl border-2 border-brand-300 border-t-4 border-t-brand-600 bg-bg-card p-5 shadow-glow sm:p-6"
+          >
             <div className="-mx-5 -mt-5 mb-5 flex items-center justify-between rounded-t-xl border-b border-brand-100 bg-brand-50 px-5 py-4 sm:-mx-6 sm:-mt-6 sm:px-6">
               <span className="flex items-center gap-2 font-semibold text-ink"><ShieldCheck size={18} className="text-accent" /> {t('mockRecentReport')}</span>
               <SeverityBadge severity="Severe" />
@@ -162,7 +182,7 @@ export default function Landing() {
                 <div><div className="text-xs text-muted">{t('confidence')}</div><div className="font-semibold text-accent">{t('confidenceHigh')}</div></div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </section>
 
         <section id="how" className="border-y border-border bg-bg-soft/60 py-14 sm:py-16">
@@ -170,9 +190,9 @@ export default function Landing() {
             <span className="text-xs font-semibold uppercase tracking-wide text-accent">{t('navHow')}</span>
             <h2 className="mt-2 text-3xl font-bold">{t('howTitle')}</h2>
             <p className="mx-auto mt-3 max-w-2xl text-muted">{t('howBody')}</p>
-            <ol className="mt-9 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
+            <motion.ol {...IN_VIEW} className="mt-9 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map(({ title, desc, icon: Icon }, index) => (
-                <li key={title} className="card min-h-52 p-5">
+                <motion.li key={title} variants={REVEAL} className="card min-h-52 p-5">
                   <div className="mb-5 flex items-center justify-between">
                     <span className="text-xs font-semibold uppercase text-muted">{t('stepLabel', { number: index + 1 })}</span>
                     <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:text-brand-400">
@@ -181,9 +201,9 @@ export default function Landing() {
                   </div>
                   <h3 className="mb-2 text-lg font-semibold">{t(title)}</h3>
                   <p className="text-sm leading-relaxed text-muted">{t(desc)}</p>
-                </li>
+                </motion.li>
               ))}
-            </ol>
+            </motion.ol>
           </div>
         </section>
 
@@ -201,14 +221,14 @@ export default function Landing() {
                 ))}
               </ul>
             </div>
-            <dl className="grid grid-cols-2 gap-4">
+            <motion.dl {...IN_VIEW} className="grid grid-cols-2 gap-4">
               {facts.map((fact) => (
-                <div key={fact.label} className="card flex flex-col-reverse p-5">
+                <motion.div key={fact.label} variants={REVEAL} className="card flex flex-col-reverse p-5">
                   <dt className="mt-1 text-sm text-muted">{fact.label}</dt>
                   <dd className="text-3xl font-bold text-accent">{fact.value}</dd>
-                </div>
+                </motion.div>
               ))}
-            </dl>
+            </motion.dl>
           </div>
         </section>
 
@@ -217,9 +237,9 @@ export default function Landing() {
             <span className="text-xs font-semibold uppercase tracking-wide text-accent">{t('featuresEyebrow')}</span>
             <h2 className="mt-2 text-3xl font-bold">{t('featuresTitle')}</h2>
             <p className="mx-auto mt-3 max-w-2xl text-muted">{t('featuresBody')}</p>
-            <ul className="mt-9 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-3">
+            <motion.ul {...IN_VIEW} className="mt-9 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map(({ title, desc, icon: Icon }) => (
-                <li key={title} className="flex min-h-36 items-start gap-4 rounded-xl border border-brand-100 border-l-4 border-l-brand-500 bg-bg-card p-5 shadow-soft">
+                <motion.li key={title} variants={REVEAL} className="flex min-h-36 items-start gap-4 rounded-xl border border-brand-100 border-l-4 border-l-brand-500 bg-bg-card p-5 shadow-soft">
                   <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:text-brand-400">
                     <Icon size={20} strokeWidth={1.8} />
                   </span>
@@ -227,9 +247,9 @@ export default function Landing() {
                     <h3 className="mb-2 font-semibold text-ink">{t(title)}</h3>
                     <p className="text-sm leading-relaxed text-muted">{t(desc)}</p>
                   </div>
-                </li>
+                </motion.li>
               ))}
-            </ul>
+            </motion.ul>
           </div>
         </section>
 

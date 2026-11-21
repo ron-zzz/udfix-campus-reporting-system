@@ -1,11 +1,13 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, ArrowLeft, Check, CheckCircle2, RotateCw, Eye, ListChecks, FilePlus2, Info, History, X } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import FileUploader from '../components/FileUploader.jsx';
 import AIAssessmentCard from '../components/AIAssessmentCard.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
 import Switch from '../components/Switch.jsx';
+import Collapse from '../components/Collapse.jsx';
 import { Field } from '../components/Field.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
@@ -15,6 +17,13 @@ import { getAIAssessment } from '../lib/aiClient';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { reportsPathFor } from '../lib/roles';
 import { loadSession, saveSession, removeSession } from '../lib/storage';
+import { base, fast } from '../lib/transitions';
+
+const STEP_VARIANTS = {
+  enter: (direction) => ({ opacity: 0, x: direction * 16 }),
+  center: { opacity: 1, x: 0 },
+  exit: (direction) => ({ opacity: 0, x: direction * -16 }),
+};
 
 const STEP_KEYS = ['stepDetails', 'stepLocationOptions', 'stepAIPreview', 'stepReviewSubmit'];
 const ZONES = ['Hallway', 'Front Stair', 'Back Stair', 'Restroom', 'Classrooms', 'Faculty Rooms', 'Help Desk Room', 'Admin Rooms'];
@@ -55,9 +64,27 @@ function readDraft(key) {
   return draft && typeof draft.form === 'object' && draft.form !== null ? draft : null;
 }
 
+// Adds the reused-photo result to an assessment. A reused photo counts as a possible
+// duplicate and, when the AI assessment is available, flags the report for staff review.
+function withPhotoReuse(assessment, reusedPhotos) {
+  const reused = Array.isArray(reusedPhotos) ? reusedPhotos : [];
+  const next = {
+    ...assessment,
+    reusedPhotos: reused,
+    possibleDuplicate: assessment.possibleDuplicate == null
+      ? assessment.possibleDuplicate
+      : Boolean(assessment.possibleDuplicate || reused.length),
+  };
+  if (assessment.unavailable) return next;
+
+  const reviewReasons = (assessment.reviewReasons || []).filter((reason) => reason.code !== 'photo_reused');
+  if (reused.length) reviewReasons.push({ code: 'photo_reused', photos: reused });
+  return { ...next, reviewReasons, needsReview: reviewReasons.length > 0 };
+}
+
 export default function SubmitReport() {
   const { user } = useAuth();
-  const { addReport, checkDuplicate } = useReports();
+  const { addReport, checkDuplicate, checkPhotoReuse } = useReports();
   const { addToast } = useToast();
   const { t } = useLanguage();
   const photoLabelId = useId();
@@ -71,6 +98,7 @@ export default function SubmitReport() {
   const [initialDraft] = useState(() => readDraft(draftKey));
   // The AI and review steps need a fresh assessment, so a draft reopens on the details or location step.
   const [step, setStep] = useState(() => Math.min(Number(initialDraft?.step) || 0, 1));
+  const [direction, setDirection] = useState(1);
   const [form, setForm] = useState(() => (
     initialDraft ? { ...buildInitialForm(), ...initialDraft.form, images: [] } : buildInitialForm()
   ));
@@ -160,15 +188,22 @@ export default function SubmitReport() {
       // Never throws: returns { unavailable: true } when the NLP model can't be reached,
       // and the duplicate check below still runs so the reporter can continue.
       result = await getAIAssessment({ title: form.title, description: form.description, zone: form.zone, severity: form.severity }, imageFiles);
-      const possibleDuplicate = await checkDuplicate({
-        title: form.title,
-        description: form.description,
-        building: form.building,
-        zone: form.zone,
-        floor: form.floor,
-        room: form.room,
-      });
-      setAssessment({ ...result, possibleDuplicate });
+      const [possibleDuplicate, reusedPhotos] = await Promise.all([
+        checkDuplicate({
+          title: form.title,
+          description: form.description,
+          building: form.building,
+          zone: form.zone,
+          floor: form.floor,
+          room: form.room,
+        }),
+        // Optional: a failed photo lookup must not stop the reporter from continuing.
+        checkPhotoReuse(imageFiles).catch((error) => {
+          console.error('Reused-photo check unavailable:', error);
+          return [];
+        }),
+      ]);
+      setAssessment(withPhotoReuse({ ...result, possibleDuplicate }, reusedPhotos));
     } catch (error) {
       setAssessment(result
         ? { ...result, possibleDuplicate: null, duplicateCheckError: true }
@@ -182,12 +217,14 @@ export default function SubmitReport() {
   const next = async () => {
     if (!validateStep()) return;
     const nextStep = Math.min(step + 1, STEP_KEYS.length - 1);
+    setDirection(1);
     setStep(nextStep);
     if (nextStep === 2) await runAssessment();
   };
 
   const back = () => {
     setErrors({});
+    setDirection(-1);
     setStep((current) => Math.max(current - 1, 0));
   };
 
@@ -202,6 +239,7 @@ export default function SubmitReport() {
     if (draftKey) removeSession(draftKey);
     setRestoredDraft(null);
     setSubmitted(null);
+    setDirection(-1);
     setStep(0);
     setErrors({});
     setAssessment(null);
@@ -217,14 +255,26 @@ export default function SubmitReport() {
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const isDuplicate = await checkDuplicate({
-        title: form.title,
-        description: form.description,
-        building: form.building,
-        zone: form.zone,
-        floor: form.floor,
-        room: form.room,
-      });
+      const imageFiles = form.images.map((item) => item.file).filter(Boolean);
+      // Re-checked at submit time, in case another report was filed since the AI preview.
+      const [textDuplicate, reusedPhotos] = await Promise.all([
+        checkDuplicate({
+          title: form.title,
+          description: form.description,
+          building: form.building,
+          zone: form.zone,
+          floor: form.floor,
+          room: form.room,
+        }),
+        checkPhotoReuse(imageFiles).catch((error) => {
+          console.error('Reused-photo check unavailable:', error);
+          return assessment?.reusedPhotos || [];
+        }),
+      ]);
+      const finalAssessment = aiAvailable
+        ? withPhotoReuse({ ...assessment, possibleDuplicate: textDuplicate }, reusedPhotos)
+        : null;
+      const isDuplicate = Boolean(textDuplicate || reusedPhotos.length);
       const result = await addReport({
         title: form.title.trim(),
         description: form.description.trim(),
@@ -240,9 +290,9 @@ export default function SubmitReport() {
         reporter: form.anonymous ? 'Anonymous' : user?.name || 'Student',
         aiConfidence: assessment?.confidence ?? null,
         isDuplicate,
-        needsReview: Boolean(assessment?.needsReview),
-        aiAssessment: aiAvailable ? assessment : null,
-      }, form.images.map((item) => item.file).filter(Boolean));
+        needsReview: Boolean(finalAssessment?.needsReview),
+        aiAssessment: finalAssessment,
+      }, imageFiles);
 
       if (!result.report) throw new Error(t('reportSavedNotLoaded'));
       if (draftKey) removeSession(draftKey);
@@ -271,10 +321,21 @@ export default function SubmitReport() {
 
   if (submitted) {
     return (
-      <div className="card mx-auto max-w-2xl p-8 text-center">
-        <span aria-hidden="true" className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-brand-500/15 text-accent">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={base}
+        className="card mx-auto max-w-2xl p-8 text-center"
+      >
+        <motion.span
+          aria-hidden="true"
+          initial={{ opacity: 0, scale: 0.5 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ type: 'spring', bounce: 0.3, visualDuration: 0.4, delay: 0.1 }}
+          className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-brand-500/15 text-accent"
+        >
           <CheckCircle2 size={32} />
-        </span>
+        </motion.span>
         <h1 className="mb-2 text-2xl font-bold">{t('reportSubmitted')}</h1>
         <p className="text-muted">
           {t('reportId')}: <span className="font-mono font-semibold text-ink">{submitted.id}</span>
@@ -291,7 +352,7 @@ export default function SubmitReport() {
             <FilePlus2 size={16} aria-hidden="true" /> {t('submitAnotherReport')}
           </button>
         </div>
-      </div>
+      </motion.div>
     );
   }
 
@@ -316,37 +377,39 @@ export default function SubmitReport() {
     <div>
       <PageHeader title={t('submitAReport')} subtitle={t('submitReportDescription')} />
 
-      {restoredDraft && (
-        <div role="status" className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 text-sm">
-          <div className="flex min-w-0 items-start gap-2">
-            <History size={16} className="mt-0.5 shrink-0 text-info" aria-hidden="true" />
-            <div>
-              <p className="font-semibold text-info">{t('draftRestored')}</p>
-              <p className="text-ink">{t('draftRestoredBody')}</p>
-              {restoredDraft.photoCount > 0 && form.images.length === 0 && (
-                <p className="mt-1 text-ink">{t('draftReattachPhotos', { count: restoredDraft.photoCount })}</p>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-1">
-            <button type="button" onClick={startOver} className="btn btn-sm btn-secondary">{t('startOver')}</button>
-            <button type="button" onClick={() => setRestoredDraft(null)} aria-label={t('close')} className="icon-btn h-8 w-8">
-              <X size={16} aria-hidden="true" />
-            </button>
+      <Collapse
+        open={Boolean(restoredDraft)}
+        role="status"
+        className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 text-sm"
+      >
+        <div className="flex min-w-0 items-start gap-2">
+          <History size={16} className="mt-0.5 shrink-0 text-info" aria-hidden="true" />
+          <div>
+            <p className="font-semibold text-info">{t('draftRestored')}</p>
+            <p className="text-ink">{t('draftRestoredBody')}</p>
+            {restoredDraft?.photoCount > 0 && form.images.length === 0 && (
+              <p className="mt-1 text-ink">{t('draftReattachPhotos', { count: restoredDraft.photoCount })}</p>
+            )}
           </div>
         </div>
-      )}
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={startOver} className="btn btn-sm btn-secondary">{t('startOver')}</button>
+          <button type="button" onClick={() => setRestoredDraft(null)} aria-label={t('close')} className="icon-btn h-8 w-8">
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      </Collapse>
 
       <div ref={formRef} className="card p-4 sm:p-6">
         <ol aria-label={t('reportSteps')} className="mb-6 flex items-center gap-2 overflow-x-auto pb-1">
           {STEP_KEYS.map((key, index) => (
             <li key={key} className="flex shrink-0 items-center gap-2" aria-current={index === step ? 'step' : undefined}>
               <span
-                className={`flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-sm ${
+                className={`flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors ${
                   index === step ? 'bg-brand-600 text-white' : index < step ? 'bg-brand-500/15 text-accent' : 'bg-bg-soft text-muted'
                 }`}
               >
-                <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded-full text-xs ${index === step ? 'bg-white/20' : 'bg-ink/10'}`}>
+                <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded-full text-xs transition-colors ${index === step ? 'bg-white/20' : 'bg-ink/10'}`}>
                   {index < step ? <Check size={12} /> : index + 1}
                 </span>
                 {t(key)}
@@ -361,208 +424,220 @@ export default function SubmitReport() {
           {t(STEP_KEYS[step])}
         </h2>
 
-        {step === 0 && (
-          <div className="space-y-5">
-            <Field label={t('concernTitle')} required error={errors.title}>
-              {(props) => (
-                <input
-                  {...props}
-                  value={form.title}
-                  maxLength={150}
-                  onChange={(event) => update({ title: event.target.value })}
-                  placeholder={t('concernTitlePlaceholder')}
-                  className="input"
-                />
-              )}
-            </Field>
+        <AnimatePresence mode="wait" initial={false} custom={direction}>
+          <motion.div
+            key={step}
+            custom={direction}
+            variants={STEP_VARIANTS}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={fast}
+          >
+            {step === 0 && (
+              <div className="space-y-5">
+                <Field label={t('concernTitle')} required error={errors.title}>
+                  {(props) => (
+                    <input
+                      {...props}
+                      value={form.title}
+                      maxLength={150}
+                      onChange={(event) => update({ title: event.target.value })}
+                      placeholder={t('concernTitlePlaceholder')}
+                      className="input"
+                    />
+                  )}
+                </Field>
 
-            <Field label={t('description')} required error={errors.description} hint={t('descriptionHint')}>
-              {(props) => (
-                <textarea
-                  {...props}
-                  rows={5}
-                  value={form.description}
-                  onChange={(event) => update({ description: event.target.value })}
-                  placeholder={t('reportDescriptionPlaceholder')}
-                  className="input"
-                />
-              )}
-            </Field>
+                <Field label={t('description')} required error={errors.description} hint={t('descriptionHint')}>
+                  {(props) => (
+                    <textarea
+                      {...props}
+                      rows={5}
+                      value={form.description}
+                      onChange={(event) => update({ description: event.target.value })}
+                      placeholder={t('reportDescriptionPlaceholder')}
+                      className="input"
+                    />
+                  )}
+                </Field>
 
-            <fieldset>
-              <legend className="field-label">{t('category')}</legend>
-              <p className="field-hint">{t('categoryHint')}</p>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {CATEGORIES.map((category) => {
-                  const selected = form.category === category;
-                  return (
-                    <button
-                      type="button"
-                      key={category}
-                      aria-pressed={selected}
-                      onClick={() => update({ category })}
-                      className={`rounded-xl border px-3 py-2 text-left text-sm transition ${
-                        selected ? 'border-brand-500 bg-brand-500/10 font-medium text-accent' : 'border-border text-muted hover:bg-bg-soft hover:text-ink'
-                      }`}
-                    >
-                      {translateOption(category, t)}
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
+                <fieldset>
+                  <legend className="field-label">{t('category')}</legend>
+                  <p className="field-hint">{t('categoryHint')}</p>
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {CATEGORIES.map((category) => {
+                      const selected = form.category === category;
+                      return (
+                        <button
+                          type="button"
+                          key={category}
+                          aria-pressed={selected}
+                          onClick={() => update({ category })}
+                          className={`rounded-xl border px-3 py-2 text-left text-sm transition ${
+                            selected ? 'border-brand-500 bg-brand-500/10 font-medium text-accent' : 'border-border text-muted hover:bg-bg-soft hover:text-ink'
+                          }`}
+                        >
+                          {translateOption(category, t)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
 
-            <div role="group" aria-labelledby={photoLabelId}>
-              <p id={photoLabelId} className="field-label">
-                {t('photoUpload')} <span className="font-normal text-muted">({t('optional')})</span>
-              </p>
-              <div className="mt-1">
-                <FileUploader files={form.images} onChange={(images) => update({ images })} />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {step === 1 && (
-          <div className="space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('zone')} required error={errors.zone}>
-                {(props) => (
-                  <select
-                    {...props}
-                    value={form.zone}
-                    onChange={(event) => {
-                      const zone = event.target.value;
-                      update({ zone, room: ROOM_ZONES.includes(zone) ? form.room : '' });
-                    }}
-                    className="input"
-                  >
-                    <option value="">{t('selectZone')}</option>
-                    {ZONES.map((zone) => <option key={zone} value={zone}>{translateOption(zone, t)}</option>)}
-                  </select>
-                )}
-              </Field>
-
-              <Field label={t('floor')} required error={errors.floor}>
-                {(props) => (
-                  <select {...props} value={form.floor} onChange={(event) => update({ floor: event.target.value })} className="input">
-                    <option value="">{t('selectFloor')}</option>
-                    {FLOORS.map((floor) => <option key={floor} value={floor}>{translateOption(floor, t)}</option>)}
-                  </select>
-                )}
-              </Field>
-            </div>
-
-            <fieldset aria-describedby={errors.severity ? severityErrorId : undefined}>
-              <legend className="field-label">
-                {t('severity')}<span className="text-danger" aria-hidden="true"> *</span>
-              </legend>
-              <p className="field-hint">{t('severityHint')}</p>
-              <div className="mt-2 grid gap-2 sm:grid-cols-3">
-                {SEVERITY_CHOICES.map((severity, index) => {
-                  const selected = form.severity === severity;
-                  return (
-                    <button
-                      type="button"
-                      key={severity}
-                      aria-pressed={selected}
-                      data-invalid={errors.severity && index === 0 ? 'true' : undefined}
-                      onClick={() => update({ severity })}
-                      className={`rounded-xl border p-3 text-left transition ${
-                        selected ? SEVERITY_SELECTED[severity] : errors.severity ? 'border-red-500/50 hover:bg-bg-soft' : 'border-border hover:bg-bg-soft'
-                      }`}
-                    >
-                      <span className={`flex items-center gap-2 text-sm font-semibold ${SEVERITY_COLOR[severity].text}`}>
-                        <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${SEVERITY_COLOR[severity].dot}`} />
-                        {translateOption(severity, t)}
-                      </span>
-                      <span className="mt-1 block text-xs text-muted">{t(SEVERITY_HINTS[severity])}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              {errors.severity && <p id={severityErrorId} className="field-error">{errors.severity}</p>}
-            </fieldset>
-
-            <Field label={t('roomNumberOrArea')} hint={roomEnabled ? t('roomNumberHint') : t('roomNumberDisabledHint')}>
-              {(props) => (
-                <input
-                  {...props}
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={form.room}
-                  onChange={(event) => update({ room: event.target.value.replace(/\D/g, '') })}
-                  placeholder={t('roomNumberOrAreaPlaceholder')}
-                  disabled={!roomEnabled}
-                  className="input"
-                />
-              )}
-            </Field>
-
-            <Field label={<>{t('additionalLocationDetails')} <span className="font-normal text-muted">({t('optional')})</span></>}>
-              {(props) => (
-                <textarea
-                  {...props}
-                  rows={3}
-                  value={form.locationDetails}
-                  onChange={(event) => update({ locationDetails: event.target.value })}
-                  placeholder={t('locationDetailsPlaceholder')}
-                  className="input"
-                />
-              )}
-            </Field>
-
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-bg-soft p-4">
-              <div>
-                <div id={anonymousLabelId} className="font-medium">{t('reportAnonymously')}</div>
-                <div id={anonymousHintId} className="text-sm text-muted">{t('anonymityDescription')}</div>
-              </div>
-              <Switch
-                checked={form.anonymous}
-                onChange={(anonymous) => update({ anonymous })}
-                labelledBy={anonymousLabelId}
-                describedBy={anonymousHintId}
-              />
-            </div>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="space-y-3">
-            <AIAssessmentCard assessment={assessment} loading={assessing} />
-            {!assessing && !assessment && <p className="text-sm text-muted">{t('unavailablePreview')}</p>}
-            {!assessing && (
-              <div className="flex flex-wrap items-center gap-3">
-                <button type="button" onClick={runAssessment} className="btn btn-secondary btn-sm">
-                  <RotateCw size={14} aria-hidden="true" /> {needsRetry ? t('tryAgain') : t('rerunSuggestion')}
-                </button>
-                {duplicateMissing && <p className="text-sm text-warning">{t('duplicateCheckUnavailable')}</p>}
-              </div>
-            )}
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="space-y-4 text-sm">
-            {(categoryChanged || severityChanged) && (
-              <p className="flex items-start gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-info">
-                <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {t('aiOverrideNote')}
-              </p>
-            )}
-            <dl className="divide-y divide-border">
-              {reviewRows.map(([label, value, note]) => (
-                <div key={label} className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
-                  <dt className="text-muted">{label}</dt>
-                  <dd className="break-words font-medium sm:max-w-[60%] sm:text-right">
-                    {value}
-                    {note && <span className="mt-0.5 block text-xs font-normal text-muted">{note}</span>}
-                  </dd>
+                <div role="group" aria-labelledby={photoLabelId}>
+                  <p id={photoLabelId} className="field-label">
+                    {t('photoUpload')} <span className="font-normal text-muted">({t('optional')})</span>
+                  </p>
+                  <div className="mt-1">
+                    <FileUploader files={form.images} onChange={(images) => update({ images })} />
+                  </div>
                 </div>
-              ))}
-            </dl>
-          </div>
-        )}
+              </div>
+            )}
+
+            {step === 1 && (
+              <div className="space-y-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label={t('zone')} required error={errors.zone}>
+                    {(props) => (
+                      <select
+                        {...props}
+                        value={form.zone}
+                        onChange={(event) => {
+                          const zone = event.target.value;
+                          update({ zone, room: ROOM_ZONES.includes(zone) ? form.room : '' });
+                        }}
+                        className="input"
+                      >
+                        <option value="">{t('selectZone')}</option>
+                        {ZONES.map((zone) => <option key={zone} value={zone}>{translateOption(zone, t)}</option>)}
+                      </select>
+                    )}
+                  </Field>
+
+                  <Field label={t('floor')} required error={errors.floor}>
+                    {(props) => (
+                      <select {...props} value={form.floor} onChange={(event) => update({ floor: event.target.value })} className="input">
+                        <option value="">{t('selectFloor')}</option>
+                        {FLOORS.map((floor) => <option key={floor} value={floor}>{translateOption(floor, t)}</option>)}
+                      </select>
+                    )}
+                  </Field>
+                </div>
+
+                <fieldset aria-describedby={errors.severity ? severityErrorId : undefined}>
+                  <legend className="field-label">
+                    {t('severity')}<span className="text-danger" aria-hidden="true"> *</span>
+                  </legend>
+                  <p className="field-hint">{t('severityHint')}</p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                    {SEVERITY_CHOICES.map((severity, index) => {
+                      const selected = form.severity === severity;
+                      return (
+                        <button
+                          type="button"
+                          key={severity}
+                          aria-pressed={selected}
+                          data-invalid={errors.severity && index === 0 ? 'true' : undefined}
+                          onClick={() => update({ severity })}
+                          className={`rounded-xl border p-3 text-left transition ${
+                            selected ? SEVERITY_SELECTED[severity] : errors.severity ? 'border-red-500/50 hover:bg-bg-soft' : 'border-border hover:bg-bg-soft'
+                          }`}
+                        >
+                          <span className={`flex items-center gap-2 text-sm font-semibold ${SEVERITY_COLOR[severity].text}`}>
+                            <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${SEVERITY_COLOR[severity].dot}`} />
+                            {translateOption(severity, t)}
+                          </span>
+                          <span className="mt-1 block text-xs text-muted">{t(SEVERITY_HINTS[severity])}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {errors.severity && <p id={severityErrorId} className="field-error">{errors.severity}</p>}
+                </fieldset>
+
+                <Field label={t('roomNumberOrArea')} hint={roomEnabled ? t('roomNumberHint') : t('roomNumberDisabledHint')}>
+                  {(props) => (
+                    <input
+                      {...props}
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={form.room}
+                      onChange={(event) => update({ room: event.target.value.replace(/\D/g, '') })}
+                      placeholder={t('roomNumberOrAreaPlaceholder')}
+                      disabled={!roomEnabled}
+                      className="input"
+                    />
+                  )}
+                </Field>
+
+                <Field label={<>{t('additionalLocationDetails')} <span className="font-normal text-muted">({t('optional')})</span></>}>
+                  {(props) => (
+                    <textarea
+                      {...props}
+                      rows={3}
+                      value={form.locationDetails}
+                      onChange={(event) => update({ locationDetails: event.target.value })}
+                      placeholder={t('locationDetailsPlaceholder')}
+                      className="input"
+                    />
+                  )}
+                </Field>
+
+                <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-bg-soft p-4">
+                  <div>
+                    <div id={anonymousLabelId} className="font-medium">{t('reportAnonymously')}</div>
+                    <div id={anonymousHintId} className="text-sm text-muted">{t('anonymityDescription')}</div>
+                  </div>
+                  <Switch
+                    checked={form.anonymous}
+                    onChange={(anonymous) => update({ anonymous })}
+                    labelledBy={anonymousLabelId}
+                    describedBy={anonymousHintId}
+                  />
+                </div>
+              </div>
+            )}
+
+            {step === 2 && (
+              <div className="space-y-3">
+                <AIAssessmentCard assessment={assessment} loading={assessing} />
+                {!assessing && !assessment && <p className="text-sm text-muted">{t('unavailablePreview')}</p>}
+                {!assessing && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button type="button" onClick={runAssessment} className="btn btn-secondary btn-sm">
+                      <RotateCw size={14} aria-hidden="true" /> {needsRetry ? t('tryAgain') : t('rerunSuggestion')}
+                    </button>
+                    {duplicateMissing && <p className="text-sm text-warning">{t('duplicateCheckUnavailable')}</p>}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {step === 3 && (
+              <div className="space-y-4 text-sm">
+                {(categoryChanged || severityChanged) && (
+                  <p className="flex items-start gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-info">
+                    <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {t('aiOverrideNote')}
+                  </p>
+                )}
+                <dl className="divide-y divide-border">
+                  {reviewRows.map(([label, value, note]) => (
+                    <div key={label} className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
+                      <dt className="text-muted">{label}</dt>
+                      <dd className="break-words font-medium sm:max-w-[60%] sm:text-right">
+                        {value}
+                        {note && <span className="mt-0.5 block text-xs font-normal text-muted">{note}</span>}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
 
         <div className="mt-6 flex justify-between gap-3">
           <button type="button" onClick={back} disabled={step === 0 || isSubmitting} className="btn btn-secondary">

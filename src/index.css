@@ -230,42 +230,6 @@ input, select, textarea, button {
   }
 }
 
-@keyframes ss-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes ss-scale-in {
-  from { opacity: 0; transform: scale(0.96) translateY(6px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-
-@keyframes ss-slide-in-left {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(0); }
-}
-
-@keyframes ss-slide-down {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-fade-in {
-  animation: ss-fade-in var(--duration-base) var(--ease-smooth);
-}
-
-.animate-scale-in {
-  animation: ss-scale-in var(--duration-base) var(--ease-smooth);
-}
-
-.animate-slide-in-left {
-  animation: ss-slide-in-left var(--duration-slow) var(--ease-smooth);
-}
-
-.animate-slide-down {
-  animation: ss-slide-down var(--duration-base) var(--ease-smooth);
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

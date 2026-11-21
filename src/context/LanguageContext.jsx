@@ -43,7 +43,7 @@ const STRINGS = {
     stepDetails: 'Details', stepLocationOptions: 'Location & Options', stepAIPreview: 'AI Preview', stepReviewSubmit: 'Review & Submit',
     concernTitle: 'Concern Title', concernTitlePlaceholder: 'Example: Damaged ceiling inside the computer laboratory',
     description: 'Description', optional: 'optional', reportDescriptionPlaceholder: 'Describe the issue, its condition, and when it was noticed.', category: 'Category',
-    photoUpload: 'Photo Upload', acceptedFormats: 'Accepted formats: JPG, JPEG, PNG. Maximum file size: 5MB.',
+    photoUpload: 'Photo Upload', acceptedFormats: 'Accepted formats: JPG, JPEG, PNG. Large photos are resized automatically.',
     building: 'Building', floor: 'Floor', floorPlaceholder: 'e.g. 2nd Floor', roomArea: 'Room or specific area', roomAreaPlaceholder: 'Computer Laboratory, Classroom, Faculty Room, Hallway, Stairwell, Restroom, Lobby, Network or Server Room, Electrical Room, Other ICT Building Area',
     zone: 'Zone', selectZone: 'Select a zone', selectFloor: 'Select a floor', roomNumberOrArea: 'Room number',
     roomNumberOrAreaPlaceholder: 'e.g., 204', zoneRequired: 'Please select a zone.',
@@ -60,7 +60,7 @@ const STRINGS = {
     submitting: 'Submitting...', submitAnotherReport: 'Submit Another Report', reportSubmitted: 'Your report was submitted successfully.',
     reportId: 'Report ID', reportSubmitToast: 'Report {id} submitted successfully.',
     titleRequired: 'Please give your concern a title.', descriptionRequired: 'Please provide a description.', roomRequired: 'Please specify a room or area.',
-    clickToUpload: 'Click to upload a photo', imageFormatLimit: 'JPG, JPEG, and PNG up to 5MB', removeImage: 'Remove image',
+    clickToUpload: 'Click to upload a photo', imageFormatLimit: 'JPG, JPEG, and PNG', removeImage: 'Remove image',
     analyzingWithAI: 'Analyzing your report with AI...', aiTemporarilyUnavailable: 'AI suggestions are temporarily unavailable. You can continue with review and submit the report manually for staff assessment.',
     aiAssessmentNLP: 'NLP Assessment', nlpModel: 'NLP model',
     generatedByNLP: 'Category and severity are predicted from the report text by the NLP model. Each score is calibrated and compared with its own review threshold. A clear photo can add supporting confidence to severity, but it is not required.',
@@ -69,7 +69,9 @@ const STRINGS = {
     categoryConfidence: 'Category confidence', severityConfidence: 'Severity confidence',
     needsAtLeast: 'Needs at least {threshold}%', alwaysReviewed: 'Always reviewed by staff', runnerUp: 'Next',
     textModel: 'Text model', photoCheck: 'Photo check', photoSupports: 'Supports (+{boost}%)', photoDiffers: 'Suggests {severity}',
-    photoNoIssue: 'No facility issue visible', photoNotAnalyzed: 'Not analyzed',
+    photoNoIssue: 'No facility issue visible', photoNotAnalyzed: 'Not analyzed', photoSuspicious: 'Photo may not be genuine',
+    photoSource_screenshot: 'a screenshot', photoSource_photo_of_screen: 'a photo of a screen or printout',
+    photoSource_stock_or_web_image: 'a stock or downloaded image', photoSource_edited_or_generated: 'an edited or AI-generated image',
     detectedLanguage: 'Detected Language', possibleDuplicate: 'Possible Duplicate', similarReportFound: 'Yes, similar report found',
     duplicateCheckUnavailable: 'Could not check for similar reports. Select “Try again” to continue.',
     duplicateCheckFailed: 'Could not check for duplicate reports: {error}',
@@ -81,6 +83,8 @@ const STRINGS = {
     reviewAlwaysSeverity: 'The model is set to send every severity prediction to staff review.',
     reviewSeverityMismatch: 'The model predicted {model}, but the reporter selected {reporter}.',
     reviewPhotoMismatch: 'The photo suggests {photo}, but the text suggests {model}.',
+    reviewPhotoReused: 'Photo {photos} matches a photo from an existing report.',
+    reviewPhotoAuthenticity: 'Photo {photo} looks like {source}.',
     categoryFacilityDamage: 'Facility Damage', categoryElectricalIssue: 'Electrical Issue', categoryPlumbingIssue: 'Plumbing Issue',
     categorySanitationConcern: 'Sanitation Concern', categoryClassroomEquipment: 'Classroom Equipment', categoryITEquipment: 'IT Equipment',
     categoryInternetNetwork: 'Internet or Network', categoryAirConditioning: 'Air Conditioning or Ventilation', categorySafetyConcern: 'Safety Concern',
@@ -108,7 +112,7 @@ const STRINGS = {
     pagination: 'Pagination', previousPage: 'Previous page', nextPage: 'Next page', pageNumber: 'Page {page}',
     status: 'Status', location: 'Location', reporter: 'Reporter', user: 'User', anonymous: 'Anonymous', report: 'Report', actions: 'Actions',
     dateSubmitted: 'Date submitted', saving: 'Saving…', saveChanges: 'Save changes', send: 'Send', sending: 'Sending…', updating: 'Updating…',
-    tryAgain: 'Try again', comingSoon: 'Coming soon', backToHome: 'Back to home', goToDashboard: 'Go to dashboard',
+    tryAgain: 'Try again', backToHome: 'Back to home', goToDashboard: 'Go to dashboard',
     loadingReports: 'Loading reports…', loadingReport: 'Loading report…', loadingReportData: 'Loading report data…', loadingNotifications: 'Loading notifications…',
     floorFirst: '1st floor', floorSecond: '2nd floor',
 
@@ -237,7 +241,7 @@ const STRINGS = {
     reportSavedNotLoaded: 'The report was saved, but it could not be loaded. Refresh the page to check it.',
     reportSavedImagesFailed: 'Report {id} was saved, but {count} photo(s) could not be uploaded: {error}',
     submitFailed: 'Could not submit the report: {error}',
-    fileWrongType: '{name} was skipped: only JPG and PNG images are allowed.', fileTooLarge: '{name} was skipped: it is larger than {size} MB.',
+    fileWrongType: '{name} was skipped: only JPG and PNG images are allowed.', fileProcessFailed: '{name} was skipped: it could not be read. Try a different photo.', preparingPhotos: 'Preparing photos…',
     fileOverLimit: '{name} was skipped: you can attach up to {max} photos.', photoLimitReached: 'Photo limit reached ({max})',
     photosSelected: '{count} of {max} photos',
 
@@ -245,7 +249,11 @@ const STRINGS = {
     notificationsSubtitle: 'Stay updated on your reports and campus activity.', filterNotifications: 'Filter notifications',
     filterUnread: 'Unread', filterUpdates: 'Updates', filterUrgent: 'Urgent', filterResolved: 'Resolved', filterDuplicates: 'Duplicates',
     noNotificationsHere: 'No notifications here.',
-    notificationSettingsComingSoon: 'Notification preferences are not available yet. For now you receive every report notification.',
+    notificationSettingsDescription: 'Choose which notifications you receive. Changes save automatically.',
+    statusUpdatesHint: 'When your report is submitted or its status changes.',
+    commentsHint: 'When staff comment on one of your reports.',
+    severeReportsHint: 'Get an urgent alert when any report is rated Severe.',
+    notificationPreferenceFailed: 'Could not save your notification setting: {error}',
     frequentlyAskedQuestions: 'Frequently asked questions',
 
     // Repair evidence and report drafts
@@ -303,7 +311,7 @@ const STRINGS = {
     stepDetails: 'Mga Detalye', stepLocationOptions: 'Lokasyon at Mga Opsyon', stepAIPreview: 'Preview ng AI', stepReviewSubmit: 'Suriin at Isumite',
     concernTitle: 'Pamagat ng Isyu', concernTitlePlaceholder: 'Halimbawa: Sirang kisame sa loob ng computer laboratory',
     description: 'Deskripsyon', optional: 'opsyonal', reportDescriptionPlaceholder: 'Ilarawan ang isyu, kondisyon nito, at kung kailan ito napansin.', category: 'Kategorya',
-    photoUpload: 'Mag-upload ng Larawan', acceptedFormats: 'Tinatanggap na format: JPG, JPEG, PNG. Pinakamalaking laki ng file: 5MB.',
+    photoUpload: 'Mag-upload ng Larawan', acceptedFormats: 'Tinatanggap na format: JPG, JPEG, PNG. Awtomatikong pinapaliit ang malalaking larawan.',
     building: 'Gusali', floor: 'Palapag', floorPlaceholder: 'hal. Ikalawang Palapag', roomArea: 'Silid o partikular na lugar', roomAreaPlaceholder: 'Computer Laboratory, Silid-aralan, Faculty Room, Pasilyo, Hagdanan, Palikuran, Lobby, Network o Server Room, Electrical Room, Iba pang lugar sa ICT Building',
     zone: 'Sona', selectZone: 'Pumili ng sona', selectFloor: 'Pumili ng palapag', roomNumberOrArea: 'Numero ng silid',
     roomNumberOrAreaPlaceholder: 'hal., 204', zoneRequired: 'Pumili ng sona.',
@@ -320,7 +328,7 @@ const STRINGS = {
     submitting: 'Isinusumite...', submitAnotherReport: 'Magsumite ng Iba Pang Ulat', reportSubmitted: 'Matagumpay na naisumite ang iyong ulat.',
     reportId: 'ID ng Ulat', reportSubmitToast: 'Matagumpay na naisumite ang ulat na {id}.',
     titleRequired: 'Maglagay ng pamagat para sa iyong isyu.', descriptionRequired: 'Maglagay ng deskripsyon.', roomRequired: 'Tukuyin ang silid o lugar.',
-    clickToUpload: 'I-click para mag-upload ng larawan', imageFormatLimit: 'JPG, JPEG, at PNG hanggang 5MB', removeImage: 'Alisin ang larawan',
+    clickToUpload: 'I-click para mag-upload ng larawan', imageFormatLimit: 'JPG, JPEG, at PNG', removeImage: 'Alisin ang larawan',
     analyzingWithAI: 'Sinusuri ng AI ang iyong ulat...', aiTemporarilyUnavailable: 'Pansamantalang hindi available ang mga mungkahi ng AI. Maaari mong suriin at isumite ang ulat para masuri ng staff.',
     aiAssessmentNLP: 'Pagsusuri ng NLP', nlpModel: 'NLP model',
     generatedByNLP: 'Hinulaan ng NLP model ang kategorya at tindi mula sa teksto ng ulat. Naka-calibrate ang bawat score at inihahambing ito sa sarili nitong review threshold. Ang malinaw na larawan ay maaaring magdagdag ng kumpiyansa sa tindi, ngunit hindi ito kailangan.',
@@ -329,7 +337,9 @@ const STRINGS = {
     categoryConfidence: 'Kumpiyansa sa kategorya', severityConfidence: 'Kumpiyansa sa tindi',
     needsAtLeast: 'Kailangan ng hindi bababa sa {threshold}%', alwaysReviewed: 'Laging sinusuri ng staff', runnerUp: 'Kasunod',
     textModel: 'Text model', photoCheck: 'Pagsusuri ng larawan', photoSupports: 'Sumusuporta (+{boost}%)', photoDiffers: 'Ayon sa larawan: {severity}',
-    photoNoIssue: 'Walang nakikitang isyu sa pasilidad', photoNotAnalyzed: 'Hindi nasuri',
+    photoNoIssue: 'Walang nakikitang isyu sa pasilidad', photoNotAnalyzed: 'Hindi nasuri', photoSuspicious: 'Maaaring hindi tunay ang larawan',
+    photoSource_screenshot: 'screenshot', photoSource_photo_of_screen: 'litrato ng screen o printout',
+    photoSource_stock_or_web_image: 'stock o na-download na larawan', photoSource_edited_or_generated: 'na-edit o AI-generated na larawan',
     detectedLanguage: 'Natukoy na Wika', possibleDuplicate: 'Posibleng Duplicate', similarReportFound: 'Oo, may kahalintulad na ulat',
     duplicateCheckUnavailable: 'Hindi masuri ang mga kahalintulad na ulat. Piliin ang “Subukang muli” para magpatuloy.',
     duplicateCheckFailed: 'Hindi nasuri kung may kaparehong ulat: {error}',
@@ -341,6 +351,8 @@ const STRINGS = {
     reviewAlwaysSeverity: 'Nakatakda ang model na ipasuri sa staff ang bawat hula ng tindi.',
     reviewSeverityMismatch: 'Hinulaan ng model na {model} ito, ngunit {reporter} ang pinili ng nag-ulat.',
     reviewPhotoMismatch: 'Ayon sa larawan ay {photo}, ngunit ayon sa teksto ay {model}.',
+    reviewPhotoReused: 'Ang larawan {photos} ay kapareho ng larawan sa isang naunang ulat.',
+    reviewPhotoAuthenticity: 'Mukhang {source} ang larawan {photo}.',
     categoryFacilityDamage: 'Pinsala sa Pasilidad', categoryElectricalIssue: 'Problema sa Kuryente', categoryPlumbingIssue: 'Problema sa Tubero',
     categorySanitationConcern: 'Kalinisan', categoryClassroomEquipment: 'Kagamitan sa Silid-aralan', categoryITEquipment: 'Kagamitang IT',
     categoryInternetNetwork: 'Internet o Network', categoryAirConditioning: 'Aircon o Bentilasyon', categorySafetyConcern: 'Usaping Pangkaligtasan',
@@ -368,7 +380,7 @@ const STRINGS = {
     pagination: 'Mga pahina', previousPage: 'Nakaraang pahina', nextPage: 'Susunod na pahina', pageNumber: 'Pahina {page}',
     status: 'Status', location: 'Lokasyon', reporter: 'Nag-ulat', user: 'User', anonymous: 'Anonymous', report: 'Ulat', actions: 'Mga aksyon',
     dateSubmitted: 'Petsa ng pagsumite', saving: 'Sine-save…', saveChanges: 'I-save ang mga pagbabago', send: 'Ipadala', sending: 'Ipinapadala…', updating: 'Ina-update…',
-    tryAgain: 'Subukang muli', comingSoon: 'Malapit na', backToHome: 'Bumalik sa home', goToDashboard: 'Pumunta sa dashboard',
+    tryAgain: 'Subukang muli', backToHome: 'Bumalik sa home', goToDashboard: 'Pumunta sa dashboard',
     loadingReports: 'Nilo-load ang mga ulat…', loadingReport: 'Nilo-load ang ulat…', loadingReportData: 'Nilo-load ang datos ng ulat…', loadingNotifications: 'Nilo-load ang mga abiso…',
     floorFirst: 'Unang palapag', floorSecond: 'Ikalawang palapag',
 
@@ -503,7 +515,7 @@ const STRINGS = {
     reportSavedNotLoaded: 'Na-save ang ulat, ngunit hindi ito ma-load. I-refresh ang pahina para tingnan ito.',
     reportSavedImagesFailed: 'Na-save ang ulat na {id}, ngunit {count} larawan ang hindi na-upload: {error}',
     submitFailed: 'Hindi maisumite ang ulat: {error}',
-    fileWrongType: 'Nilaktawan ang {name}: JPG at PNG lang ang tinatanggap.', fileTooLarge: 'Nilaktawan ang {name}: lampas ito sa {size} MB.',
+    fileWrongType: 'Nilaktawan ang {name}: JPG at PNG lang ang tinatanggap.', fileProcessFailed: 'Nilaktawan ang {name}: hindi ito mabasa. Subukan ang ibang larawan.', preparingPhotos: 'Inihahanda ang mga larawan…',
     fileOverLimit: 'Nilaktawan ang {name}: hanggang {max} larawan lang ang maaaring ilakip.', photoLimitReached: 'Naabot na ang limitasyon ng larawan ({max})',
     photosSelected: '{count} sa {max} larawan',
 
@@ -511,7 +523,11 @@ const STRINGS = {
     notificationsSubtitle: 'Manatiling updated sa iyong mga ulat at aktibidad sa kampus.', filterNotifications: 'I-filter ang mga abiso',
     filterUnread: 'Hindi pa nababasa', filterUpdates: 'Mga update', filterUrgent: 'Apurahan', filterResolved: 'Nalutas', filterDuplicates: 'Mga duplicate',
     noNotificationsHere: 'Walang abiso rito.',
-    notificationSettingsComingSoon: 'Hindi pa available ang mga setting ng abiso. Sa ngayon, natatanggap mo ang lahat ng abiso tungkol sa iyong mga ulat.',
+    notificationSettingsDescription: 'Piliin kung aling mga abiso ang matatanggap mo. Awtomatikong nase-save ang mga pagbabago.',
+    statusUpdatesHint: 'Kapag naipasa ang iyong ulat o nagbago ang status nito.',
+    commentsHint: 'Kapag nagkomento ang staff sa isa sa iyong mga ulat.',
+    severeReportsHint: 'Makatanggap ng apurahang alerto kapag may ulat na na-rate bilang Severe.',
+    notificationPreferenceFailed: 'Hindi na-save ang iyong setting ng abiso: {error}',
     frequentlyAskedQuestions: 'Mga madalas itanong',
 
     // Repair evidence and report drafts
@@ -582,6 +598,17 @@ export function describeReviewReason(reason, t) {
         photo: translateOption(reason.photoSeverity, t),
         model: translateOption(reason.modelSeverity, t),
       });
+    case 'photo_reused': // added in SubmitReport.jsx from find_reused_report_photos()
+      return fillTemplate(t('reviewPhotoReused'), {
+        photos: (Array.isArray(reason.photos) ? reason.photos : []).join(', '),
+      });
+    case 'photo_authenticity':
+      return (Array.isArray(reason.photos) ? reason.photos : [])
+        .map((entry) => fillTemplate(t('reviewPhotoAuthenticity'), {
+          photo: entry.index,
+          source: t(`photoSource_${entry.source}`),
+        }))
+        .join(' ') || null;
     default:
       return null;
   }
@@ -602,6 +629,8 @@ export function describePhotoCheck(assessment, t) {
       return fillTemplate(t('photoDiffers'), { severity: translateOption(assessment.photo?.severity, t) });
     case 'no_issue_visible':
       return t('photoNoIssue');
+    case 'suspicious':
+      return t('photoSuspicious');
     default:
       return t('photoNotAnalyzed');
   }

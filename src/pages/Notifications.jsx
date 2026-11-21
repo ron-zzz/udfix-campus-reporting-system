@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { BellOff, CheckCheck } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -6,6 +7,7 @@ import NotificationItem, { useOpenNotification } from '../components/Notificatio
 import { PageLoader } from '../components/Spinner.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
+import { fade } from '../lib/transitions';
 
 // Readable names for the stored notification types ("warning" is used for possible duplicates).
 const FILTERS = [
@@ -61,21 +63,27 @@ export default function Notifications() {
 
       {isLoading && notifications.length === 0 ? (
         <PageLoader label={t('loadingNotifications')} />
-      ) : filtered.length === 0 ? (
-        <div className="card">
-          <EmptyState icon={BellOff} title={filter === 'Unread' ? t('noUnreadNotifications') : t('noNotificationsHere')} />
-        </div>
       ) : (
-        <ul className="space-y-3">
-          {filtered.map((notification) => (
-            <NotificationItem
-              key={notification.id}
-              notification={notification}
-              onOpen={openNotification}
-              onMarkRead={markNotificationRead}
-            />
-          ))}
-        </ul>
+        <AnimatePresence mode="wait" initial={false}>
+          {filtered.length === 0 ? (
+            <motion.div key="empty" {...fade} className="card">
+              <EmptyState icon={BellOff} title={filter === 'Unread' ? t('noUnreadNotifications') : t('noNotificationsHere')} />
+            </motion.div>
+          ) : (
+            <motion.ul key="list" {...fade} className="relative flex flex-col gap-3">
+              <AnimatePresence mode="popLayout" initial={false}>
+                {filtered.map((notification) => (
+                  <NotificationItem
+                    key={notification.id}
+                    notification={notification}
+                    onOpen={openNotification}
+                    onMarkRead={markNotificationRead}
+                  />
+                ))}
+              </AnimatePresence>
+            </motion.ul>
+          )}
+        </AnimatePresence>
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useLayoutEffect } from 'react';
 import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import ProtectedLayout from './components/ProtectedLayout.jsx';
 import { useAuth } from './context/AuthContext.jsx';
@@ -23,9 +23,11 @@ import Help from './pages/Help.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 // BrowserRouter keeps the old scroll position between pages; start each page at the top.
+// Runs before paint and skips the smooth scrolling set in index.css, so a new page never
+// shows at the old position or visibly scrolls up.
 function ScrollToTop() {
   const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useLayoutEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [pathname]);
   return null;
 }
 

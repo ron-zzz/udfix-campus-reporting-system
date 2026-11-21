@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { forwardRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { Building2, Calendar, Eye, Camera, ShieldAlert, Trash2 } from 'lucide-react';
 import StatusBadge from './StatusBadge.jsx';
 import SeverityBadge from './SeverityBadge.jsx';
@@ -7,6 +8,7 @@ import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { isStaff } from '../lib/roles';
 import { formatDate } from '../lib/format';
+import { listItem } from '../lib/transitions';
 
 export function reportLocation(report, t) {
   return report.zone
@@ -14,7 +16,7 @@ export function reportLocation(report, t) {
     : [report.building, translateOption(report.floor, t), report.room].filter(Boolean).join(' · ');
 }
 
-export default function ReportCard({ report, actions, onDelete }) {
+const ReportCard = forwardRef(function ReportCard({ report, actions, onDelete }, ref) {
   const { t, lang } = useLanguage();
   const { user } = useAuth();
   const staff = isStaff(user?.role);
@@ -27,7 +29,12 @@ export default function ReportCard({ report, actions, onDelete }) {
   const canDelete = Boolean(onDelete) && !(report.repairImages > 0);
 
   return (
-    <article className={`card flex flex-col gap-2 p-5 ${flagged ? 'border-amber-500/60 bg-amber-500/5' : ''}`}>
+    <motion.article
+      ref={ref}
+      layout="position"
+      {...listItem}
+      className={`card flex flex-col gap-2 p-5 ${flagged ? 'border-amber-500/60 bg-amber-500/5' : ''}`}
+    >
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="font-mono text-accent">{report.id}</span>
         <StatusBadge status={report.status} />
@@ -121,6 +128,8 @@ export default function ReportCard({ report, actions, onDelete }) {
           {t('couldNotDeleteReport', { error: deleteError })}
         </p>
       )}
-    </article>
+    </motion.article>
   );
-}
+});
+
+export default ReportCard;

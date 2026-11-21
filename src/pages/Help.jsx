@@ -1,6 +1,7 @@
 import React, { useId, useState } from 'react';
 import { HelpCircle, ChevronDown, Mail, MapPin, Siren } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
+import Collapse from '../components/Collapse.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 
 const SUPPORT_EMAIL = 'support@udfix.edu.ph';
@@ -52,9 +53,9 @@ export default function Help() {
                     <ChevronDown size={16} aria-hidden="true" className={`shrink-0 text-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
                   </button>
                 </h3>
-                <div id={panelId} role="region" aria-labelledby={buttonId} hidden={!expanded} className="px-5 pb-4 text-sm text-muted">
+                <Collapse open={expanded} id={panelId} role="region" aria-labelledby={buttonId} className="px-5 pb-4 text-sm text-muted">
                   {faq.a}
-                </div>
+                </Collapse>
               </div>
             );
           })}

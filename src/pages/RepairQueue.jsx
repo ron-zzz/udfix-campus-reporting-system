@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { ClipboardList, Wrench, CheckCircle2, Timer, Camera, Eye, Inbox, SearchX } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import DashboardCard from '../components/DashboardCard.jsx';
@@ -20,6 +21,7 @@ import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { STATUSES, normalizeStatus } from '../lib/mockData';
 import { sortReports } from '../lib/reportFilters';
 import { averageResolutionDays } from '../lib/reportStats';
+import { listItem } from '../lib/transitions';
 
 const PAGE_SIZE = 8;
 // Admins are the FMO staff, and new reports start Under Review, so every report is in the queue.
@@ -120,44 +122,46 @@ export default function RepairQueue() {
       return <div className="card"><EmptyState icon={SearchX} title={t('noTasksMatch')} /></div>;
     }
     return (
-      <ul className="space-y-4">
-        {paged.map((report) => (
-          <li key={report.id} className="card flex flex-wrap items-center justify-between gap-4 p-5">
-            <div className="min-w-0">
-              <div className="mb-1 flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs text-accent">{report.id}</span>
-                <StatusBadge status={report.status} />
-                <SeverityBadge severity={report.severity} />
+      <ul className="relative flex flex-col gap-4">
+        <AnimatePresence mode="popLayout" initial={false}>
+          {paged.map((report) => (
+            <motion.li key={report.id} layout="position" {...listItem} className="card flex flex-wrap items-center justify-between gap-4 p-5">
+              <div className="min-w-0">
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs text-accent">{report.id}</span>
+                  <StatusBadge status={report.status} />
+                  <SeverityBadge severity={report.severity} />
+                </div>
+                <h3 className="font-semibold">
+                  <Link to={`/reports/${report.id}`} className="hover:underline">{report.title}</Link>
+                </h3>
+                <div className="text-sm text-muted">{reportLocation(report, t) || t('notSpecified')}</div>
               </div>
-              <h3 className="font-semibold">
-                <Link to={`/reports/${report.id}`} className="hover:underline">{report.title}</Link>
-              </h3>
-              <div className="text-sm text-muted">{reportLocation(report, t) || t('notSpecified')}</div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link to={`/reports/${report.id}`} className="btn btn-sm btn-secondary">
-                <Eye size={14} aria-hidden="true" /> {t('view')}
-              </Link>
-              {(report.images > 0 || report.repairImages > 0) && (
-                <button type="button" onClick={() => openModal('photos', report)} className="btn btn-sm btn-secondary">
-                  <Camera size={14} aria-hidden="true" /> {t('reporterPhotos')}
+              <div className="flex flex-wrap gap-2">
+                <Link to={`/reports/${report.id}`} className="btn btn-sm btn-secondary">
+                  <Eye size={14} aria-hidden="true" /> {t('view')}
+                </Link>
+                {(report.images > 0 || report.repairImages > 0) && (
+                  <button type="button" onClick={() => openModal('photos', report)} className="btn btn-sm btn-secondary">
+                    <Camera size={14} aria-hidden="true" /> {t('reporterPhotos')}
+                  </button>
+                )}
+                <button type="button" onClick={() => openModal('update', report)} className="btn btn-sm btn-primary">
+                  {t('updateTask')}
                 </button>
-              )}
-              <button type="button" onClick={() => openModal('update', report)} className="btn btn-sm btn-primary">
-                {t('updateTask')}
-              </button>
-              {report.status !== 'Resolved' && (
-                <button
-                  type="button"
-                  onClick={() => openModal('complete', report)}
-                  className="btn btn-sm border border-emerald-600/50 text-success hover:bg-emerald-500/10"
-                >
-                  <CheckCircle2 size={14} aria-hidden="true" /> {t('complete')}
-                </button>
-              )}
-            </div>
-          </li>
-        ))}
+                {report.status !== 'Resolved' && (
+                  <button
+                    type="button"
+                    onClick={() => openModal('complete', report)}
+                    className="btn btn-sm border border-emerald-600/50 text-success hover:bg-emerald-500/10"
+                  >
+                    <CheckCircle2 size={14} aria-hidden="true" /> {t('complete')}
+                  </button>
+                )}
+              </div>
+            </motion.li>
+          ))}
+        </AnimatePresence>
       </ul>
     );
   };

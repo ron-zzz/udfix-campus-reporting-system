@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { Search, Wrench, CheckCircle2, FilePlus2, BellOff, HelpCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
@@ -11,6 +12,7 @@ import EmptyState from '../components/EmptyState.jsx';
 import NotificationItem, { useOpenNotification } from '../components/NotificationItem.jsx';
 import { PageLoader } from '../components/Spinner.jsx';
 import { reportsLink } from '../lib/roles';
+import { fade } from '../lib/transitions';
 
 export default function StudentDashboard() {
   const { user } = useAuth();
@@ -76,14 +78,16 @@ export default function StudentDashboard() {
             action={<Link to="/submit-report" className="btn btn-primary">{t('submitFirstReport')}</Link>}
           />
         ) : (
-          <div className="space-y-4">
-            {recentMine.map((report) => (
-              <ReportCard
-                key={report.id}
-                report={report}
-                onDelete={report.ownerId === user?.id && report.status !== 'Resolved' ? deleteOpenReport : undefined}
-              />
-            ))}
+          <div className="relative flex flex-col gap-4">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {recentMine.map((report) => (
+                <ReportCard
+                  key={report.id}
+                  report={report}
+                  onDelete={report.ownerId === user?.id && report.status !== 'Resolved' ? deleteOpenReport : undefined}
+                />
+              ))}
+            </AnimatePresence>
           </div>
         )}
       </section>
@@ -99,20 +103,26 @@ export default function StudentDashboard() {
               <Link to="/notifications" className="text-sm font-medium text-muted hover:text-ink hover:underline">{t('viewAll')}</Link>
             </div>
           </div>
-          {unreadNotifications.length === 0 ? (
-            <EmptyState compact icon={BellOff} title={t('noUnreadNotifications')} />
-          ) : (
-            <ul className="space-y-3">
-              {unreadNotifications.slice(0, 3).map((notification) => (
-                <NotificationItem
-                  key={notification.id}
-                  notification={notification}
-                  onOpen={openNotification}
-                  onMarkRead={markNotificationRead}
-                />
-              ))}
-            </ul>
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            {unreadNotifications.length === 0 ? (
+              <motion.div key="empty" {...fade}>
+                <EmptyState compact icon={BellOff} title={t('noUnreadNotifications')} />
+              </motion.div>
+            ) : (
+              <motion.ul key="list" {...fade} className="relative flex flex-col gap-3">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {unreadNotifications.slice(0, 3).map((notification) => (
+                    <NotificationItem
+                      key={notification.id}
+                      notification={notification}
+                      onOpen={openNotification}
+                      onMarkRead={markNotificationRead}
+                    />
+                  ))}
+                </AnimatePresence>
+              </motion.ul>
+            )}
+          </AnimatePresence>
         </section>
 
         <section aria-labelledby="tips-heading" className="card p-4 sm:p-6">

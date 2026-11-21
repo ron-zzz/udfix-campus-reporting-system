@@ -1,6 +1,8 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext.jsx';
+import { base, fast } from '../lib/transitions';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const WIDTHS = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-lg', xl: 'max-w-3xl' };
@@ -53,30 +55,41 @@ export default function Modal({ open, onClose, title, children, footer, size = '
     };
   }, [open]);
 
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-fade-in"
-      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
-    >
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className={`flex max-h-[85vh] w-full ${WIDTHS[size] || WIDTHS.md} flex-col overflow-hidden rounded-2xl border border-border bg-bg-card text-ink shadow-soft animate-scale-in focus-visible:outline-none`}
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label={t('close')} className="icon-btn h-9 w-9">
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-        <div className="overflow-y-auto p-4">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-border p-4">{footer}</div>}
-      </div>
-    </div>
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={fast}
+          onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
+        >
+          <motion.div
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            tabIndex={-1}
+            initial={{ opacity: 0, scale: 0.96, y: 6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.98, y: 4, transition: fast }}
+            transition={base}
+            className={`flex max-h-[85vh] w-full ${WIDTHS[size] || WIDTHS.md} flex-col overflow-hidden rounded-2xl border border-border bg-bg-card text-ink shadow-soft focus-visible:outline-none`}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+              <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+              <button type="button" onClick={onClose} aria-label={t('close')} className="icon-btn h-9 w-9">
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="overflow-y-auto p-4">{children}</div>
+            {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-border p-4">{footer}</div>}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

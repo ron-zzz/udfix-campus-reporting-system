@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { forwardRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { Bell, CheckCircle2, AlertTriangle, Info, Copy } from 'lucide-react';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import { formatRelativeDay } from '../lib/format';
+import { listItem } from '../lib/transitions';
 
 const ICONS = {
   info: [Info, 'text-info'],
@@ -27,7 +29,7 @@ export function useOpenNotification() {
   };
 }
 
-export default function NotificationItem({ notification, onOpen, onMarkRead, compact = false }) {
+const NotificationItem = forwardRef(function NotificationItem({ notification, onOpen, onMarkRead, compact = false }, ref) {
   const { t, lang } = useLanguage();
   const [Icon, iconColor] = ICONS[notification.type] || [Bell, 'text-muted'];
   const critical = isCriticalNotification(notification);
@@ -36,9 +38,10 @@ export default function NotificationItem({ notification, onOpen, onMarkRead, com
   const frame = compact
     ? `border-b border-border px-4 py-3 last:border-b-0 ${unread ? 'bg-brand-500/5' : ''}`
     : `rounded-2xl border p-4 ${critical ? 'border-red-500/40 bg-red-500/5' : unread ? 'border-brand-600/50 bg-bg-card' : 'border-border bg-bg-card'}`;
+  const motionProps = compact ? {} : { layout: 'position', ...listItem };
 
   return (
-    <li className={`flex items-start gap-3 ${frame}`}>
+    <motion.li ref={ref} {...motionProps} className={`flex items-start gap-3 ${frame}`}>
       {!compact && (
         <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-bg-soft">
           <Icon size={16} className={iconColor} />
@@ -66,6 +69,8 @@ export default function NotificationItem({ notification, onOpen, onMarkRead, com
           {t('markAsRead')}
         </button>
       )}
-    </li>
+    </motion.li>
   );
-}
+});
+
+export default NotificationItem;

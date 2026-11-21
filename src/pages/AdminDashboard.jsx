@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence } from 'motion/react';
 import { FileText, Clock, CheckCircle2, AlertTriangle, Copy, Wrench } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import DashboardCard from '../components/DashboardCard.jsx';
@@ -164,8 +165,10 @@ export default function AdminDashboard() {
           {severeReports.length === 0 ? (
             <div className="card"><EmptyState compact icon={CheckCircle2} title={t('noSevereReports')} /></div>
           ) : (
-            <div className="space-y-4">
-              {severeReports.map((report) => <ReportCard key={report.id} report={report} />)}
+            <div className="relative flex flex-col gap-4">
+              <AnimatePresence mode="popLayout" initial={false}>
+                {severeReports.map((report) => <ReportCard key={report.id} report={report} />)}
+              </AnimatePresence>
             </div>
           )}
         </section>

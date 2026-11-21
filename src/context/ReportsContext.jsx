@@ -3,6 +3,17 @@ import { useAuth } from './AuthContext.jsx';
 import { useToast } from './ToastContext.jsx';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { normalizeSeverity, normalizeStatus } from '../lib/mockData';
+import { computeImageHash } from '../lib/imageProcessing';
+
+// A missing hash never blocks an upload or a check; the photo just isn't compared.
+async function hashOrNull(file) {
+  try {
+    return await computeImageHash(file);
+  } catch (error) {
+    console.warn(`Could not compute a photo hash for ${file?.name || 'a photo'}:`, error);
+    return null;
+  }
+}
 
 const ReportsContext = createContext(null);
 const REPORT_SELECT = `
@@ -201,14 +212,23 @@ export function ReportsProvider({ children }) {
           .upload(path, file, { contentType: mimeType, upsert: false });
         if (uploadError) throw uploadError;
 
-        const { error: metadataError } = await supabase.from('report_images').insert({
+        const imageRow = {
           report_id: reportDatabaseId,
           uploaded_by: user.id,
           storage_path: path,
           file_name: file.name,
           mime_type: mimeType,
           size_bytes: file.size,
-        });
+        };
+        let { error: metadataError } = await supabase
+          .from('report_images')
+          .insert({ ...imageRow, perceptual_hash: await hashOrNull(file) });
+        // Before the photo-hash migration is applied the column doesn't exist (PGRST204).
+        // Save the photo without its hash rather than losing it.
+        if (metadataError?.code === 'PGRST204' && /perceptual_hash/.test(metadataError.message || '')) {
+          console.warn('report_images.perceptual_hash is missing; run `npx supabase db push --remote`.');
+          ({ error: metadataError } = await supabase.from('report_images').insert(imageRow));
+        }
 
         if (metadataError) {
           const { error: cleanupError } = await supabase.storage.from('report-evidence').remove([path]);
@@ -253,6 +273,22 @@ export function ReportsProvider({ children }) {
     });
     if (error) throw error;
     return data === true;
+  };
+
+  // Returns the 1-based positions of `files` that match a reporter photo on an existing
+  // report (see find_reused_report_photos), e.g. [2] when the second photo was reused.
+  const checkPhotoReuse = async (files = []) => {
+    if (!user?.id) throw new Error('You must be signed in to check for reused photos.');
+    if (!supabase) throw new Error('Supabase is not configured.');
+    if (!files.length) return [];
+
+    const hashes = [];
+    for (const file of files) hashes.push(await hashOrNull(file));
+    if (!hashes.some(Boolean)) return [];
+
+    const { data, error } = await supabase.rpc('find_reused_report_photos', { p_hashes: hashes });
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
   };
 
   const deleteOpenReport = async (report) => {
@@ -440,6 +476,7 @@ export function ReportsProvider({ children }) {
         addReport,
         addRepairEvidence,
         checkDuplicate,
+        checkPhotoReuse,
         deleteOpenReport,
         adminDeleteReport,
         updateReport,

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { Search, Bell, ChevronDown, Menu, LogOut, User, HelpCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
@@ -10,6 +11,14 @@ import NotificationItem, { useOpenNotification } from './NotificationItem.jsx';
 import useDismiss from '../lib/useDismiss';
 import useSignOut from '../lib/useSignOut';
 import { accountPathFor, reportsPathFor } from '../lib/roles';
+import { fast } from '../lib/transitions';
+
+const MENU_MOTION = {
+  initial: { opacity: 0, scale: 0.96, y: -4 },
+  animate: { opacity: 1, scale: 1, y: 0 },
+  exit: { opacity: 0, scale: 0.98, y: -2 },
+  transition: fast,
+};
 
 export default function Topbar({ onMenuClick, menuButtonRef, menuOpen = false }) {
   const { user } = useAuth();
@@ -91,43 +100,47 @@ export default function Topbar({ onMenuClick, menuButtonRef, menuOpen = false })
                 </span>
               )}
             </button>
-            {openMenu === 'notifications' && (
-              <div
-                id="topbar-notifications"
-                className="absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-bg-card text-ink shadow-soft animate-scale-in"
-              >
-                <div className="flex items-center justify-between border-b border-border px-4 py-3">
-                  <span className="text-sm font-semibold">{t('notifications')}</span>
-                  {unread > 0 && (
-                    <button type="button" onClick={markAllNotificationsRead} className="rounded-lg text-xs font-medium text-accent hover:underline">
-                      {t('markAllRead')}
-                    </button>
-                  )}
-                </div>
-                {notifications.length === 0 ? (
-                  <p className="p-4 text-sm text-muted">{t('noNotifications')}</p>
-                ) : (
-                  <ul className="max-h-80 overflow-y-auto">
-                    {notifications.slice(0, 6).map((notification) => (
-                      <NotificationItem
-                        key={notification.id}
-                        notification={notification}
-                        compact
-                        onOpen={(item) => { setOpenMenu(null); openNotification(item); }}
-                        onMarkRead={markNotificationRead}
-                      />
-                    ))}
-                  </ul>
-                )}
-                <button
-                  type="button"
-                  onClick={() => { setOpenMenu(null); navigate(accountPathFor(role, 'notifications')); }}
-                  className="w-full border-t border-border px-4 py-2.5 text-sm font-medium text-accent transition hover:bg-bg-soft"
+            <AnimatePresence>
+              {openMenu === 'notifications' && (
+                <motion.div
+                  key="notifications"
+                  id="topbar-notifications"
+                  {...MENU_MOTION}
+                  className="absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] origin-top-right overflow-hidden rounded-2xl border border-border bg-bg-card text-ink shadow-soft"
                 >
-                  {t('viewAll')}
-                </button>
-              </div>
-            )}
+                  <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                    <span className="text-sm font-semibold">{t('notifications')}</span>
+                    {unread > 0 && (
+                      <button type="button" onClick={markAllNotificationsRead} className="rounded-lg text-xs font-medium text-accent hover:underline">
+                        {t('markAllRead')}
+                      </button>
+                    )}
+                  </div>
+                  {notifications.length === 0 ? (
+                    <p className="p-4 text-sm text-muted">{t('noNotifications')}</p>
+                  ) : (
+                    <ul className="max-h-80 overflow-y-auto">
+                      {notifications.slice(0, 6).map((notification) => (
+                        <NotificationItem
+                          key={notification.id}
+                          notification={notification}
+                          compact
+                          onOpen={(item) => { setOpenMenu(null); openNotification(item); }}
+                          onMarkRead={markNotificationRead}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => { setOpenMenu(null); navigate(accountPathFor(role, 'notifications')); }}
+                    className="w-full border-t border-border px-4 py-2.5 text-sm font-medium text-accent transition hover:bg-bg-soft"
+                  >
+                    {t('viewAll')}
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           <div ref={accountRef} className="relative">
@@ -144,39 +157,43 @@ export default function Topbar({ onMenuClick, menuButtonRef, menuOpen = false })
               </span>
               <ChevronDown size={16} aria-hidden="true" className={`hidden text-muted transition-transform sm:block ${openMenu === 'account' ? 'rotate-180' : ''}`} />
             </button>
-            {openMenu === 'account' && (
-              <div
-                id="topbar-account"
-                className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-border bg-bg-card text-ink shadow-soft animate-scale-in"
-              >
-                <div className="border-b border-border px-4 py-3">
-                  <div className="truncate text-sm font-medium">{user?.name}</div>
-                  {user?.email && <div className="truncate text-xs text-muted">{user.email}</div>}
-                  <div className="mt-1 text-xs text-muted">{translateOption(role, t)}</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => { setOpenMenu(null); navigate(accountPathFor(role, 'profile')); }}
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm transition hover:bg-bg-soft"
+            <AnimatePresence>
+              {openMenu === 'account' && (
+                <motion.div
+                  key="account"
+                  id="topbar-account"
+                  {...MENU_MOTION}
+                  className="absolute right-0 z-50 mt-2 w-60 origin-top-right overflow-hidden rounded-2xl border border-border bg-bg-card text-ink shadow-soft"
                 >
-                  <User size={14} aria-hidden="true" /> {t('profileSettings')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setOpenMenu(null); navigate(accountPathFor(role, 'help')); }}
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm transition hover:bg-bg-soft"
-                >
-                  <HelpCircle size={14} aria-hidden="true" /> {t('help')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setOpenMenu(null); signOut(); }}
-                  className="flex w-full items-center gap-2 border-t border-border px-4 py-2.5 text-left text-sm text-danger transition hover:bg-bg-soft"
-                >
-                  <LogOut size={14} aria-hidden="true" /> {t('logout')}
-                </button>
-              </div>
-            )}
+                  <div className="border-b border-border px-4 py-3">
+                    <div className="truncate text-sm font-medium">{user?.name}</div>
+                    {user?.email && <div className="truncate text-xs text-muted">{user.email}</div>}
+                    <div className="mt-1 text-xs text-muted">{translateOption(role, t)}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setOpenMenu(null); navigate(accountPathFor(role, 'profile')); }}
+                    className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm transition hover:bg-bg-soft"
+                  >
+                    <User size={14} aria-hidden="true" /> {t('profileSettings')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setOpenMenu(null); navigate(accountPathFor(role, 'help')); }}
+                    className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm transition hover:bg-bg-soft"
+                  >
+                    <HelpCircle size={14} aria-hidden="true" /> {t('help')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setOpenMenu(null); signOut(); }}
+                    className="flex w-full items-center gap-2 border-t border-border px-4 py-2.5 text-left text-sm text-danger transition hover:bg-bg-soft"
+                  >
+                    <LogOut size={14} aria-hidden="true" /> {t('logout')}
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>

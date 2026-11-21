@@ -78,6 +78,13 @@ status and severity; users cannot change ownership, IDs, timestamps,
 or AI-generated fields after submission. Role checks and row access are enforced
 in Postgres, not just by the frontend.
 
+Notification settings (Profile page) are stored on each profile and enforced by
+the database triggers that create notifications: students choose whether to get
+status updates and comment notifications for their reports, and admins choose
+whether to get an urgent alert when any report is rated Severe. They need the
+`notification_preferences` migration (`npx supabase db push --remote`); users can
+change only these settings, never their role.
+
 Before production:
 
 - Apply all migrations (`npx supabase db push --remote`) and test with separate

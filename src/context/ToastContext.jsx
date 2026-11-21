@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import Toast from '../components/Toast.jsx';
+import { fast, spring } from '../lib/transitions';
 
 const ToastContext = createContext(null);
 let idCounter = 0;
@@ -40,9 +42,20 @@ export function ToastProvider({ children }) {
         aria-live="polite"
         className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"
       >
-        {toasts.map((toast) => (
-          <Toast key={toast.id} toast={toast} onClose={() => removeToast(toast.id)} />
-        ))}
+        <AnimatePresence>
+          {toasts.map((toast) => (
+            <motion.div
+              key={toast.id}
+              layout
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 24, transition: fast }}
+              transition={spring}
+            >
+              <Toast toast={toast} onClose={() => removeToast(toast.id)} />
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );

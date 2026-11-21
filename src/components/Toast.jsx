@@ -17,7 +17,7 @@ export default function Toast({ toast, onClose }) {
   return (
     <div
       role={toast.type === 'error' ? 'alert' : undefined}
-      className={`pointer-events-auto flex items-start gap-3 rounded-xl border border-l-4 border-border ${tone.edge} bg-bg-card p-3 text-ink shadow-soft animate-scale-in`}
+      className={`pointer-events-auto flex items-start gap-3 rounded-xl border border-l-4 border-border ${tone.edge} bg-bg-card p-3 text-ink shadow-soft`}
     >
       <Icon size={18} aria-hidden="true" className={`mt-0.5 shrink-0 ${tone.icon}`} />
       <p className="min-w-0 flex-1 break-words text-sm">{toast.message}</p>

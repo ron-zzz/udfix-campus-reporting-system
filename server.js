@@ -31,10 +31,23 @@ const FALLBACK_THRESHOLD = 0.7;
 // An agreeing photo closes at most this share of the gap between the text
 // severity confidence and 100%, scaled by how confident the photo prediction is.
 const PHOTO_SUPPORT_WEIGHT = 0.3;
+// Where Gemini thinks each photo came from. Anything other than an on-site camera photo
+// (or "can't tell") flags the report for review and gives no confidence boost.
+const PHOTO_SOURCES = [
+  'camera_photo',
+  'screenshot',
+  'photo_of_screen',
+  'stock_or_web_image',
+  'edited_or_generated',
+  'unclear',
+];
+const TRUSTED_PHOTO_SOURCES = ['camera_photo', 'unclear'];
 
 app.use(cors());
-app.use(express.json({ limit: '25mb' }));
-app.use(express.urlencoded({ limit: '25mb', extended: true }));
+// Photos are resized in the browser (max 1600 px JPEG, see src/lib/imageProcessing.js),
+// so four of them fit comfortably in this limit.
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
 async function getNlpAssessment({ title, description, zone }) {
   const response = await fetch(`${NLP_SERVICE_URL}/predict`, {
@@ -67,6 +80,18 @@ function toImagePart(base64Str) {
   return { inlineData: { mimeType, data } };
 }
 
+// Keeps one valid { index, source } per photo from Gemini's reply, sorted by photo number.
+function readPhotoSources(entries, photoCount) {
+  const byIndex = new Map();
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    const index = Number(entry?.index);
+    if (!Number.isInteger(index) || index < 1 || index > photoCount || byIndex.has(index)) continue;
+    if (!PHOTO_SOURCES.includes(entry?.source)) continue;
+    byIndex.set(index, { index, source: entry.source });
+  }
+  return [...byIndex.values()].sort((a, b) => a.index - b.index);
+}
+
 // Predicts severity from the attached photos only. Returns null when there is nothing
 // to analyze, no API key, or Gemini fails — the photo check is optional.
 async function analyzePhotoSeverity(images) {
@@ -86,7 +111,15 @@ Look ONLY at the attached photo(s). Judge the severity of the facility issue tha
 Also report:
 - confidence: how sure you are of that severity, 0-100.
 - showsFacilityIssue: false if the photos do not show a campus facility issue at all.
-- observation: one short sentence describing what the photos show.`;
+- observation: one short sentence describing what the photos show.
+- photos: one entry per photo. The photos are numbered 1 to ${photos.length} in the order they were attached. For each, give its index and where it most likely came from (source), using exactly one of:
+  - camera_photo: an original photo taken on site with a phone or camera.
+  - screenshot: a capture of a phone or computer screen (status bar, app interface, chat bubbles, browser UI).
+  - photo_of_screen: a photo of a monitor, phone, TV, or printed picture instead of the real scene.
+  - stock_or_web_image: a professional, stock, watermarked, or downloaded image.
+  - edited_or_generated: visibly edited, composited, or AI-generated.
+  - unclear: you cannot tell.
+  Only choose something other than camera_photo or unclear when you can see evidence for it.`;
 
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
@@ -100,8 +133,19 @@ Also report:
             confidence: { type: Type.INTEGER, description: 'Confidence percentage, 0-100.' },
             showsFacilityIssue: { type: Type.BOOLEAN },
             observation: { type: Type.STRING },
+            photos: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  index: { type: Type.INTEGER, description: `Photo number, 1 to ${photos.length}.` },
+                  source: { type: Type.STRING, description: `One of: ${PHOTO_SOURCES.join(', ')}` },
+                },
+                required: ['index', 'source'],
+              },
+            },
           },
-          required: ['severity', 'confidence', 'showsFacilityIssue', 'observation'],
+          required: ['severity', 'confidence', 'showsFacilityIssue', 'observation', 'photos'],
         },
       },
     });
@@ -116,6 +160,7 @@ Also report:
       confidence,
       showsFacilityIssue: result.showsFacilityIssue !== false,
       observation: typeof result.observation === 'string' ? result.observation : '',
+      sources: readPhotoSources(result.photos, photos.length),
     };
   } catch (error) {
     console.warn('Photo severity check unavailable:', error.message);
@@ -151,8 +196,14 @@ function buildAssessment(nlp, photo, reporterSeverity) {
   const textSeverity = severity.confidence;
   let severityProbability = textSeverity;
   let photoCheck = 'not_analyzed';
+  const suspiciousPhotos = (photo?.sources || []).filter(
+    (entry) => !TRUSTED_PHOTO_SOURCES.includes(entry.source),
+  );
 
-  if (photo && !photo.showsFacilityIssue) {
+  if (suspiciousPhotos.length) {
+    // A screenshot or stock image that happens to agree must not raise the confidence.
+    photoCheck = 'suspicious';
+  } else if (photo && !photo.showsFacilityIssue) {
     photoCheck = 'no_issue_visible';
   } else if (photo && photo.severity === severity.label) {
     const boost = (1 - textSeverity) * PHOTO_SUPPORT_WEIGHT * (photo.confidence / 100);
@@ -189,6 +240,9 @@ function buildAssessment(nlp, photo, reporterSeverity) {
   if (photoCheck === 'differs') {
     reviewReasons.push({ code: 'photo_mismatch', photoSeverity: photo.severity, modelSeverity: severity.label });
   }
+  if (suspiciousPhotos.length) {
+    reviewReasons.push({ code: 'photo_authenticity', photos: suspiciousPhotos });
+  }
 
   const reasoning = reviewReasons.length
     ? 'The NLP model predicted the category and severity from the report text, but the result needs a staff member to review it.'
@@ -213,6 +267,7 @@ function buildAssessment(nlp, photo, reporterSeverity) {
         confidence: photo.confidence,
         observation: photo.observation,
         boost: severityConfidence - textSeverityConfidence,
+        sources: photo.sources,
       }
       : null,
     photoCheck,

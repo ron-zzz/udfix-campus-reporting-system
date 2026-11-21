@@ -1,8 +1,11 @@
 import React, { useId, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Sparkles, ShieldAlert, Copy, Languages, ImageIcon, ChevronDown, Info } from 'lucide-react';
 import SeverityBadge from './SeverityBadge.jsx';
+import Collapse from './Collapse.jsx';
 import { Spinner } from './Spinner.jsx';
 import { useLanguage, translateOption, describeReviewReason, describePhotoCheck, describeThreshold } from '../context/LanguageContext.jsx';
+import { fast } from '../lib/transitions';
 
 // One classifier's calibrated confidence, its review threshold, and the runner-up label.
 // Also used by ReportDetails.
@@ -43,33 +46,55 @@ function DuplicateResult({ assessment, t }) {
   return assessment.possibleDuplicate ? t('similarReportFound') : t('noSimilarReports');
 }
 
+function LoadingCard() {
+  const { t } = useLanguage();
+  return (
+    <div role="status" className="card flex items-center gap-3 p-5 text-sm text-muted">
+      <Spinner className="text-accent" />
+      {t('analyzingWithAI')}
+    </div>
+  );
+}
+
+function UnavailableCard({ assessment }) {
+  const { t } = useLanguage();
+  return (
+    <div className="card space-y-3 border-dashed p-5 text-sm text-muted">
+      <p>{t('aiTemporarilyUnavailable')}</p>
+      <div>
+        <div className="mb-1 flex items-center gap-1 text-xs"><Copy size={12} aria-hidden="true" /> {t('similarReports')}</div>
+        <div className="font-medium text-ink"><DuplicateResult assessment={assessment} t={t} /></div>
+      </div>
+    </div>
+  );
+}
+
 export default function AIAssessmentCard({ assessment, loading }) {
+  const view = loading ? 'loading' : !assessment ? null : assessment.unavailable ? 'unavailable' : 'result';
+
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {view && (
+        <motion.div
+          key={view}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={fast}
+        >
+          {view === 'loading' && <LoadingCard />}
+          {view === 'unavailable' && <UnavailableCard assessment={assessment} />}
+          {view === 'result' && <ResultCard assessment={assessment} />}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function ResultCard({ assessment }) {
   const { t } = useLanguage();
   const [showDetails, setShowDetails] = useState(false);
   const detailsId = useId();
-
-  if (loading) {
-    return (
-      <div role="status" className="card flex items-center gap-3 p-5 text-sm text-muted">
-        <Spinner className="text-accent" />
-        {t('analyzingWithAI')}
-      </div>
-    );
-  }
-
-  if (!assessment) return null;
-
-  if (assessment.unavailable) {
-    return (
-      <div className="card space-y-3 border-dashed p-5 text-sm text-muted">
-        <p>{t('aiTemporarilyUnavailable')}</p>
-        <div>
-          <div className="mb-1 flex items-center gap-1 text-xs"><Copy size={12} aria-hidden="true" /> {t('similarReports')}</div>
-          <div className="font-medium text-ink"><DuplicateResult assessment={assessment} t={t} /></div>
-        </div>
-      </div>
-    );
-  }
 
   const {
     category, severity, categoryConfidence, severityConfidence, textSeverityConfidence,
@@ -135,7 +160,7 @@ export default function AIAssessmentCard({ assessment, loading }) {
         <ChevronDown size={16} aria-hidden="true" className={`transition-transform ${showDetails ? 'rotate-180' : ''}`} />
       </button>
 
-      <div id={detailsId} hidden={!showDetails} className="mt-4 space-y-4 border-t border-border pt-4">
+      <Collapse open={showDetails} id={detailsId} className="mt-4 space-y-4 border-t border-border pt-4">
         <p className="text-xs text-muted">
           {t('generatedByNLP')}
           {!calibrated && <span className="mt-1 block text-warning">{t('uncalibratedModel')}</span>}
@@ -173,7 +198,7 @@ export default function AIAssessmentCard({ assessment, loading }) {
             <p className="text-ink">{reasoning}</p>
           </div>
         )}
-      </div>
+      </Collapse>
     </div>
   );
 }

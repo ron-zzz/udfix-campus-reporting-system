@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence } from 'motion/react';
 import { FilePlus2, SearchX } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import ReportCard from '../components/ReportCard.jsx';
@@ -56,14 +57,16 @@ export default function ReportTracking() {
       );
     }
     return (
-      <div className="grid gap-4 sm:grid-cols-2">
-        {paged.map((report) => (
-          <ReportCard
-            key={report.id}
-            report={report}
-            onDelete={user?.role === 'student' && report.ownerId === user.id && report.status !== 'Resolved' ? handleDelete : undefined}
-          />
-        ))}
+      <div className="relative grid gap-4 sm:grid-cols-2">
+        <AnimatePresence mode="popLayout" initial={false}>
+          {paged.map((report) => (
+            <ReportCard
+              key={report.id}
+              report={report}
+              onDelete={user?.role === 'student' && report.ownerId === user.id && report.status !== 'Resolved' ? handleDelete : undefined}
+            />
+          ))}
+        </AnimatePresence>
       </div>
     );
   };

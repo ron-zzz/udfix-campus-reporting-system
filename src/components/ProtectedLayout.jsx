@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
 import { PageLoader } from './Spinner.jsx';
+import { base, spring } from '../lib/transitions';
 
 export default function ProtectedLayout() {
   const { user, isLoading } = useAuth();
@@ -41,26 +43,51 @@ export default function ProtectedLayout() {
       >
         {t('skipToContent')}
       </a>
-      <div className="mx-auto flex max-w-[1600px]">
+      {/* Centered against the full window width (100vw), which doesn't change when the page
+          scrollbar appears or disappears, so the shell and fixed sidebar don't shift between pages. */}
+      <div className="ml-[max(0px,calc((100vw_-_1600px)/2))] flex max-w-[1600px]">
         <aside className="hidden w-72 shrink-0 lg:block">
           <div className="fixed h-screen w-72 border-r border-border">
             <Sidebar />
           </div>
         </aside>
 
-        {drawerOpen && (
-          <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={t('mainNavigation')}>
-            <div aria-hidden="true" className="absolute inset-0 bg-black/60 animate-fade-in" onClick={() => setDrawerOpen(false)} />
-            <div className="absolute left-0 top-0 h-full w-72 max-w-[85vw] shadow-soft animate-slide-in-left">
-              <Sidebar onNavigate={() => setDrawerOpen(false)} onClose={() => setDrawerOpen(false)} />
+        <AnimatePresence>
+          {drawerOpen && (
+            <div key="drawer" className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={t('mainNavigation')}>
+              <motion.div
+                aria-hidden="true"
+                className="absolute inset-0 bg-black/60"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={base}
+                onClick={() => setDrawerOpen(false)}
+              />
+              <motion.div
+                className="absolute left-0 top-0 h-full w-72 max-w-[85vw] shadow-soft"
+                initial={{ x: '-100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '-100%' }}
+                transition={spring}
+              >
+                <Sidebar onNavigate={() => setDrawerOpen(false)} onClose={() => setDrawerOpen(false)} />
+              </motion.div>
             </div>
-          </div>
-        )}
+          )}
+        </AnimatePresence>
 
         <div className="min-w-0 flex-1">
           <Topbar onMenuClick={() => setDrawerOpen(true)} menuButtonRef={menuButtonRef} menuOpen={drawerOpen} />
           <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl p-4 focus:outline-none sm:p-6 lg:p-8">
-            <Outlet />
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={base}
+            >
+              <Outlet />
+            </motion.div>
           </main>
         </div>
       </div>
