@@ -25,7 +25,7 @@ import { STATUSES, SEVERITIES, normalizeSeverity, normalizeStatus } from '../lib
 import { REPORT_VIEWS, applyReportFilters, useReportFilters } from '../lib/reportFilters';
 import { averageResolutionDays } from '../lib/reportStats';
 import { canAdminDelete } from '../lib/roles';
-import { isPendingReview } from '../lib/review';
+import { isPendingReview, isUrgentSevere } from '../lib/review';
 
 const PAGE_SIZE = 10;
 const VIEW_LABELS = { active: 'tabActive', completed: 'tabCompleted', all: 'tabAll' };
@@ -186,10 +186,11 @@ export default function CaseManagement() {
     <ul className="grid gap-3 md:grid-cols-2 lg:hidden">
       {paged.map((report) => {
         const pending = isPendingReview(report);
+        const urgent = !pending && isUrgentSevere(report);
         return (
           <li
             key={report.id}
-            className={`card p-4 ${pending ? 'border-amber-500/60 border-l-4 border-l-amber-500 bg-amber-500/5' : ''}`}
+            className={`card p-4 ${pending ? 'border-amber-500/60 border-l-4 border-l-amber-500 bg-amber-500/5' : urgent ? 'border-red-500/60 border-l-4 border-l-red-500' : ''}`}
           >
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-mono text-accent">{report.id}</span>
@@ -227,7 +228,7 @@ export default function CaseManagement() {
     return (
       <>
       {renderCards()}
-      {/* Laptops and up. Four columns (five on wide screens) fit beside the sidebar without scrolling. */}
+      {/* Laptops and up. Five columns (six on wide screens) fit beside the sidebar without scrolling. */}
       <div className="card hidden overflow-x-auto lg:block">
         <table className="w-full text-sm">
           <caption className="sr-only">{t('caseTableCaption')}</caption>
@@ -235,7 +236,8 @@ export default function CaseManagement() {
             <tr className="border-b border-border text-left text-muted">
               <th scope="col" className="p-4 font-medium">{t('report')}</th>
               <th scope="col" className="hidden p-4 font-medium xl:table-cell">{t('categoryAndLocation')}</th>
-              <th scope="col" className="p-4 font-medium">{t('severityAndStatus')}</th>
+              <th scope="col" className="whitespace-nowrap p-4 font-medium">{t('severity')}</th>
+              <th scope="col" className="whitespace-nowrap p-4 font-medium">{t('status')}</th>
               {/* Left-aligned and as narrow as its buttons, so the heading sits over a straight column of
                   Manage buttons; the optional Photos and Delete buttons come last. */}
               <th scope="col" className="w-px whitespace-nowrap p-4 text-left font-medium">{t('actions')}</th>
@@ -244,9 +246,15 @@ export default function CaseManagement() {
           <tbody>
             {paged.map((report) => {
               const pending = isPendingReview(report);
+              const urgent = !pending && isUrgentSevere(report);
               return (
-              <tr key={report.id} className={`border-b border-border last:border-0 hover:bg-bg-soft/40 ${pending ? 'bg-amber-500/5' : ''}`}>
-                <td className={`p-4 ${pending ? 'border-l-4 border-l-amber-500' : ''}`}>
+              // The red outline sits inside the row (negative offset) so neighbouring rows and the
+              // card's rounded corners don't clip it.
+              <tr
+                key={report.id}
+                className={`border-b border-border last:border-0 hover:bg-bg-soft/40 ${pending ? 'bg-amber-500/5' : ''} ${urgent ? 'outline outline-1 -outline-offset-1 outline-red-500/60' : ''}`}
+              >
+                <td className={`p-4 ${pending ? 'border-l-4 border-l-amber-500' : urgent ? 'border-l-4 border-l-red-500' : ''}`}>
                   <Link to={`/reports/${report.id}`} className="group block">
                     <span className="block font-mono text-xs text-accent">{report.id}</span>
                     <span className="block font-medium text-ink group-hover:underline">{report.title}</span>
@@ -272,12 +280,8 @@ export default function CaseManagement() {
                   <span className="block text-ink">{translateOption(report.category, t)}</span>
                   <span className="block text-xs text-muted">{reportLocation(report, t) || '—'}</span>
                 </td>
-                <td className="p-4">
-                  <div className="flex flex-col items-start gap-1.5">
-                    <SeverityBadge severity={report.severity} />
-                    <StatusBadge status={report.status} />
-                  </div>
-                </td>
+                <td className="whitespace-nowrap p-4"><SeverityBadge severity={report.severity} /></td>
+                <td className="whitespace-nowrap p-4"><StatusBadge status={report.status} /></td>
                 <td className="w-px whitespace-nowrap p-4">{renderActions(report, { compact: true, className: 'justify-start' })}</td>
               </tr>
               );

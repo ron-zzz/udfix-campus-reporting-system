@@ -8,7 +8,7 @@ import ReviewBadge, { ReviewReason } from './ReviewBadge.jsx';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { isStaff } from '../lib/roles';
-import { isPendingReview } from '../lib/review';
+import { isPendingReview, isUrgentSevere } from '../lib/review';
 import TimeAgo from './TimeAgo.jsx';
 import ProgressSteps from './ProgressSteps.jsx';
 import { listItem } from '../lib/transitions';
@@ -29,6 +29,8 @@ const ReportCard = forwardRef(function ReportCard({ report, actions, onDelete },
   const location = reportLocation(report, t);
   // Staff see "Needs review" with the reason; the reporter sees a neutral "Being verified".
   const flagged = isPendingReview(report);
+  // Unresolved Severe reports that aren't flagged get a red outline (amber wins when both apply).
+  const urgent = !flagged && isUrgentSevere(report);
   // A student's delete can't remove photos staff uploaded, so reports with repair evidence stay.
   const canDelete = Boolean(onDelete) && !(report.repairImages > 0);
 
@@ -37,7 +39,7 @@ const ReportCard = forwardRef(function ReportCard({ report, actions, onDelete },
       ref={ref}
       layout="position"
       {...listItem}
-      className={`card flex flex-col gap-2 p-5 ${flagged ? 'border-amber-500/60 border-l-4 border-l-amber-500 bg-amber-500/5' : ''}`}
+      className={`card flex flex-col gap-2 p-5 ${flagged ? 'border-amber-500/60 border-l-4 border-l-amber-500 bg-amber-500/5' : urgent ? 'border-red-500/60 border-l-4 border-l-red-500' : ''}`}
     >
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="font-mono text-accent">{report.id}</span>

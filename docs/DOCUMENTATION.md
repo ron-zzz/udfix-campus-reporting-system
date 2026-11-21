@@ -473,6 +473,9 @@ While pending, admins see it emphasized everywhere, with the main reason, and it
 only" filter. The reporter sees a neutral "Being verified" notice without the reasons. Once the report is
 resolved, the emphasis goes away, but the flag stays saved and still shows in the report's AI section.
 
+Unresolved **Severe** reports that aren't flagged get a red outline instead (`isUrgentSevere`), in report
+cards and in Case Management, for admins and reporters. A flagged Severe report keeps the amber highlight.
+
 ### Photo processing
 
 When photos are picked, the browser resizes each one so its longest side is at most 1,600 pixels and saves it

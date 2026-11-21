@@ -9,6 +9,12 @@ export function isPendingReview(report) {
   return Boolean(report?.needsReview) && normalizeStatus(report.status) !== 'Resolved';
 }
 
+// Severe, not yet resolved and not waiting on review: gets the red outline.
+// Flagged reports keep their amber highlight instead.
+export function isUrgentSevere(report) {
+  return report?.severity === 'Severe' && !report.needsReview && normalizeStatus(report.status) !== 'Resolved';
+}
+
 // Most important first: possible misuse, then disagreements, then low confidence.
 const REASON_PRIORITY = [
   'photo_reused',
