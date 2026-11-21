@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Send, Search, Wrench, CheckCircle2, FilePlus2, BellOff, HelpCircle } from 'lucide-react';
+import { Search, Wrench, CheckCircle2, FilePlus2, BellOff, HelpCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
@@ -25,9 +25,8 @@ export default function StudentDashboard() {
   const unreadNotifications = notifications.filter((notification) => !notification.read);
   const firstName = user?.name?.trim().split(/\s+/)[0];
 
-  // One card per status, so the four numbers never overlap and each opens the matching list.
+  // One card per status, so the three numbers never overlap and each opens the matching list.
   const statusCards = [
-    { status: 'Submitted', label: t('statusSubmitted'), icon: <Send size={18} />, iconBg: 'bg-slate-500/15', iconColor: 'text-slate-700 dark:text-slate-300' },
     { status: 'Under Review', label: t('statusUnderReview'), icon: <Search size={18} />, iconBg: 'bg-violet-500/15', iconColor: 'text-violet-700 dark:text-violet-300' },
     { status: 'In Progress', label: t('statusInProgress'), icon: <Wrench size={18} />, iconBg: 'bg-sky-500/15', iconColor: 'text-info' },
     { status: 'Resolved', label: t('statusResolved'), icon: <CheckCircle2 size={18} />, iconBg: 'bg-emerald-500/15', iconColor: 'text-success' },
@@ -46,7 +45,7 @@ export default function StudentDashboard() {
         )}
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {statusCards.map((card) => (
           <DashboardCard
             key={card.status}

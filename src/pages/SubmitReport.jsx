@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowLeft, Check, CheckCircle2, RotateCw, Eye, ListChecks, FilePlus2, Info } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Check, CheckCircle2, RotateCw, Eye, ListChecks, FilePlus2, Info, History, X } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import FileUploader from '../components/FileUploader.jsx';
 import AIAssessmentCard from '../components/AIAssessmentCard.jsx';
@@ -14,6 +14,7 @@ import { CATEGORIES, SEVERITY_COLOR, normalizeSeverity } from '../lib/mockData';
 import { getAIAssessment } from '../lib/aiClient';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { reportsPathFor } from '../lib/roles';
+import { loadSession, saveSession, removeSession } from '../lib/storage';
 
 const STEP_KEYS = ['stepDetails', 'stepLocationOptions', 'stepAIPreview', 'stepReviewSubmit'];
 const ZONES = ['Hallway', 'Front Stair', 'Back Stair', 'Restroom', 'Classrooms', 'Faculty Rooms', 'Help Desk Room', 'Admin Rooms'];
@@ -45,6 +46,15 @@ const buildInitialForm = () => ({
   images: [],
 });
 
+// Unfinished reports are kept per account in sessionStorage (cleared when the tab closes).
+// Photos can't be stored there, so only their count is kept to remind the reporter.
+const draftKeyFor = (userId) => (userId ? `report-draft:${userId}` : null);
+
+function readDraft(key) {
+  const draft = key ? loadSession(key, null) : null;
+  return draft && typeof draft.form === 'object' && draft.form !== null ? draft : null;
+}
+
 export default function SubmitReport() {
   const { user } = useAuth();
   const { addReport, checkDuplicate } = useReports();
@@ -57,8 +67,16 @@ export default function SubmitReport() {
   const formRef = useRef(null);
   const stepHeadingRef = useRef(null);
 
-  const [step, setStep] = useState(0);
-  const [form, setForm] = useState(buildInitialForm);
+  const draftKey = draftKeyFor(user?.id);
+  const [initialDraft] = useState(() => readDraft(draftKey));
+  // The AI and review steps need a fresh assessment, so a draft reopens on the details or location step.
+  const [step, setStep] = useState(() => Math.min(Number(initialDraft?.step) || 0, 1));
+  const [form, setForm] = useState(() => (
+    initialDraft ? { ...buildInitialForm(), ...initialDraft.form, images: [] } : buildInitialForm()
+  ));
+  const [restoredDraft, setRestoredDraft] = useState(() => (
+    initialDraft ? { photoCount: Number(initialDraft.photoCount) || 0 } : null
+  ));
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(null);
   const [assessment, setAssessment] = useState(null);
@@ -68,17 +86,36 @@ export default function SubmitReport() {
   const update = (changes) => setForm((current) => ({ ...current, ...changes }));
   const roomEnabled = ROOM_ZONES.includes(form.zone);
 
-  // Warn before a reload or tab close throws away a half-written report.
-  const isDirty = !submitted && Boolean(form.title.trim() || form.description.trim() || form.images.length || form.locationDetails.trim());
+  const hasContent = Boolean(
+    form.title.trim() || form.description.trim() || form.images.length || form.locationDetails.trim()
+    || form.zone || form.floor || form.severity,
+  );
+
+  // Closing the tab clears the draft, so still warn before the tab closes.
   useEffect(() => {
-    if (!isDirty) return undefined;
+    if (!hasContent || submitted) return undefined;
     const warn = (event) => {
       event.preventDefault();
       event.returnValue = '';
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [isDirty]);
+  }, [hasContent, submitted]);
+
+  // Save the draft on every change, so leaving for another page loses nothing.
+  useEffect(() => {
+    if (!draftKey || submitted) return;
+    if (!hasContent) {
+      removeSession(draftKey);
+      return;
+    }
+    const { images, ...fields } = form;
+    saveSession(draftKey, {
+      form: fields,
+      step: Math.min(step, 1),
+      photoCount: images.length || restoredDraft?.photoCount || 0,
+    });
+  }, [draftKey, form, step, submitted, hasContent, restoredDraft]);
 
   // Free photo previews when leaving the page.
   const imagesRef = useRef(form.images);
@@ -162,11 +199,18 @@ export default function SubmitReport() {
   const severityChanged = aiAvailable && Boolean(assessment.severity) && form.severity !== '' && finalSeverity !== normalizeSeverity(form.severity);
 
   const reset = () => {
+    if (draftKey) removeSession(draftKey);
+    setRestoredDraft(null);
     setSubmitted(null);
     setStep(0);
     setErrors({});
     setAssessment(null);
     setForm(buildInitialForm());
+  };
+
+  const startOver = () => {
+    form.images.forEach((image) => URL.revokeObjectURL(image.url));
+    reset();
   };
 
   const handleSubmit = async () => {
@@ -201,6 +245,8 @@ export default function SubmitReport() {
       }, form.images.map((item) => item.file).filter(Boolean));
 
       if (!result.report) throw new Error(t('reportSavedNotLoaded'));
+      if (draftKey) removeSession(draftKey);
+      setRestoredDraft(null);
       form.images.forEach((image) => URL.revokeObjectURL(image.url));
       setForm(buildInitialForm());
       setStep(0);
@@ -269,6 +315,27 @@ export default function SubmitReport() {
   return (
     <div>
       <PageHeader title={t('submitAReport')} subtitle={t('submitReportDescription')} />
+
+      {restoredDraft && (
+        <div role="status" className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 text-sm">
+          <div className="flex min-w-0 items-start gap-2">
+            <History size={16} className="mt-0.5 shrink-0 text-info" aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-info">{t('draftRestored')}</p>
+              <p className="text-ink">{t('draftRestoredBody')}</p>
+              {restoredDraft.photoCount > 0 && form.images.length === 0 && (
+                <p className="mt-1 text-ink">{t('draftReattachPhotos', { count: restoredDraft.photoCount })}</p>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={startOver} className="btn btn-sm btn-secondary">{t('startOver')}</button>
+            <button type="button" onClick={() => setRestoredDraft(null)} aria-label={t('close')} className="icon-btn h-8 w-8">
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <div ref={formRef} className="card p-4 sm:p-6">
         <ol aria-label={t('reportSteps')} className="mb-6 flex items-center gap-2 overflow-x-auto pb-1">

@@ -32,19 +32,21 @@ export function normalizeSeverity(severity) {
   return SEVERITIES.includes(severity) ? severity : 'Mild';
 }
 
-export const STATUSES = ['Submitted', 'Under Review', 'In Progress', 'Resolved'];
+// New reports start at Under Review; there is no separate "Submitted" step.
+export const STATUSES = ['Under Review', 'In Progress', 'Resolved'];
 export const STATUS_FILTER_OPTIONS = STATUSES;
 
 export function normalizeStatus(status) {
   const legacyStatuses = {
+    Submitted: 'Under Review',
+    Pending: 'Under Review',
     Assigned: 'In Progress',
     'Waiting for Information': 'Under Review',
     Closed: 'Resolved',
     Duplicate: 'Resolved',
-    Pending: 'Submitted',
   };
   const normalizedStatus = legacyStatuses[status] || status;
-  return STATUSES.includes(normalizedStatus) ? normalizedStatus : 'Submitted';
+  return STATUSES.includes(normalizedStatus) ? normalizedStatus : 'Under Review';
 }
 
 export const LANGUAGES = [
@@ -62,7 +64,6 @@ export const SEVERITY_COLOR = {
 };
 
 export const STATUS_COLOR = {
-  Submitted: { bg: 'bg-slate-500/15', text: 'text-slate-700 dark:text-slate-300' },
   'Under Review': { bg: 'bg-violet-500/15', text: 'text-violet-700 dark:text-violet-300' },
   'In Progress': { bg: 'bg-sky-500/15', text: 'text-info' },
   Resolved: { bg: 'bg-emerald-500/15', text: 'text-success' },

@@ -9,7 +9,7 @@ const REPORT_SELECT = `
   *,
   report_comments(id, author_id, author_name, content, created_at),
   report_events(id, from_status, to_status, created_at),
-  report_images(id, storage_path, file_name)
+  report_images(id, storage_path, file_name, uploaded_by)
 `;
 
 function mapDate(value) {
@@ -32,12 +32,16 @@ async function mapReport(row) {
         .from('report-evidence')
         .createSignedUrl(image.storage_path, 3600);
       if (error) throw error;
-      return { id: image.id, name: image.file_name, url: data.signedUrl, storagePath: image.storage_path };
+      return { id: image.id, name: image.file_name, url: data.signedUrl, storagePath: image.storage_path, uploadedBy: image.uploaded_by };
     } catch (error) {
       console.error(`Could not load evidence image ${image.storage_path}:`, error);
       return null;
     }
   }))).filter(Boolean);
+  // Photos from the reporter vs. repair evidence that staff attach when completing the report.
+  const isReporterPhoto = (image) => !image.uploadedBy || image.uploadedBy === row.owner_id;
+  const reporterImages = imageResults.filter(isReporterPhoto);
+  const repairImages = imageResults.filter((image) => !isReporterPhoto(image));
 
   return {
     id: row.public_id,
@@ -62,8 +66,10 @@ async function mapReport(row) {
     needsReview: row.needs_review,
     aiAssessment: row.ai_assessment || null,
     duplicateOf: row.duplicate_of,
-    images: imageResults.length,
-    imageFiles: imageResults,
+    images: reporterImages.length,
+    imageFiles: reporterImages,
+    repairImages: repairImages.length,
+    repairFiles: repairImages,
     comments: (row.report_comments || [])
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
       .map((comment) => ({
@@ -172,11 +178,23 @@ export function ReportsProvider({ children }) {
       .single();
     if (error) throw error;
 
-    const imageUploadErrors = [];
-    for (const file of imageFiles) {
+    const imageUploadErrors = await uploadEvidenceFiles(created.id, imageFiles);
+
+    const latestReports = await refresh();
+    return {
+      report: latestReports.find((item) => item.id === created.public_id),
+      imageUploadErrors,
+    };
+  };
+
+  // Uploads photos to report-evidence/<report id>/ and records each one in report_images.
+  // Returns one error message per file that could not be saved.
+  const uploadEvidenceFiles = async (reportDatabaseId, files) => {
+    const errors = [];
+    for (const file of files) {
       const mimeType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
       const extension = mimeType === 'image/png' ? 'png' : 'jpg';
-      const path = `${created.id}/${crypto.randomUUID()}.${extension}`;
+      const path = `${reportDatabaseId}/${crypto.randomUUID()}.${extension}`;
       try {
         const { error: uploadError } = await supabase.storage
           .from('report-evidence')
@@ -184,7 +202,7 @@ export function ReportsProvider({ children }) {
         if (uploadError) throw uploadError;
 
         const { error: metadataError } = await supabase.from('report_images').insert({
-          report_id: created.id,
+          report_id: reportDatabaseId,
           uploaded_by: user.id,
           storage_path: path,
           file_name: file.name,
@@ -198,15 +216,27 @@ export function ReportsProvider({ children }) {
           throw metadataError;
         }
       } catch (error) {
-        imageUploadErrors.push(error.message || 'Evidence upload failed.');
+        errors.push(error.message || 'Evidence upload failed.');
       }
     }
+    return errors;
+  };
 
-    const latestReports = await refresh();
-    return {
-      report: latestReports.find((item) => item.id === created.public_id),
-      imageUploadErrors,
-    };
+  // Staff photos of the finished work, attached when a report is completed.
+  const addRepairEvidence = async (publicId, files) => {
+    const report = reports.find((item) => item.id === publicId);
+    if (!report || !user?.id) {
+      return { ok: false, errors: ['Could not find the report or signed-in account for these photos.'] };
+    }
+    if (!files.length) return { ok: true, errors: [] };
+
+    const errors = await uploadEvidenceFiles(report.databaseId, files);
+    try {
+      await refresh();
+    } catch (refreshError) {
+      console.error('Repair photos were uploaded, but the report list could not be refreshed:', refreshError);
+    }
+    return { ok: errors.length === 0, errors };
   };
 
   const checkDuplicate = async ({ title, description, building, zone, floor, room }) => {
@@ -271,6 +301,50 @@ export function ReportsProvider({ children }) {
       return { ok: true };
     } catch (error) {
       const message = getErrorMessage(error, 'No error details were returned. Check the browser console and confirm the student-delete migration succeeded in Supabase.');
+      console.error(`Could not delete report ${report.id}:`, error);
+      return { ok: false, error: message };
+    }
+  };
+
+  // Admin-only permanent delete for reports that are still Under Review (repair work hasn't started).
+  // The database notifies the reporter (with the optional reason) and returns the photo paths to remove.
+  const adminDeleteReport = async (report, reason = '') => {
+    if (user?.role !== 'admin') {
+      return { ok: false, error: 'Only administrators can delete reports.' };
+    }
+    if (!supabase) {
+      return { ok: false, error: 'Supabase is not configured.' };
+    }
+
+    try {
+      const { data: evidencePaths, error } = await supabase.rpc('admin_delete_report', {
+        p_public_id: report.id,
+        p_reason: reason.trim() || null,
+      });
+      if (error) throw error;
+      if (!Array.isArray(evidencePaths)) {
+        return {
+          ok: false,
+          error: 'This report can no longer be deleted. Only reports that are still Under Review can be removed.',
+        };
+      }
+
+      if (evidencePaths.length) {
+        const { error: storageError } = await supabase.storage.from('report-evidence').remove(evidencePaths);
+        if (storageError) {
+          console.error('Report deleted, but its photos could not be removed:', storageError);
+          addToast(`Report ${report.id} was deleted, but its photos could not be fully removed: ${getErrorMessage(storageError, 'No details returned.')}`, 'warning');
+        }
+      }
+
+      try {
+        await refresh();
+      } catch (refreshError) {
+        console.error('Report deleted, but refresh failed:', refreshError);
+      }
+      return { ok: true };
+    } catch (error) {
+      const message = getErrorMessage(error, 'No error details were returned. Confirm the admin delete migration was applied in Supabase.');
       console.error(`Could not delete report ${report.id}:`, error);
       return { ok: false, error: message };
     }
@@ -364,8 +438,10 @@ export function ReportsProvider({ children }) {
         isLoading,
         refresh,
         addReport,
+        addRepairEvidence,
         checkDuplicate,
         deleteOpenReport,
+        adminDeleteReport,
         updateReport,
         addComment,
         markNotificationRead,

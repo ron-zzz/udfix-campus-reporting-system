@@ -1,10 +1,16 @@
 // Role-aware routes, so links never send someone to a page their role redirects away from.
 
-export const isStaff = (role) => role === 'admin' || role === 'facilities';
+// Admins are the FMO (facilities) staff; there is no separate facilities role.
+export const isStaff = (role) => role === 'admin';
+
+// Admins may permanently delete reports before repair work starts (matches admin_delete_report in the database).
+export const ADMIN_DELETABLE_STATUSES = ['Under Review'];
+export const canAdminDelete = (user, report) => (
+  user?.role === 'admin' && Boolean(report) && ADMIN_DELETABLE_STATUSES.includes(report.status)
+);
 
 export function homePathFor(role) {
   if (role === 'admin') return '/admin/dashboard';
-  if (role === 'facilities') return '/facilities-dashboard';
   return '/dashboard';
 }
 

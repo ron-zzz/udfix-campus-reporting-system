@@ -4,7 +4,7 @@ import { STATUSES, normalizeStatus } from '../lib/mockData';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { formatDate } from '../lib/format';
 
-// The four stages of a report, each marked done, current or upcoming, with the date it was reached.
+// The three stages of a report, each marked done, current or upcoming, with the date it was reached.
 export default function Timeline({ events = [], status }) {
   const { t, lang } = useLanguage();
   const currentIndex = Math.max(0, STATUSES.indexOf(normalizeStatus(status)));

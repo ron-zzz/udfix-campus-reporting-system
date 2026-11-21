@@ -1,4 +1,4 @@
-// Numbers computed from real report data, shared by the admin dashboard, analytics and the facilities queue.
+// Numbers computed from real report data, shared by the admin dashboard, analytics and the repair queue.
 import { localeFor } from './format';
 
 const DAY_MS = 86400000;

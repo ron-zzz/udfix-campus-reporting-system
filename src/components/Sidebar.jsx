@@ -23,15 +23,8 @@ const linksByRole = {
     { to: '/admin/reports', label: 'reportTracking', icon: ListChecks },
     { to: '/admin/analytics', label: 'analytics', icon: BarChart3 },
     { to: '/admin/cases', label: 'caseManagement', icon: ClipboardList },
-    { to: '/admin/facilities-staff', label: 'repairQueue', icon: Wrench },
+    { to: '/admin/repair-queue', label: 'repairQueue', icon: Wrench },
     { to: '/admin/notifications', label: 'notifications', icon: Bell, showUnread: true },
-  ],
-  facilities: [
-    { to: '/facilities-dashboard', label: 'dashboard', icon: LayoutGrid },
-    { to: '/submit-report', label: 'submitReport', icon: FilePlus2 },
-    { to: '/report-tracking', label: 'reportTracking', icon: ListChecks },
-    { to: '/analytics', label: 'analytics', icon: BarChart3 },
-    { to: '/notifications', label: 'notifications', icon: Bell, showUnread: true },
   ],
 };
 

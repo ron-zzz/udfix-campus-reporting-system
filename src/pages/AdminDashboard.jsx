@@ -22,7 +22,8 @@ export default function AdminDashboard() {
 
   const count = (predicate) => reports.filter(predicate).length;
   const total = reports.length;
-  const newReports = count((report) => report.status === 'Submitted');
+  // New reports start Under Review, so this card is the queue waiting for repair work.
+  const underReview = count((report) => report.status === 'Under Review');
   const severe = count((report) => normalizeSeverity(report.severity) === 'Severe');
   const inProgress = count((report) => report.status === 'In Progress');
   const resolved = count((report) => report.status === 'Resolved');
@@ -84,12 +85,12 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <DashboardCard className="col-span-2 lg:col-span-1" label={t('totalReports')} value={total} icon={<FileText size={18} />} to="/admin/reports" />
         <DashboardCard
-          label={t('newReports')}
-          value={newReports}
+          label={t('statusUnderReview')}
+          value={underReview}
           icon={<Clock size={18} />}
-          iconBg="bg-slate-500/15"
-          iconColor="text-slate-700 dark:text-slate-300"
-          to={reportsLink('admin', { status: 'Submitted' })}
+          iconBg="bg-violet-500/15"
+          iconColor="text-violet-700 dark:text-violet-300"
+          to={reportsLink('admin', { status: 'Under Review' })}
         />
         <DashboardCard
           label={t('severeReports')}

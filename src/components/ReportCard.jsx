@@ -23,6 +23,8 @@ export default function ReportCard({ report, actions, onDelete }) {
   const [deleteError, setDeleteError] = useState('');
   const location = reportLocation(report, t);
   const flagged = staff && report.needsReview;
+  // A student's delete can't remove photos staff uploaded, so reports with repair evidence stay.
+  const canDelete = Boolean(onDelete) && !(report.repairImages > 0);
 
   return (
     <article className={`card flex flex-col gap-2 p-5 ${flagged ? 'border-amber-500/60 bg-amber-500/5' : ''}`}>
@@ -63,7 +65,7 @@ export default function ReportCard({ report, actions, onDelete }) {
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
         {actions}
-        {onDelete && !confirmingDelete && (
+        {canDelete && !confirmingDelete && (
           <button
             type="button"
             onClick={() => {
@@ -75,7 +77,7 @@ export default function ReportCard({ report, actions, onDelete }) {
             <Trash2 size={14} aria-hidden="true" /> {t('delete')}
           </button>
         )}
-        {onDelete && confirmingDelete && (
+        {canDelete && confirmingDelete && (
           <div className="flex flex-wrap items-center justify-end gap-2">
             <span className="text-xs text-muted">{t('confirmDeleteOpenReport', { id: report.id })}</span>
             <button

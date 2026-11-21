@@ -36,27 +36,20 @@ npm run preview
 2. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and
    `VITE_SUPABASE_ANON_KEY`. Never use the `service_role` key in the browser or in
    a `VITE_` variable.
-3. Apply the migrations in order. If you already ran the first migration, apply
-   only the remaining migrations:
-   - `supabase/migrations/20261104004000_initial_schema.sql`
-   - `supabase/migrations/20261104012000_app_data_and_evidence.sql`
-   - `supabase/migrations/20261104023000_auth_role_hardening.sql`
-   - `supabase/migrations/20261104032000_remove_report_department.sql`
-   - `supabase/migrations/20261104033000_rename_it_area_to_ictc_building.sql`
-   - `supabase/migrations/20261106090000_duplicate_report_detection.sql`
-   - `supabase/migrations/20261106100000_student_open_report_deletion.sql`
+3. Apply everything in `supabase/migrations/` with the Supabase CLI (runs
+   through `npx`, nothing to install):
 
-   In **Supabase → SQL Editor**, paste and run the first migration before the
-   next migrations in timestamp order. If earlier migrations are already
-   applied, run only the ones you have not applied yet.
-   Avoid running `db push` against a database where migrations were applied
-   manually unless the CLI migration history has been synchronized.
-   The final migrations remove the obsolete report department column and its
-   write permissions, rename the old IT area location to ICTC Building, and add
-   a database-side duplicate check that compares report text at the same location.
-   The last migration adds database-enforced deletion of a student's own open reports only.
-   The duplicate check uses `pg_trgm` similarity and compares against all reports;
-   apply the final migration before submitting reports with duplicate checking enabled.
+   ```sh
+   npx supabase login
+   npx supabase link --project-ref <your-project-ref>
+   npx supabase db push --remote
+   ```
+
+   `db push` applies only the migrations the project hasn't recorded yet, in
+   timestamp order, so run it again after pulling new migrations. If you ever
+   run a migration by hand in the SQL Editor, record it with
+   `npx supabase migration repair --remote --status applied <version>` so the
+   CLI doesn't run it a second time.
 4. In Supabase **Authentication → URL Configuration**, set the local Site URL to
    `http://localhost:5173` and add `http://localhost:5173/**` to the allowed
    redirect URLs. Users must confirm their email first if email confirmation is
@@ -75,10 +68,11 @@ set role = 'admin'
 where id = (select id from auth.users where email = 'admin@your-school.edu');
 ```
 
-Use `facilities` instead of `admin` for facilities staff. Roles cannot be changed
-from the browser. Only promote accounts you control. The database policies limit
-students to their own reports and let facilities/admin accounts view and manage
-reports. Evidence is stored in a private bucket and served with short-lived
+There are two roles: `student` and `admin`. Admins are the Facilities Management
+Office (FMO) staff, so they both triage reports and carry out repairs; there is
+no separate facilities role. Roles cannot be changed from the browser. Only
+promote accounts you control. The database policies limit students to their own
+reports and let admin accounts view and manage all reports. Evidence is stored in a private bucket and served with short-lived
 signed URLs. The auth role hardening migration restricts report updates to
 status and severity; users cannot change ownership, IDs, timestamps,
 or AI-generated fields after submission. Role checks and row access are enforced
@@ -86,14 +80,14 @@ in Postgres, not just by the frontend.
 
 Before production:
 
-- Apply all four migrations and test with separate student, facilities, and
-  admin accounts. Verify a student cannot read another student's reports and
-  cannot update report status, ownership, or role.
+- Apply all migrations (`npx supabase db push --remote`) and test with separate
+  student and admin accounts. Verify a student cannot read another student's
+  reports and cannot update report status, ownership, or role.
 - In Supabase Auth, require email confirmation, configure SMTP, set the exact
   production Site URL and redirect allowlist, and configure appropriate password
   length, CAPTCHA, and authentication rate limits.
-- Add and test an MFA enrollment/challenge flow for administrator and facilities
-  accounts before enforcing an MFA assurance level in database policies.
+- Add and test an MFA enrollment/challenge flow for administrator accounts
+  before enforcing an MFA assurance level in database policies.
 - Keep account role changes restricted to trusted project administrators. Never
   expose a service-role/secret key in the browser or a `VITE_` variable.
 
@@ -167,7 +161,7 @@ fallback for text.
 5. AI Assessment Preview (NLP category, severity, confidence, optional photo check, duplicate & needs-review flags)
 6. Report Tracking (search + category/building/status/severity filters + sort + pagination)
 7. Report Details (info, description, evidence, AI assessment, comments, status timeline)
-8. Facilities Staff Dashboard (assigned/in-progress/completed stats, evidence modal, update-task modal, mark completed)
+8. Repair Queue (admin: active/in-progress/completed stats, evidence modal, update-task modal, mark completed with repair photos)
 9. Admin Dashboard (stat cards, category/severity/building/monthly charts, critical reports, needs-review & duplicate alerts)
 10. Case Management (table view, filters, manage modal: update status or severity, resolve)
 11. Analytics (top reported zones and categories, severity distribution, and monthly/category trends calculated from saved reports)
@@ -177,7 +171,7 @@ fallback for text.
 
 ## Notes
 - `server.js` is a standalone Express app (not part of the Vite build). It connects the frontend to the NLP service and the optional Gemini photo check.
-- After pulling this change, apply the Supabase migration `20261120090000_rename_is_anomaly_to_needs_review.sql` before using the new frontend.
+- After pulling, run `npx supabase db push --remote` before using the new frontend. Reports follow Under Review → In Progress → Resolved; new reports start at Under Review.
 - Existing seeded/mock reports are not uploaded to Supabase. New reports are stored in the signed-in user's account and receive database-generated IDs.
 - Existing reports saved in this browser's localStorage are not automatically migrated; they remain in the browser but are no longer shown by the app.
 - Sidebar becomes a slide-in drawer on mobile/tablet; dashboard cards stack vertically on small screens.

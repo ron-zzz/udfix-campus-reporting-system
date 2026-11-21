@@ -13,7 +13,7 @@ import StudentDashboard from './pages/StudentDashboard.jsx';
 import SubmitReport from './pages/SubmitReport.jsx';
 import ReportTracking from './pages/ReportTracking.jsx';
 import ReportDetails from './pages/ReportDetails.jsx';
-import FacilitiesDashboard from './pages/FacilitiesDashboard.jsx';
+import RepairQueue from './pages/RepairQueue.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
 import CaseManagement from './pages/CaseManagement.jsx';
 import Analytics from './pages/Analytics.jsx';
@@ -29,41 +29,20 @@ function ScrollToTop() {
   return null;
 }
 
+// Admins are the FMO staff and use the /admin pages; every other account is a student.
 function StudentRoute() {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
-  if (user.role === 'student') return <Outlet />;
-  return <Navigate to={user.role === 'admin' ? '/admin/dashboard' : '/facilities-dashboard'} replace />;
+  if (user.role === 'admin') return <Navigate to="/admin/dashboard" replace />;
+  return <Outlet />;
 }
 
 function AdminRoute() {
   const { user } = useAuth();
 
   if (!user) return <Navigate to="/admin/login" replace />;
-  if (user.role !== 'admin') return <Navigate to={user.role === 'facilities' ? '/facilities-dashboard' : '/dashboard'} replace />;
+  if (user.role !== 'admin') return <Navigate to="/dashboard" replace />;
 
-  return <Outlet />;
-}
-
-function FacilitiesRoute() {
-  const { user } = useAuth();
-  if (!user) return <Navigate to="/login" replace />;
-  if (user.role === 'facilities') return <Outlet />;
-  return <Navigate to={user.role === 'admin' ? '/admin/dashboard' : '/dashboard'} replace />;
-}
-
-function StudentOrFacilitiesRoute() {
-  const { user } = useAuth();
-  if (!user) return <Navigate to="/login" replace />;
-  if (user.role === 'admin') return <Navigate to="/admin/dashboard" replace />;
-  return <Outlet />;
-}
-
-function StudentBlockedRoute() {
-  const { user } = useAuth();
-  if (!user) return <Navigate to="/login" replace />;
-  if (user.role === 'student') return <Navigate to="/dashboard" replace />;
-  if (user.role === 'admin') return <Navigate to="/admin/dashboard" replace />;
   return <Outlet />;
 }
 
@@ -83,9 +62,6 @@ export default function App() {
         <Route element={<ProtectedLayout />}>
           <Route element={<StudentRoute />}>
             <Route path="/dashboard" element={<StudentDashboard />} />
-          </Route>
-
-          <Route element={<StudentOrFacilitiesRoute />}>
             <Route path="/submit-report" element={<SubmitReport />} />
             <Route path="/report-tracking" element={<ReportTracking />} />
             <Route path="/profile" element={<Profile />} />
@@ -93,15 +69,7 @@ export default function App() {
             <Route path="/notifications" element={<Notifications />} />
           </Route>
 
-          <Route element={<StudentBlockedRoute />}>
-            <Route path="/analytics" element={<Analytics />} />
-          </Route>
-
           <Route path="/reports/:id" element={<ReportDetails />} />
-
-          <Route element={<FacilitiesRoute />}>
-            <Route path="/facilities-dashboard" element={<FacilitiesDashboard />} />
-          </Route>
 
           <Route element={<AdminRoute />}>
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
@@ -109,7 +77,8 @@ export default function App() {
             <Route path="/admin/analytics" element={<Analytics />} />
             <Route path="/admin/cases" element={<CaseManagement />} />
             <Route path="/admin/case-management" element={<CaseManagement />} />
-            <Route path="/admin/facilities-staff" element={<FacilitiesDashboard />} />
+            <Route path="/admin/repair-queue" element={<RepairQueue />} />
+            <Route path="/admin/facilities-staff" element={<Navigate to="/admin/repair-queue" replace />} />
             <Route path="/admin/notifications" element={<Notifications />} />
             <Route path="/admin/profile" element={<Profile />} />
             <Route path="/admin/help" element={<Help />} />

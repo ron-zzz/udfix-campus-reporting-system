@@ -1,11 +1,13 @@
 import React, { useEffect, useId, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Building2, Calendar, Sparkles, Send, ShieldAlert, SearchX, ExternalLink, MessageSquare } from 'lucide-react';
+import { ArrowLeft, Building2, Calendar, Sparkles, Send, ShieldAlert, SearchX, ExternalLink, MessageSquare, Trash2 } from 'lucide-react';
 import StatusBadge from '../components/StatusBadge.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
 import Timeline from '../components/Timeline.jsx';
 import Modal from '../components/Modal.jsx';
 import EmptyState from '../components/EmptyState.jsx';
+import PhotoGrid from '../components/PhotoGrid.jsx';
+import DeleteReportDialog from '../components/DeleteReportDialog.jsx';
 import { Field } from '../components/Field.jsx';
 import { PageLoader } from '../components/Spinner.jsx';
 import { ConfidenceBlock } from '../components/AIAssessmentCard.jsx';
@@ -15,10 +17,10 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useLanguage, translateOption, describeReviewReason, describePhotoCheck } from '../context/LanguageContext.jsx';
 import { STATUSES, SEVERITIES, normalizeSeverity, normalizeStatus } from '../lib/mockData';
-import { isStaff, reportsPathFor } from '../lib/roles';
+import { canAdminDelete, isStaff, reportsPathFor } from '../lib/roles';
 import { formatDate } from '../lib/format';
 
-function StaffActions({ report, canEditSeverity }) {
+function StaffActions({ report, canEditSeverity, onDelete }) {
   const { updateReport, addComment } = useReports();
   const { addToast } = useToast();
   const { t } = useLanguage();
@@ -76,16 +78,24 @@ function StaffActions({ report, canEditSeverity }) {
         <button type="button" onClick={save} disabled={!dirty || saving} className="btn btn-primary w-full">
           {saving ? t('saving') : t('saveChanges')}
         </button>
+        {onDelete && (
+          <div className="border-t border-border pt-4">
+            <button type="button" onClick={onDelete} className="btn w-full border border-red-500/40 text-danger hover:bg-red-500/10">
+              <Trash2 size={16} aria-hidden="true" /> {t('deleteReport')}
+            </button>
+            <p className="field-hint">{t('deleteReportHint')}</p>
+          </div>
+        )}
       </div>
     </section>
   );
 }
 
-function StatusPanel({ report, staff, canEditSeverity }) {
+function StatusPanel({ report, staff, canEditSeverity, onDelete }) {
   const { t } = useLanguage();
   return (
     <div className="space-y-6">
-      {staff && <StaffActions report={report} canEditSeverity={canEditSeverity} />}
+      {staff && <StaffActions report={report} canEditSeverity={canEditSeverity} onDelete={onDelete} />}
       <section className="card p-5">
         <h2 className="mb-4 font-semibold">{t('statusTimeline')}</h2>
         <Timeline events={report.timeline || []} status={report.status} />
@@ -105,6 +115,9 @@ export default function ReportDetails() {
   const [comment, setComment] = useState('');
   const [postingComment, setPostingComment] = useState(false);
   const [lightbox, setLightbox] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  // True while an admin delete is in flight, so the page shows a loader instead of "not found".
+  const [leaving, setLeaving] = useState(false);
 
   const staff = isStaff(user?.role);
   const listPath = reportsPathFor(user?.role);
@@ -118,6 +131,7 @@ export default function ReportDetails() {
 
   // Only show the loader on first load, so posting a comment doesn't blank the page.
   if (isLoading && !report) return <PageLoader label={t('loadingReport')} />;
+  if (leaving && !report) return <PageLoader label={t('deletingReport')} />;
 
   if (!report) {
     return (
@@ -142,6 +156,9 @@ export default function ReportDetails() {
       setPostingComment(false);
     }
   };
+
+  // Admins can delete before repair work starts; the panel shows the button only then.
+  const openDelete = canAdminDelete(user, report) ? () => setDeleteTarget(report) : undefined;
 
   const ai = report.aiAssessment;
   const reviewReasonTexts = (ai?.reviewReasons || []).map((reason) => describeReviewReason(reason, t)).filter(Boolean);
@@ -233,26 +250,21 @@ export default function ReportDetails() {
 
           {report.images > 0 && (
             <section className="card p-5">
-              <h2 className="mb-3 font-semibold">{t('evidenceImages')}</h2>
-              <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-                {(report.imageFiles || []).map((image) => (
-                  <li key={image.id}>
-                    <button
-                      type="button"
-                      onClick={() => setLightbox(image)}
-                      aria-label={t('viewImage', { name: image.name })}
-                      className="block w-full overflow-hidden rounded-xl border border-border transition hover:opacity-90"
-                    >
-                      <img src={image.url} alt="" className="h-24 w-full object-cover" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <h2 className="mb-3 font-semibold">{t('reporterPhotosHeading')}</h2>
+              <PhotoGrid images={report.imageFiles || []} onOpen={setLightbox} />
+            </section>
+          )}
+
+          {report.repairImages > 0 && (
+            <section className="card p-5">
+              <h2 className="font-semibold">{t('repairEvidence')}</h2>
+              <p className="mb-3 mt-1 text-xs text-muted">{t('repairEvidenceHint')}</p>
+              <PhotoGrid images={report.repairFiles || []} onOpen={setLightbox} />
             </section>
           )}
 
           <div className="lg:hidden">
-            <StatusPanel report={report} staff={staff} canEditSeverity={user?.role === 'admin'} />
+            <StatusPanel report={report} staff={staff} canEditSeverity={user?.role === 'admin'} onDelete={openDelete} />
           </div>
 
           {staff && (
@@ -367,9 +379,17 @@ export default function ReportDetails() {
         </div>
 
         <aside className="hidden lg:block">
-          <StatusPanel report={report} staff={staff} canEditSeverity={user?.role === 'admin'} />
+          <StatusPanel report={report} staff={staff} canEditSeverity={user?.role === 'admin'} onDelete={openDelete} />
         </aside>
       </div>
+
+      <DeleteReportDialog
+        report={deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onStart={() => setLeaving(true)}
+        onFail={() => setLeaving(false)}
+        onDeleted={() => navigate(listPath, { replace: true })}
+      />
 
       <Modal open={!!lightbox} onClose={() => setLightbox(null)} title={lightbox?.name || t('evidenceImages')} size="xl">
         {lightbox && (

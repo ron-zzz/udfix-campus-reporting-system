@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { SearchX, ShieldAlert } from 'lucide-react';
+import { SearchX, ShieldAlert, Trash2 } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
@@ -8,27 +8,34 @@ import ReportFilters from '../components/ReportFilters.jsx';
 import Pagination from '../components/Pagination.jsx';
 import Modal from '../components/Modal.jsx';
 import EmptyState from '../components/EmptyState.jsx';
+import RepairPhotoPicker from '../components/RepairPhotoPicker.jsx';
+import DeleteReportDialog from '../components/DeleteReportDialog.jsx';
 import { Field } from '../components/Field.jsx';
 import { PageLoader } from '../components/Spinner.jsx';
 import { reportLocation } from '../components/ReportCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { STATUSES, SEVERITIES, normalizeSeverity, normalizeStatus } from '../lib/mockData';
 import { applyReportFilters, useReportFilters } from '../lib/reportFilters';
 import { formatDate } from '../lib/format';
+import { canAdminDelete } from '../lib/roles';
 
 const PAGE_SIZE = 10;
 
 export default function CaseManagement() {
-  const { reports, updateReport, addComment, isLoading } = useReports();
+  const { reports, updateReport, addComment, addRepairEvidence, isLoading } = useReports();
+  const { user } = useAuth();
+  const [deletingReport, setDeletingReport] = useState(null);
   const { addToast } = useToast();
   const { t, lang } = useLanguage();
   const { filters, page, setFilter, setPage, clearFilters, hasActiveFilters } = useReportFilters();
   const [editing, setEditing] = useState(null);
-  const [draft, setDraft] = useState({ status: 'Submitted', severity: 'Mild', note: '' });
+  const [draft, setDraft] = useState({ status: 'Under Review', severity: 'Mild', note: '' });
   const [resolving, setResolving] = useState(null);
   const [resolveNote, setResolveNote] = useState('');
+  const [resolvePhotos, setResolvePhotos] = useState([]);
   const [saving, setSaving] = useState(false);
 
   const filtered = useMemo(() => applyReportFilters(reports, filters, t), [reports, filters, t]);
@@ -41,9 +48,20 @@ export default function CaseManagement() {
     setEditing(report);
   };
 
+  const clearResolvePhotos = () => {
+    resolvePhotos.forEach((photo) => URL.revokeObjectURL(photo.url));
+    setResolvePhotos([]);
+  };
+
   const openResolve = (report) => {
     setResolveNote('');
+    clearResolvePhotos();
     setResolving(report);
+  };
+
+  const closeResolve = () => {
+    clearResolvePhotos();
+    setResolving(null);
   };
 
   // Saves only what changed; a note is posted as a comment the reporter can read.
@@ -75,8 +93,13 @@ export default function CaseManagement() {
       if (!(await updateReport(resolving.id, { status: 'Resolved' }))) return;
       const note = resolveNote.trim();
       if (note) await addComment(resolving.id, null, note);
+      const files = resolvePhotos.map((photo) => photo.file).filter(Boolean);
+      const upload = files.length ? await addRepairEvidence(resolving.id, files) : { errors: [] };
       addToast(t('caseResolved', { id: resolving.id }), 'success');
-      setResolving(null);
+      if (upload.errors.length) {
+        addToast(t('repairPhotosFailed', { count: upload.errors.length, error: upload.errors[0] }), 'warning');
+      }
+      closeResolve();
     } finally {
       setSaving(false);
     }
@@ -144,6 +167,15 @@ export default function CaseManagement() {
                         {t('resolve')}<span className="sr-only"> {report.id}</span>
                       </button>
                     )}
+                    {canAdminDelete(user, report) && (
+                      <button
+                        type="button"
+                        onClick={() => setDeletingReport(report)}
+                        className="btn btn-sm border border-red-500/40 text-danger hover:bg-red-500/10"
+                      >
+                        <Trash2 size={14} aria-hidden="true" /> {t('delete')}<span className="sr-only"> {report.id}</span>
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -170,6 +202,8 @@ export default function CaseManagement() {
       {renderTable()}
 
       <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
+
+      <DeleteReportDialog report={deletingReport} onClose={() => setDeletingReport(null)} />
 
       <Modal
         open={!!editing}
@@ -210,12 +244,11 @@ export default function CaseManagement() {
 
       <Modal
         open={!!resolving}
-        onClose={() => setResolving(null)}
-        size="sm"
+        onClose={closeResolve}
         title={t('resolveCaseTitle', { id: resolving?.id || '' })}
         footer={(
           <>
-            <button type="button" onClick={() => setResolving(null)} className="btn btn-secondary">{t('cancel')}</button>
+            <button type="button" onClick={closeResolve} className="btn btn-secondary">{t('cancel')}</button>
             <button type="button" onClick={confirmResolve} disabled={saving} className="btn btn-primary">{saving ? t('saving') : t('markResolved')}</button>
           </>
         )}
@@ -235,6 +268,7 @@ export default function CaseManagement() {
                 />
               )}
             </Field>
+            <RepairPhotoPicker photos={resolvePhotos} onChange={setResolvePhotos} />
           </div>
         )}
       </Modal>
