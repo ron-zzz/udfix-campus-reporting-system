@@ -2,7 +2,7 @@
 
 **SafeSumbong** is a campus concern reporting and case-triage app built with React, Vite, and Supabase.
 
-Supabase Auth handles accounts, Postgres stores reports/comments/status history/notifications, and a private Supabase Storage bucket stores evidence photos. Theme and language preferences remain local to the browser. The optional AI assessment uses the Express API (`server.js`) and Google's Gemini API; without a key, it falls back to the built-in simulated assessment.
+Supabase Auth handles accounts, Postgres stores reports/comments/status history/notifications, and a private Supabase Storage bucket stores evidence photos. Theme and language preferences remain local to the browser. The AI assessment uses the Express API (`server.js`): a trained NLP model (`ml-service/`) classifies the report text, and Google's Gemini API can optionally check attached photos as supporting evidence. If the NLP model is unavailable, the report is submitted with the reporter's own category and severity.
 
 ## Tech stack
 - React 18 + Vite
@@ -12,7 +12,7 @@ Supabase Auth handles accounts, Postgres stores reports/comments/status history/
 - Recharts (charts)
 - Supabase Auth, Postgres, and private Storage
 - Browser localStorage (theme and language preferences only)
-- Express + `@google/genai` (real AI assessment API, optional)
+- Express AI assessment API, Python/Flask NLP service, and `@google/genai` (optional photo check)
 
 ## Getting started
 
@@ -97,13 +97,33 @@ Before production:
 - Keep account role changes restricted to trusted project administrators. Never
   expose a service-role/secret key in the browser or a `VITE_` variable.
 
-### Enabling live AI assessment (optional)
+### How the AI assessment works
 
-1. Get a free key from [Google AI Studio](https://aistudio.google.com/app/apikey).
-2. Copy `.env.example` to `.env` and set `GEMINI_API_KEY=your_key_here`.
-3. Restart `npm run dev` (or `npm run server`). The Submit Report page will now show "AI Assessment (Gemini) · Live" instead of "Simulated AI Assessment · Demo mode" once you reach the AI Preview step.
+- **Text (required):** two NLP classifiers predict the category and the severity from
+  the title, description, and zone. Each score is calibrated with the temperature
+  saved in the model file (`softmax(log(p) / T)`, as in `analyze()` in
+  `mock_model_calibrated.ipynb`), and the website shows the two scores separately,
+  each with its runner-up label.
+- **Photos (optional supporting evidence):** if `GEMINI_API_KEY` is set and photos
+  are attached, Gemini predicts a severity from the photos only (it never sees the
+  report text). If it agrees with the NLP severity, the severity confidence rises by
+  up to 30% of the remaining gap to 100%, scaled by the photo confidence. If it
+  disagrees, the score is unchanged. A report without photos can still reach 100%.
+  The text-only score is also saved (`textSeverityConfidence`).
+- **Needs review:** a report is flagged for staff review when the category or the
+  severity confidence is below that classifier's own review threshold (also saved in
+  the model file; a threshold of 1.01 means every prediction is reviewed), when the
+  NLP severity differs from the severity the reporter selected, or when the photo
+  severity differs from the NLP severity. The reasons are saved in
+  `reports.ai_assessment.reviewReasons` and shown to staff.
+- **Saved score:** `reports.ai_confidence` is the severity confidence.
+- **Unavailable:** if the API server or NLP model is down, the AI Preview step says
+  so and the report is saved with the reporter's own category and severity, no
+  confidence score, and no review flag.
 
-Without a key, everything still works exactly as before, using the local simulated assessment.
+To enable the optional photo check, get a key from
+[Google AI Studio](https://aistudio.google.com/app/apikey), set
+`GEMINI_API_KEY=your_key_here` in `.env`, and restart `npm run dev`.
 
 ### Using the traditional NLP model
 
@@ -118,29 +138,37 @@ python -m pip install -r ml-service\requirements.txt
 ```
 
 Then put the `.joblib` artifact at that path. The file must be a trusted artifact containing a dictionary
-with `category_model` and `severity_model` pipelines that support `predict_proba()`.
-Train it with the same input formatting as the Colab notebook:
-`Title: ... Description: ... Zone: ...`.
+with `category_model` and `severity_model` pipelines that support `predict_proba()`,
+plus `category_temperature`, `severity_temperature`, `category_threshold`, and
+`severity_threshold`. Train and export it with `mock_model_calibrated.ipynb`, which
+fits the temperatures on a calibration split and the thresholds on a validation
+split. An artifact without those four values still loads, but its scores are raw and
+use a 70% threshold (the service logs a warning).
+
+In Colab, install the same scikit-learn version the service uses
+(`!pip install scikit-learn==1.6.1`), or update the pin in
+`ml-service/requirements.txt` to match the version you trained with. The service
+logs a warning when the artifact's recorded version differs.
 
 The artifact is intentionally excluded from Git. Keep it and the training data in a
 private, access-controlled location, and use the same scikit-learn version used to
 train the model. Keep the virtual environment activated when starting `npm run dev`.
 Once installed, restart `npm run dev`; the report assessment will use
 the NLP model for category and severity. That text model does not analyze images or
-predict language. If the artifact is missing or the service is unavailable, the API
-falls back to Gemini when configured, and the frontend uses its simulated assessment
-if neither service is available.
+predict language. If the artifact is missing or the service is unavailable, the AI
+Preview step shows that suggestions are unavailable; there is no Gemini or simulated
+fallback for text.
 
 ## Completed pages
 1. Landing Page (hero, features, how it works, security/privacy, FAQ, footer)
 2. Login, Register, Forgot Password (show/hide password, validation, Supabase Auth)
 3. Student Dashboard
 4. Submit Report (4-step form: details → location/options → AI preview → review & submit)
-5. AI Assessment Preview (simulated category, severity, confidence, language, duplicate & anomaly flags)
+5. AI Assessment Preview (NLP category, severity, confidence, optional photo check, duplicate & needs-review flags)
 6. Report Tracking (search + category/building/status/severity filters + sort + pagination)
 7. Report Details (info, description, evidence, AI assessment, comments, status timeline)
 8. Facilities Staff Dashboard (assigned/in-progress/completed stats, evidence modal, update-task modal, mark completed)
-9. Admin Dashboard (stat cards, category/severity/building/monthly charts, critical reports, anomaly & duplicate alerts)
+9. Admin Dashboard (stat cards, category/severity/building/monthly charts, critical reports, needs-review & duplicate alerts)
 10. Case Management (table view, filters, manage modal: update status or severity, resolve)
 11. Analytics (top reported zones and categories, severity distribution, and monthly/category trends calculated from saved reports)
 12. Notifications (filter, mark as read / mark all as read)
@@ -148,7 +176,8 @@ if neither service is available.
 14. Help page and 404 page
 
 ## Notes
-- `server.js` is a standalone Express app (not part of the Vite build) — it's only needed if you want live Gemini assessments.
+- `server.js` is a standalone Express app (not part of the Vite build). It connects the frontend to the NLP service and the optional Gemini photo check.
+- After pulling this change, apply the Supabase migration `20261120090000_rename_is_anomaly_to_needs_review.sql` before using the new frontend.
 - Existing seeded/mock reports are not uploaded to Supabase. New reports are stored in the signed-in user's account and receive database-generated IDs.
 - Existing reports saved in this browser's localStorage are not automatically migrated; they remain in the browser but are no longer shown by the app.
 - Sidebar becomes a slide-in drawer on mobile/tablet; dashboard cards stack vertically on small screens.

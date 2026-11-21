@@ -17,7 +17,7 @@ export default function CaseManagement() {
   const [status, setStatus] = useState('All');
   const [category, setCategory] = useState('All');
   const [severity, setSeverity] = useState('All');
-  const [anomalyOnly, setAnomalyOnly] = useState(false);
+  const [reviewOnly, setReviewOnly] = useState(false);
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState({});
 
@@ -29,9 +29,9 @@ export default function CaseManagement() {
           (status === 'All' || r.status === status) &&
           (category === 'All' || r.category === category) &&
           (severity === 'All' || normalizeSeverity(r.severity) === severity) &&
-          (!anomalyOnly || r.isAnomaly);
+          (!reviewOnly || r.needsReview);
       }),
-    [reports, q, status, category, severity]
+    [reports, q, status, category, severity, reviewOnly]
   );
 
   const openEdit = (r) => {
@@ -66,10 +66,11 @@ export default function CaseManagement() {
       </div>
 
       <button
-        onClick={() => setAnomalyOnly((v) => !v)}
-        className={`mb-4 px-3 py-2 rounded-xl text-sm border ${anomalyOnly ? 'bg-red-500/15 text-red-400 border-red-500/40' : 'border-border text-muted hover:bg-bg-soft'}`}
+        onClick={() => setReviewOnly((v) => !v)}
+        aria-pressed={reviewOnly}
+        className={`mb-4 px-3 py-2 rounded-xl text-sm border ${reviewOnly ? 'bg-amber-500/15 text-amber-400 border-amber-500/40' : 'border-border text-muted hover:bg-bg-soft'}`}
       >
-        Anomalies only
+        Needs review only
       </button>
 
       <div className="bg-bg-card border border-border rounded-2xl overflow-x-auto">
@@ -85,11 +86,11 @@ export default function CaseManagement() {
           </thead>
           <tbody>
             {filtered.map((r) => (
-              <tr key={r.id} className={`border-b border-border last:border-0 hover:bg-bg-soft/40 ${r.isAnomaly ? 'bg-red-500/5' : ''}`}>
+              <tr key={r.id} className={`border-b border-border last:border-0 hover:bg-bg-soft/40 ${r.needsReview ? 'bg-amber-500/5' : ''}`}>
                 <td className="p-4 font-mono text-brand-400">{r.id}</td>
                 <td className="p-4">
                 {r.title}
-                {r.isAnomaly && <span className="ml-2 px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-xs font-semibold">Anomaly</span>}
+                {r.needsReview && <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-xs font-semibold">Needs review</span>}
               </td>
                 <td className="p-4"><SeverityBadge severity={r.severity} /></td>
                 <td className="p-4"><StatusBadge status={r.status} /></td>

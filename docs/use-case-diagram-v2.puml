@@ -118,9 +118,13 @@ UC_Image --> LLM
 
 note top of UC_AI
   Advisory only: suggests Mild, Concerning,
-  or Severe. Low-confidence results are
-  flagged for staff review, and the
-  Administrator can override them.
+  or Severe. Flagged for staff review when
+  a calibrated confidence is below the
+  model's threshold, or the predicted
+  severity differs from the reporter's or
+  the photo's. A photo can raise severity
+  confidence but is not required. The
+  Administrator can override the suggestion.
 end note
 
 @enduml

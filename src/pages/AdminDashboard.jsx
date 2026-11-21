@@ -42,23 +42,23 @@ export default function AdminDashboard() {
 
   const localizedMonthlyTrends = MONTHLY_TRENDS.map((item) => ({ ...item, month: t(`month${item.month}`) }));
   const severeReports = displayReports.filter((r) => r.severity === 'Severe').slice(0, 3);
-  const anomalies = displayReports.filter((r) => r.isAnomaly);
+  const needsReview = displayReports.filter((r) => r.needsReview);
   const duplicates = displayReports.filter((r) => r.isDuplicate);
 
   return (
     <div>
       <PageHeader title={t('adminDashboard')} subtitle={t('campusOverview')} />
 
-      {anomalies.length > 0 && (
-        <div className="mb-6 bg-red-500/10 border border-red-500/40 rounded-2xl p-4 sm:p-5">
-          <div className="flex items-center gap-2 text-red-400 font-semibold mb-3">
-            <AlertTriangle size={18} /> {anomalies.length} Anomaly Alert{anomalies.length > 1 ? 's' : ''} Requiring Priority Review
+      {needsReview.length > 0 && (
+        <div className="mb-6 bg-amber-500/10 border border-amber-500/40 rounded-2xl p-4 sm:p-5">
+          <div className="flex items-center gap-2 text-amber-400 font-semibold mb-3">
+            <AlertTriangle size={18} /> {needsReview.length} AI Suggestion{needsReview.length > 1 ? 's' : ''} Needing Staff Review
           </div>
           <div className="space-y-2">
-            {anomalies.slice(0, 5).map((r) => (
+            {needsReview.slice(0, 5).map((r) => (
               <button key={r.id} onClick={() => navigate(`/reports/${r.id}`)} className="w-full text-left flex items-center justify-between text-sm bg-bg-soft rounded-xl px-3 py-2 hover:bg-border/40">
                 <span className="text-ink">{r.id} — {r.title}</span>
-                <span className="text-red-400 text-xs font-semibold">Flagged</span>
+                <span className="text-amber-400 text-xs font-semibold">{t('needsReview')}</span>
               </button>
             ))}
           </div>
@@ -126,15 +126,15 @@ export default function AdminDashboard() {
         </div>
         <div className="space-y-6">
           <div className="bg-bg-card border border-border rounded-2xl p-5">
-            <h3 className="font-semibold mb-3 flex items-center gap-2"><AlertTriangle size={16} className="text-red-400"/> {t('anomalyAlerts')}</h3>
+            <h3 className="font-semibold mb-3 flex items-center gap-2"><AlertTriangle size={16} className="text-amber-400"/> {t('needsReviewAlerts')}</h3>
             <div className="space-y-2">
-              {anomalies.map((r) => (
+              {needsReview.map((r) => (
                 <button key={r.id} onClick={() => navigate(`/reports/${r.id}`)} className="w-full text-left flex items-center justify-between text-sm bg-bg-soft rounded-xl px-3 py-2 hover:bg-border/40">
                   <span>{r.id} — {r.title}</span>
-                  <span className="text-red-400 text-xs">{t('flagged')}</span>
+                  <span className="text-amber-400 text-xs">{t('flagged')}</span>
                 </button>
               ))}
-              {anomalies.length === 0 && <p className="text-muted text-sm">{t('noAnomaliesDetected')}</p>}
+              {needsReview.length === 0 && <p className="text-muted text-sm">{t('noReviewsNeeded')}</p>}
             </div>
           </div>
           <div className="bg-bg-card border border-border rounded-2xl p-5">

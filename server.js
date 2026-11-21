@@ -1,9 +1,14 @@
 // SafeSumbong AI Assessment API
 //
-// Adapted from AnshiPandey/CivicAI (https://github.com/AnshiPandey/CivicAI) — its
-// server-side pattern of calling Google's Gemini API with a structured JSON response
-// schema, retargeted here to campus-facility categories and severities instead
-// of CivicAI's general civic-issue schema.
+// Text classification (category + severity) comes only from the trained NLP model
+// served by ml-service/app.py, which applies the temperature calibration and review
+// thresholds saved by mock_model_calibrated.ipynb. When photos are attached and GEMINI_API_KEY is set,
+// Gemini looks at the photos alone (never the report text) and predicts a severity.
+// That photo prediction is supporting evidence only: an agreeing photo can raise the
+// confidence score, but a report without photos can still reach 100%.
+//
+// The Gemini call uses the structured-JSON response pattern from AnshiPandey/CivicAI
+// (https://github.com/AnshiPandey/CivicAI), narrowed here to photo severity only.
 //
 // This is a small standalone Express server, separate from the Vite dev server. Run it
 // alongside `npm run client`, or use `npm run dev` to start both together.
@@ -12,13 +17,20 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { GoogleGenAI, Type } from '@google/genai';
-import { CATEGORIES, SEVERITIES } from './src/lib/mockData.js';
+import { SEVERITIES, normalizeSeverity } from './src/lib/mockData.js';
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 const NLP_SERVICE_URL = process.env.NLP_SERVICE_URL || 'http://127.0.0.1:8000';
+
+// Review thresholds come from the trained model (see mock_model_calibrated.ipynb).
+// This is only used if the NLP service does not send one.
+const FALLBACK_THRESHOLD = 0.7;
+// An agreeing photo closes at most this share of the gap between the text
+// severity confidence and 100%, scaled by how confident the photo prediction is.
+const PHOTO_SUPPORT_WEIGHT = 0.3;
 
 app.use(cors());
 app.use(express.json({ limit: '25mb' }));
@@ -35,118 +47,209 @@ async function getNlpAssessment({ title, description, zone }) {
   if (!response.ok) {
     throw new Error(result.error || `NLP service returned ${response.status}.`);
   }
+  for (const target of ['category', 'severity']) {
+    const prediction = result[target];
+    if (!prediction || typeof prediction.label !== 'string' || !Number.isFinite(prediction.confidence)) {
+      throw new Error(`NLP service returned an unexpected ${target} result. Restart ml-service/app.py.`);
+    }
+  }
   return result;
 }
 
-app.post('/api/analyze-report', async (req, res) => {
+function toImagePart(base64Str) {
+  let mimeType = 'image/jpeg';
+  let data = base64Str;
+  const match = typeof base64Str === 'string' && base64Str.match(/^data:([^;]+);base64,(.*)$/);
+  if (match) {
+    mimeType = match[1];
+    data = match[2];
+  }
+  return { inlineData: { mimeType, data } };
+}
+
+// Predicts severity from the attached photos only. Returns null when there is nothing
+// to analyze, no API key, or Gemini fails — the photo check is optional.
+async function analyzePhotoSeverity(images) {
+  const photos = (Array.isArray(images) ? images : []).filter((image) => typeof image === 'string' && image);
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!photos.length || !apiKey) return null;
+
   try {
-    const { title, description, images, category, zone, floor, severity } = req.body;
-
-    try {
-      const prediction = await getNlpAssessment({ title, description, zone });
-      return res.json({
-        ...prediction,
-        detectedLanguage: null,
-        anomaly: prediction.needsReview,
-        reasoning: prediction.needsReview
-          ? 'The NLP model is uncertain about this prediction. Please have a staff member review it.'
-          : 'Category and severity were predicted from the report title, description, and zone using the trained NLP model.',
-        source: 'nlp',
-      });
-    } catch (error) {
-      console.warn('NLP assessment unavailable; trying Gemini:', error.message);
-    }
-
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      return res.status(500).json({
-        error: 'GEMINI_API_KEY is not configured on the server. Add it to a .env file (see .env.example). Falling back to the built-in simulated assessment.',
-      });
-    }
-
     const ai = new GoogleGenAI({ apiKey });
+    const prompt = `You are checking photo evidence for a campus facility-issue report at De La Salle University-Dasmariñas (DLSU-D).
 
-    const imageParts = (images || []).map((base64Str) => {
-      let mimeType = 'image/jpeg';
-      let data = base64Str;
-      const match = typeof base64Str === 'string' && base64Str.match(/^data:([^;]+);base64,(.*)$/);
-      if (match) {
-        mimeType = match[1];
-        data = match[2];
-      }
-      return { inlineData: { mimeType, data } };
-    });
+Look ONLY at the attached photo(s). Judge the severity of the facility issue that is visible, using exactly one of:
+- Mild: cosmetic damage or no risk to people.
+- Concerning: an inconvenience or a moderate safety concern.
+- Severe: disruptive, or an immediate safety hazard.
 
-    const textPrompt = `You are the AI triage assistant for SafeSumbong, a campus facility-concern reporting system for De La Salle University-Dasmariñas (DLSU-D).
-
-Report Title: ${title || 'No title provided'}
-Report Description: ${description || 'No description provided'}
-Selected Category (user): ${category || 'Not specified'}
-Selected Zone: ${zone || 'Not specified'}
-Selected Floor: ${floor || 'Not specified'}
-Selected Severity (user): ${severity || 'Not specified'}
-
-Analyze the text and any attached photos of the reported facility issue. Classify it using ONLY the following controlled vocabularies:
-
-Category — choose exactly one of: ${CATEGORIES.join(', ')}.
-Severity — choose exactly one of: ${SEVERITIES.join(', ')} (Mild = cosmetic/no risk, Concerning = inconvenience or a moderate safety concern, Severe = disruptive or an immediate safety hazard).
-
-Also determine:
-- When determining confidence, reduce it if the report text/images do not match the selected category, zone, floor, or user-selected severity.
-- A confidence score (0-100) for your classification.
-- The most likely language of the description: "en" (English), "fil" (Filipino/Tagalog), or "ceb" (Cebuano).
-- Whether this report shows anomalous patterns worth flagging for priority human review — e.g. an urgent safety hazard, inconsistent text/image, or a likely fake/prank report (true/false).
-- A short one-to-two sentence plain-language reasoning for your classification.
-- One short, practical safety tip for students near this issue while it's unresolved.`;
-
-    const parts = [...imageParts, { text: textPrompt }];
+Also report:
+- confidence: how sure you are of that severity, 0-100.
+- showsFacilityIssue: false if the photos do not show a campus facility issue at all.
+- observation: one short sentence describing what the photos show.`;
 
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
-      contents: { parts },
+      contents: { parts: [...photos.map(toImagePart), { text: prompt }] },
       config: {
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
-            category: { type: Type.STRING, description: `One of: ${CATEGORIES.join(', ')}` },
             severity: { type: Type.STRING, description: `One of: ${SEVERITIES.join(', ')}` },
             confidence: { type: Type.INTEGER, description: 'Confidence percentage, 0-100.' },
-            detectedLanguage: { type: Type.STRING, description: 'One of: en, fil, ceb.' },
-            anomaly: { type: Type.BOOLEAN },
-            reasoning: { type: Type.STRING },
-            safetyTip: { type: Type.STRING },
+            showsFacilityIssue: { type: Type.BOOLEAN },
+            observation: { type: Type.STRING },
           },
-          required: [
-            'category', 'severity', 'confidence',
-            'detectedLanguage', 'anomaly', 'reasoning', 'safetyTip',
-          ],
+          required: ['severity', 'confidence', 'showsFacilityIssue', 'observation'],
         },
       },
     });
 
-    const resultText = response.text || '{}';
-    const analysis = JSON.parse(resultText);
-
-    // Guard against the model drifting outside our controlled vocabularies.
-    if (!CATEGORIES.includes(analysis.category)) analysis.category = 'Other';
-    if (!SEVERITIES.includes(analysis.severity)) analysis.severity = 'Mild';
-
-    // Tag as anomaly when confidence is low.
-    if ((analysis.confidence ?? 100) < 70) analysis.anomaly = true;
-
-    // Add a fixed 5% boost to the confidence rating.
-    analysis.confidence = Math.min(100, (analysis.confidence ?? 0) + 5);
-
-    return res.json({ ...analysis, source: 'gemini' });
+    const result = JSON.parse(response.text || '{}');
+    if (!SEVERITIES.includes(result.severity)) {
+      throw new Error(`Gemini returned an unsupported severity: ${result.severity}`);
+    }
+    const confidence = Math.max(0, Math.min(100, Math.round(Number(result.confidence) || 0)));
+    return {
+      severity: result.severity,
+      confidence,
+      showsFacilityIssue: result.showsFacilityIssue !== false,
+      observation: typeof result.observation === 'string' ? result.observation : '',
+    };
   } catch (error) {
-    console.error('Error analyzing report with Gemini:', error);
-    return res.status(500).json({ error: error.message || 'Failed to analyze the report using AI.' });
+    console.warn('Photo severity check unavailable:', error.message);
+    return null;
   }
+}
+
+// Probabilities are compared unrounded (as in the notebook's analyze()) and only
+// turned into whole percents for display. Flooring means a score shown as 74% is
+// never really below a 74% threshold. The tiny epsilon absorbs float error (0.29 * 100).
+const toPercent = (probability) => Math.floor(probability * 100 + 1e-9);
+const thresholdPercent = (threshold) => Math.round(threshold * 100);
+
+function readThreshold(prediction) {
+  return Number.isFinite(prediction.threshold) ? prediction.threshold : FALLBACK_THRESHOLD;
+}
+
+function runnerUpPercent(prediction) {
+  const runnerUp = prediction.runnerUp;
+  if (!runnerUp || typeof runnerUp.label !== 'string' || !Number.isFinite(runnerUp.confidence)) return null;
+  return { label: runnerUp.label, confidence: toPercent(runnerUp.confidence) };
+}
+
+// Combines the calibrated NLP predictions with the optional photo check and decides
+// whether the report needs staff review. Each classifier is compared with its own
+// threshold. The photo only predicts severity, so it can only support severity.
+function buildAssessment(nlp, photo, reporterSeverity) {
+  const category = nlp.category;
+  const severity = nlp.severity;
+  const categoryThreshold = readThreshold(category);
+  const severityThreshold = readThreshold(severity);
+
+  const textSeverity = severity.confidence;
+  let severityProbability = textSeverity;
+  let photoCheck = 'not_analyzed';
+
+  if (photo && !photo.showsFacilityIssue) {
+    photoCheck = 'no_issue_visible';
+  } else if (photo && photo.severity === severity.label) {
+    const boost = (1 - textSeverity) * PHOTO_SUPPORT_WEIGHT * (photo.confidence / 100);
+    severityProbability = Math.min(1, textSeverity + boost);
+    photoCheck = 'supports';
+  } else if (photo) {
+    photoCheck = 'differs';
+  }
+
+  const categoryConfidence = toPercent(category.confidence);
+  const severityConfidence = toPercent(severityProbability);
+  const textSeverityConfidence = toPercent(textSeverity);
+
+  const reviewReasons = [];
+  if (category.confidence < categoryThreshold) {
+    reviewReasons.push({
+      code: 'low_category_confidence',
+      confidence: categoryConfidence,
+      threshold: thresholdPercent(categoryThreshold),
+      alwaysReview: categoryThreshold > 1,
+    });
+  }
+  if (severityProbability < severityThreshold) {
+    reviewReasons.push({
+      code: 'low_severity_confidence',
+      confidence: severityConfidence,
+      threshold: thresholdPercent(severityThreshold),
+      alwaysReview: severityThreshold > 1,
+    });
+  }
+  if (reporterSeverity && reporterSeverity !== severity.label) {
+    reviewReasons.push({ code: 'severity_mismatch', reporterSeverity, modelSeverity: severity.label });
+  }
+  if (photoCheck === 'differs') {
+    reviewReasons.push({ code: 'photo_mismatch', photoSeverity: photo.severity, modelSeverity: severity.label });
+  }
+
+  const reasoning = reviewReasons.length
+    ? 'The NLP model predicted the category and severity from the report text, but the result needs a staff member to review it.'
+    : 'Category and severity were predicted from the report title, description, and zone using the trained NLP model.';
+
+  return {
+    category: category.label,
+    severity: severity.label,
+    // Saved as reports.ai_confidence: the severity confidence, including any photo support.
+    confidence: severityConfidence,
+    categoryConfidence,
+    severityConfidence,
+    textSeverityConfidence,
+    categoryThreshold: thresholdPercent(categoryThreshold),
+    severityThreshold: thresholdPercent(severityThreshold),
+    categoryRunnerUp: runnerUpPercent(category),
+    severityRunnerUp: runnerUpPercent(severity),
+    calibrated: nlp.calibrated === true,
+    photo: photo
+      ? {
+        severity: photo.severity,
+        confidence: photo.confidence,
+        observation: photo.observation,
+        boost: severityConfidence - textSeverityConfidence,
+      }
+      : null,
+    photoCheck,
+    reporterSeverity: reporterSeverity || null,
+    reviewReasons,
+    needsReview: reviewReasons.length > 0,
+    reasoning,
+    detectedLanguage: null,
+    source: 'nlp',
+  };
+}
+
+app.post('/api/analyze-report', async (req, res) => {
+  const { title, description, images, zone, severity } = req.body || {};
+  const reporterSeverity = typeof severity === 'string' && severity.trim()
+    ? normalizeSeverity(severity.trim())
+    : null;
+
+  const [nlpResult, photo] = await Promise.all([
+    getNlpAssessment({ title, description, zone }).then(
+      (prediction) => ({ prediction }),
+      (error) => ({ error }),
+    ),
+    analyzePhotoSeverity(images),
+  ]);
+
+  if (nlpResult.error) {
+    console.warn('NLP assessment unavailable:', nlpResult.error.message);
+    return res.status(503).json({ error: `The NLP model is unavailable: ${nlpResult.error.message}` });
+  }
+
+  return res.json(buildAssessment(nlpResult.prediction, photo, reporterSeverity));
 });
 
 app.get('/api/health', async (req, res) => {
   let nlpModelLoaded = false;
+  let nlpCalibrated = false;
   try {
     const response = await fetch(`${NLP_SERVICE_URL}/health`, {
       signal: AbortSignal.timeout(2000),
@@ -154,6 +257,7 @@ app.get('/api/health', async (req, res) => {
     if (response.ok) {
       const health = await response.json();
       nlpModelLoaded = health.modelLoaded === true;
+      nlpCalibrated = health.calibrated === true;
     }
   } catch (error) {
     console.warn('NLP health check unavailable:', error.message);
@@ -161,14 +265,15 @@ app.get('/api/health', async (req, res) => {
 
   res.json({
     ok: true,
-    geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
     nlpModelLoaded,
+    nlpCalibrated,
+    photoAnalysisConfigured: Boolean(process.env.GEMINI_API_KEY),
   });
 });
 
 app.listen(PORT, () => {
   console.log(`SafeSumbong AI Assessment API running at http://localhost:${PORT}`);
   if (!process.env.GEMINI_API_KEY) {
-    console.warn('⚠️  GEMINI_API_KEY is not set — reports will use the NLP service if its model is installed, otherwise the frontend will fall back to the simulated assessment.');
+    console.warn('GEMINI_API_KEY is not set — photos will not be analyzed. Text classification still uses the NLP model.');
   }
 });

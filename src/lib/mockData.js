@@ -95,7 +95,7 @@ export const SEED_REPORTS = [
     date: daysAgo(11),
     aiConfidence: 92,
     isDuplicate: false,
-    isAnomaly: false,
+    needsReview: false,
     images: 1,
     comments: [
       { author: 'Facilities Staff', text: 'Inspected the wall, scheduling repair crew.', date: daysAgo(9) },
@@ -124,7 +124,7 @@ export const SEED_REPORTS = [
     date: daysAgo(9),
     aiConfidence: 88,
     isDuplicate: false,
-    isAnomaly: false,
+    needsReview: false,
     images: 2,
     comments: [{ author: 'Admin', text: 'Assigned to the campus facilities team for chair replacement.', date: daysAgo(8) }],
     timeline: [
@@ -149,7 +149,7 @@ export const SEED_REPORTS = [
     date: daysAgo(23),
     aiConfidence: 95,
     isDuplicate: false,
-    isAnomaly: false,
+    needsReview: false,
     images: 1,
     comments: [
       { author: 'Facilities Staff', text: 'Replaced ballast and tubes, tested for 24 hours — no flicker.', date: daysAgo(20) },
@@ -178,7 +178,7 @@ export const SEED_REPORTS = [
     date: daysAgo(5),
     aiConfidence: 90,
     isDuplicate: false,
-    isAnomaly: true,
+    needsReview: true,
     images: 2,
     comments: [],
     timeline: [
@@ -202,7 +202,7 @@ export const SEED_REPORTS = [
     date: daysAgo(3),
     aiConfidence: 84,
     isDuplicate: false,
-    isAnomaly: false,
+    needsReview: false,
     images: 1,
     comments: [],
     timeline: [{ status: 'Submitted', date: daysAgo(3) }],
@@ -223,7 +223,7 @@ export const SEED_REPORTS = [
     date: daysAgo(8),
     aiConfidence: 87,
     isDuplicate: false,
-    isAnomaly: false,
+    needsReview: false,
     images: 1,
     comments: [{ author: 'Facilities Staff', text: 'Replacement unit ordered, ETA 3 days.', date: daysAgo(6) }],
     timeline: [
@@ -249,7 +249,7 @@ export const SEED_REPORTS = [
     date: daysAgo(2),
     aiConfidence: 97,
     isDuplicate: false,
-    isAnomaly: true,
+    needsReview: true,
     images: 2,
     comments: [],
     timeline: [{ status: 'Submitted', date: daysAgo(2) }],
@@ -271,7 +271,7 @@ export const SEED_REPORTS = [
     aiConfidence: 91,
     isDuplicate: true,
     duplicateOf: 'SS-2026-001',
-    isAnomaly: false,
+    needsReview: false,
     images: 1,
     comments: [{ author: 'Admin', text: 'Marked as duplicate of SS-2026-001.', date: daysAgo(9) }],
     timeline: [
@@ -295,7 +295,7 @@ export const SEED_REPORTS = [
     date: daysAgo(15),
     aiConfidence: 89,
     isDuplicate: false,
-    isAnomaly: false,
+    needsReview: false,
     images: 1,
     comments: [],
     timeline: [
@@ -320,7 +320,7 @@ export const SEED_REPORTS = [
     date: daysAgo(4),
     aiConfidence: 96,
     isDuplicate: false,
-    isAnomaly: true,
+    needsReview: true,
     images: 2,
     comments: [{ author: 'Facilities Staff', text: 'Area cordoned off, repair crew dispatched.', date: daysAgo(3) }],
     timeline: [
@@ -345,7 +345,7 @@ export const SEED_REPORTS = [
     date: daysAgo(6),
     aiConfidence: 81,
     isDuplicate: false,
-    isAnomaly: false,
+    needsReview: false,
     images: 0,
     comments: [{ author: 'Facilities Staff', text: 'Need to confirm exact fountain location, please clarify.', date: daysAgo(5) }],
     timeline: [
@@ -370,7 +370,7 @@ export const SEED_REPORTS = [
     date: daysAgo(30),
     aiConfidence: 86,
     isDuplicate: false,
-    isAnomaly: false,
+    needsReview: false,
     images: 1,
     comments: [{ author: 'Admin', text: 'Drain cleared and disinfected. Closing ticket.', date: daysAgo(26) }],
     timeline: [
@@ -403,7 +403,7 @@ export const DEMO_REPORTS = [
     date: '2026-09-24',
     aiConfidence: 91,
     isDuplicate: false,
-    isAnomaly: false,
+    needsReview: false,
     images: 1,
     isSample: true,
     comments: [{ author: 'Demo Admin', text: 'Sample report for presentation.', date: '2026-09-24' }],
@@ -427,7 +427,7 @@ export const DEMO_REPORTS = [
     date: '2026-09-23',
     aiConfidence: 88,
     isDuplicate: false,
-    isAnomaly: false,
+    needsReview: false,
     images: 2,
     isSample: true,
     comments: [{ author: 'Demo Admin', text: 'Awaiting vendor approval for replacement.', date: '2026-09-23' }],
@@ -451,7 +451,7 @@ export const DEMO_REPORTS = [
     date: '2026-09-22',
     aiConfidence: 95,
     isDuplicate: false,
-    isAnomaly: true,
+    needsReview: true,
     images: 3,
     isSample: true,
     comments: [{ author: 'Demo Admin', text: 'Repair crew is currently investigating the leak.', date: '2026-09-22' }],
@@ -475,7 +475,7 @@ export const DEMO_REPORTS = [
     date: '2026-09-20',
     aiConfidence: 89,
     isDuplicate: false,
-    isAnomaly: false,
+    needsReview: false,
     images: 1,
     isSample: true,
     comments: [{ author: 'Demo Admin', text: 'Sensor replaced and access tests passed.', date: '2026-09-20' }],
@@ -499,7 +499,7 @@ export const DEMO_REPORTS = [
     date: '2026-09-19',
     aiConfidence: 97,
     isDuplicate: false,
-    isAnomaly: true,
+    needsReview: true,
     images: 2,
     isSample: true,
     comments: [{ author: 'Demo Admin', text: 'Electrical team has been notified immediately.', date: '2026-09-19' }],
@@ -526,41 +526,3 @@ export const MONTHLY_TRENDS = [
   { month: 'Aug', reports: 22 },
   { month: 'Sep', reports: 19 },
 ];
-
-// Very small keyword table to drive the *simulated* AI assessment — not a real model.
-export function simulateAssessment({ title = '', description = '', category = '', zone = '', floor = '', severity = '' }) {
-  const text = (title + ' ' + description).toLowerCase();
-  const rules = [
-    { kw: ['crack', 'wall', 'ceiling', 'structural'], category: 'Facility Damage', severity: 'Severe' },
-    { kw: ['wire', 'wiring', 'electric', 'flicker', 'light', 'outlet'], category: 'Electrical Issue', severity: 'Severe' },
-    { kw: ['leak', 'pipe', 'faucet', 'drain', 'water', 'plumb'], category: 'Plumbing Issue', severity: 'Concerning' },
-    { kw: ['smell', 'restroom', 'sanit', 'dirty', 'trash', 'odor'], category: 'Sanitation Concern', severity: 'Concerning' },
-    { kw: ['chair', 'desk', 'projector', 'classroom', 'equipment'], category: 'Classroom Equipment', severity: 'Mild' },
-    { kw: ['computer', 'laptop', 'wifi', 'network', 'printer'], category: 'IT Equipment', severity: 'Mild' },
-    { kw: ['handrail', 'fire', 'unsafe', 'danger', 'security', 'theft'], category: 'Safety Concern', severity: 'Severe' },
-    { kw: ['ramp', 'wheelchair', 'accessib', 'disab'], category: 'Accessibility Concern', severity: 'Concerning' },
-  ];
-  const match = rules.find((r) => r.kw.some((k) => text.includes(k)));
-  const fallback = { category: 'Other', severity: 'Mild' };
-  const picked = match || fallback;
-  let confidence = match ? 82 + Math.min(15, text.length % 16) : 0;
-  // Lower confidence when the report does not align with the selected location/severity.
-  if (severity && severity !== picked.severity) confidence = Math.max(0, confidence - 25);
-  if (category && category !== picked.category) confidence = Math.max(0, confidence - 25);
-  if (zone && !text.includes(zone.toLowerCase())) confidence = Math.max(0, confidence - 20);
-  const floorToken = floor.toLowerCase().replace(/\s*floor\s*/g, '').trim();
-  if (floorToken && !text.includes(floorToken)) confidence = Math.max(0, confidence - 20);
-  confidence = Math.min(100, confidence + 5);
-  const languageGuess = /[ñÑ]|ng |mga |po$|opo|salamat/.test(text)
-    ? 'fil'
-    : /kanang|kani|maayo|dili|unsa/.test(text)
-    ? 'ceb'
-    : 'en';
-  return {
-    category: picked.category,
-    severity: picked.severity,
-    confidence,
-    detectedLanguage: languageGuess,
-    anomaly: picked.severity === 'Severe' || text.includes('exposed') || text.includes('smoke') || confidence < 70,
-  };
-}

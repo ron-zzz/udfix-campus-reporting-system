@@ -1,9 +1,9 @@
-// Client for the real /api/analyze-report endpoint (server.js), which calls Google's
-// Gemini API using the pattern from AnshiPandey/CivicAI. Falls back to the local
-// simulateAssessment() mock whenever the API is unreachable or not configured, so the
-// app still works out of the box without a Gemini API key.
+// Client for the /api/analyze-report endpoint (server.js). Category and severity come
+// from the trained NLP model; attached photos are optionally checked by Gemini as
+// supporting evidence. If the API or the NLP model is unavailable, this returns
+// { unavailable: true } and the report keeps the reporter's own category and severity.
 
-import { normalizeSeverity, simulateAssessment } from './mockData';
+import { normalizeSeverity } from './mockData';
 
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
@@ -15,7 +15,7 @@ function fileToBase64(file) {
 }
 
 // `imageFiles` is an array of File objects (see FileUploader). Safe to pass an empty array.
-export async function getAIAssessment({ title, description, category, zone, floor, severity }, imageFiles = []) {
+export async function getAIAssessment({ title, description, zone, severity }, imageFiles = []) {
   try {
     const images = await Promise.all(
       imageFiles.filter((f) => f instanceof File).map(fileToBase64)
@@ -24,25 +24,35 @@ export async function getAIAssessment({ title, description, category, zone, floo
     const res = await fetch('/api/analyze-report', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, description, category, zone, floor, severity, images }),
+      body: JSON.stringify({ title, description, zone, severity, images }),
     });
 
-    if (!res.ok) throw new Error('AI service unavailable');
-    const data = await res.json();
-    if (data.error) throw new Error(data.error);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) throw new Error(data.error || 'AI service unavailable');
 
     return {
       category: data.category,
       severity: normalizeSeverity(data.severity),
       confidence: data.confidence,
+      categoryConfidence: data.categoryConfidence,
+      severityConfidence: data.severityConfidence,
+      textSeverityConfidence: data.textSeverityConfidence,
+      categoryThreshold: data.categoryThreshold,
+      severityThreshold: data.severityThreshold,
+      categoryRunnerUp: data.categoryRunnerUp || null,
+      severityRunnerUp: data.severityRunnerUp || null,
+      calibrated: data.calibrated === true,
+      photo: data.photo || null,
+      photoCheck: data.photoCheck || 'not_analyzed',
+      reporterSeverity: data.reporterSeverity || null,
+      reviewReasons: Array.isArray(data.reviewReasons) ? data.reviewReasons : [],
+      needsReview: Boolean(data.needsReview),
       detectedLanguage: data.detectedLanguage,
-      anomaly: data.anomaly,
       reasoning: data.reasoning,
-      safetyTip: data.safetyTip,
-      source: data.source || 'gemini',
+      source: data.source || 'nlp',
     };
   } catch (err) {
-    // No key configured, server not running, offline, or a Gemini error — degrade gracefully.
-    return { ...simulateAssessment({ title, description, category, zone, floor, severity }), source: 'simulated', fallbackReason: err.message };
+    // API server not running, NLP model missing, or offline.
+    return { unavailable: true, reason: err.message };
   }
 }

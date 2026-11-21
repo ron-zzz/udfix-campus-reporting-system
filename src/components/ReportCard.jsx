@@ -15,7 +15,7 @@ export default function ReportCard({ report, actions, onDelete }) {
     ? [translateOption(report.zone, t), report.floor, report.room].filter(Boolean).join(' · ')
     : [report.building, report.floor, report.room].filter(Boolean).join(' · ');
   return (
-    <div className={`bg-bg-card border rounded-2xl p-5 flex flex-col gap-2 ${report.isAnomaly ? 'border-red-500/60 bg-red-500/5 shadow-[0_0_0_1px_rgba(239,68,68,0.15)]' : 'border-border'}`}>
+    <div className={`bg-bg-card border rounded-2xl p-5 flex flex-col gap-2 ${report.needsReview ? 'border-amber-500/60 bg-amber-500/5' : 'border-border'}`}>
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="text-brand-400 font-mono">{report.id}</span>
         <StatusBadge status={report.status} />
@@ -23,9 +23,9 @@ export default function ReportCard({ report, actions, onDelete }) {
         {report.isSample && (
           <span className="px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-400 text-xs">{t('sample')}</span>
         )}
-{report.isAnomaly && (
-          <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-xs font-semibold flex items-center gap-1">
-            <ShieldAlert size={12} /> {t('anomaly')}
+        {report.needsReview && (
+          <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-xs font-semibold flex items-center gap-1">
+            <ShieldAlert size={12} /> {t('needsReview')}
           </span>
         )}
         {report.isDuplicate && (

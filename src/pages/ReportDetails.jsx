@@ -4,9 +4,10 @@ import { ArrowLeft, Building2, Calendar, Sparkles, Send, ShieldAlert } from 'luc
 import StatusBadge from '../components/StatusBadge.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
 import Timeline from '../components/Timeline.jsx';
+import { ConfidenceBlock } from '../components/AIAssessmentCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
+import { useLanguage, translateOption, describeReviewReason, describePhotoCheck } from '../context/LanguageContext.jsx';
 
 export default function ReportDetails() {
   const { id } = useParams();
@@ -40,15 +41,27 @@ export default function ReportDetails() {
     if (saved) setComment('');
   };
 
+  const ai = report.aiAssessment;
+  const reviewReasonTexts = (ai?.reviewReasons || [])
+    .map((reason) => describeReviewReason(reason, t))
+    .filter(Boolean);
+
   return (
     <div>
       <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-muted hover:text-ink text-sm mb-4">
         <ArrowLeft size={16} /> Back
       </button>
 
-      {report.isAnomaly && (
-        <div className="mb-4 flex items-center gap-2 bg-red-500/10 border border-red-500/40 text-red-400 rounded-xl p-3 text-sm font-medium">
-          <ShieldAlert size={16} /> This report was flagged as an anomaly and requires priority review.
+      {report.needsReview && (
+        <div className="mb-4 bg-amber-500/10 border border-amber-500/40 text-amber-400 rounded-xl p-3 text-sm">
+          <div className="flex items-center gap-2 font-medium">
+            <ShieldAlert size={16} /> The AI suggestion for this report needs staff review.
+          </div>
+          {reviewReasonTexts.length > 0 && (
+            <ul className="mt-1 ml-6 list-disc space-y-0.5">
+              {reviewReasonTexts.map((text) => <li key={text}>{text}</li>)}
+            </ul>
+          )}
         </div>
       )}
 
@@ -58,9 +71,9 @@ export default function ReportDetails() {
             <span className="text-brand-400 font-mono text-sm">{report.id}</span>
             <StatusBadge status={report.status} />
             <SeverityBadge severity={report.severity} />
-            {report.isAnomaly && (
-              <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-xs font-semibold flex items-center gap-1">
-                <ShieldAlert size={12} /> {t('anomaly')}
+            {report.needsReview && (
+              <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-xs font-semibold flex items-center gap-1">
+                <ShieldAlert size={12} /> {t('needsReview')}
               </span>
             )}
           </div>
@@ -83,11 +96,6 @@ export default function ReportDetails() {
                 <div><div className="text-muted text-xs mb-1">Duplicate Of</div><div className="text-pink-400">{report.duplicateOf || 'Under review'}</div></div>
               )}
             </div>
-            {report.isAnomaly && (
-              <div className="mt-4 flex items-center gap-2 bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl p-3 text-sm">
-                <ShieldAlert size={16} /> This report was flagged by anomaly detection for priority review.
-              </div>
-            )}
           </div>
 
           {report.images > 0 && (
@@ -106,10 +114,45 @@ export default function ReportDetails() {
           <div className="bg-bg-card border border-border rounded-2xl p-5">
             <h3 className="font-semibold mb-2 flex items-center gap-2"><Sparkles size={16} className="text-brand-400"/> AI Assessment</h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
-              <div><div className="text-muted text-xs mb-1">Confidence</div><div className={`${report.isAnomaly ? 'text-red-400' : 'text-brand-400'} font-medium`}>{report.aiConfidence}%</div></div>
+              {ai?.severityThreshold != null ? (
+                <>
+                  <ConfidenceBlock
+                    label={t('categoryConfidence')}
+                    value={ai.categoryConfidence}
+                    threshold={ai.categoryThreshold}
+                    runnerUp={ai.categoryRunnerUp}
+                  />
+                  <ConfidenceBlock
+                    label={t('severityConfidence')}
+                    value={report.aiConfidence}
+                    threshold={ai.severityThreshold}
+                    runnerUp={ai.severityRunnerUp}
+                  >
+                    {ai.textSeverityConfidence != null && ai.textSeverityConfidence !== report.aiConfidence && (
+                      <div className="text-muted text-xs">{t('textModel')}: {ai.textSeverityConfidence}%</div>
+                    )}
+                  </ConfidenceBlock>
+                </>
+              ) : (
+                // Reports saved before per-model thresholds: one combined score.
+                <ConfidenceBlock label={t('confidence')} value={report.aiConfidence}>
+                  {ai?.textConfidence != null && ai.textConfidence !== report.aiConfidence && (
+                    <div className="text-muted text-xs">{t('textModel')}: {ai.textConfidence}%</div>
+                  )}
+                </ConfidenceBlock>
+              )}
+              {ai && (
+                <div><div className="text-muted text-xs mb-1">{t('photoCheck')}</div><div>{describePhotoCheck(ai, t)}</div></div>
+              )}
+              {ai?.reporterSeverity && (
+                <div><div className="text-muted text-xs mb-1">Reporter's severity</div><SeverityBadge severity={ai.reporterSeverity} /></div>
+              )}
               <div><div className="text-muted text-xs mb-1">Possible Duplicate</div><div>{report.isDuplicate ? 'Yes' : 'No'}</div></div>
-              <div><div className="text-muted text-xs mb-1">Anomaly</div><div>{report.isAnomaly ? 'Flagged' : 'None'}</div></div>
+              <div><div className="text-muted text-xs mb-1">Staff review</div><div>{report.needsReview ? 'Needed' : 'Not needed'}</div></div>
             </div>
+            {ai?.photo?.observation && (
+              <p className="text-muted text-xs mt-3">Photo: {ai.photo.observation}</p>
+            )}
           </div>
 
           <div className="bg-bg-card border border-border rounded-2xl p-5">

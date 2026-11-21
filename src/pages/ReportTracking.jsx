@@ -19,7 +19,7 @@ export default function ReportTracking() {
   const [category, setCategory] = useState('All');
   const [status, setStatus] = useState('All');
   const [severity, setSeverity] = useState('All');
-  const [anomalyOnly, setAnomalyOnly] = useState(false);
+  const [reviewOnly, setReviewOnly] = useState(false);
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
 
@@ -31,16 +31,15 @@ export default function ReportTracking() {
         (category === 'All' || r.category === category) &&
         (status === 'All' || r.status === status) &&
         (severity === 'All' || normalizeSeverity(r.severity) === severity) &&
-        (!anomalyOnly || r.isAnomaly)
+        (!reviewOnly || r.needsReview)
       );
     });
     const sevRank = { Mild: 0, Concerning: 1, Severe: 2 };
     if (sort === 'newest') list = [...list].sort((a, b) => (a.date < b.date ? 1 : -1));
     if (sort === 'oldest') list = [...list].sort((a, b) => (a.date > b.date ? 1 : -1));
     if (sort === 'severity') list = [...list].sort((a, b) => sevRank[normalizeSeverity(b.severity)] - sevRank[normalizeSeverity(a.severity)]);
-    if (anomalyOnly) list = [...list].sort((a, b) => (b.isAnomaly ? 1 : 0) - (a.isAnomaly ? 1 : 0));
     return list;
-  }, [reports, q, category, status, severity, sort, anomalyOnly]);
+  }, [reports, q, category, status, severity, sort, reviewOnly]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -77,18 +76,18 @@ export default function ReportTracking() {
         <div className="flex justify-end border-t border-border pt-3">
           <button
             type="button"
-            aria-pressed={anomalyOnly}
-            onClick={() => { setAnomalyOnly((v) => !v); setPage(1); }}
+            aria-pressed={reviewOnly}
+            onClick={() => { setReviewOnly((v) => !v); setPage(1); }}
             className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium ${
-              anomalyOnly
-                ? 'border-red-500/40 bg-red-500/10 text-red-400'
+              reviewOnly
+                ? 'border-amber-500/40 bg-amber-500/10 text-amber-400'
                 : 'border-border text-muted hover:bg-bg-soft hover:text-ink'
             }`}
           >
             <ShieldAlert size={15} />
-            Anomalies only
-            <span className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${anomalyOnly ? 'bg-red-500' : 'bg-border'}`}>
-              <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${anomalyOnly ? 'translate-x-4' : ''}`} />
+            Needs review only
+            <span className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${reviewOnly ? 'bg-amber-500' : 'bg-border'}`}>
+              <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${reviewOnly ? 'translate-x-4' : ''}`} />
             </span>
           </button>
         </div>

@@ -18,7 +18,9 @@ const buildInitialForm = () => ({
   title: '',
   description: '',
   category: CATEGORIES[0],
-  severity: 'Concerning',
+  // No preset: the reporter must choose, because the AI compares its severity
+  // with this choice and flags disagreements for staff review.
+  severity: '',
   building: 'ICT Building',
   zone: '',
   floor: '',
@@ -50,6 +52,7 @@ export default function SubmitReport({ embedded = false }) {
     }
     if (step === 1) {
       if (!form.zone) errs.zone = t('zoneRequired');
+      if (!form.severity) errs.severity = t('severityRequired');
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -61,7 +64,9 @@ export default function SubmitReport({ embedded = false }) {
     let result;
     try {
       const imageFiles = form.images.map((item) => item.file).filter(Boolean);
-      result = await getAIAssessment({ title: form.title, description: form.description, category: form.category, zone: form.zone, floor: form.floor, severity: form.severity }, imageFiles);
+      // Never throws: returns { unavailable: true } when the NLP model can't be reached,
+      // and the duplicate check below still runs so the reporter can continue.
+      result = await getAIAssessment({ title: form.title, description: form.description, zone: form.zone, severity: form.severity }, imageFiles);
       const possibleDuplicate = await checkDuplicate({
         title: form.title,
         description: form.description,
@@ -121,7 +126,7 @@ export default function SubmitReport({ embedded = false }) {
         reporter: form.anonymous ? 'Anonymous' : user?.name || 'Student',
         aiConfidence: assessment?.confidence ?? null,
         isDuplicate,
-        isAnomaly: assessment?.anomaly ?? (assessment?.confidence != null && assessment.confidence < 70),
+        needsReview: Boolean(assessment?.needsReview),
         aiAssessment: assessment && !assessment.unavailable ? assessment : null,
       }, form.images.map((item) => item.file).filter(Boolean));
 
@@ -274,6 +279,7 @@ export default function SubmitReport({ embedded = false }) {
                   onChange={(event) => setForm({ ...form, severity: event.target.value })}
                   className="w-full mt-1 bg-bg-soft border border-brand-500/40 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:border-brand-500 ring-1 ring-brand-500/20"
                 >
+                  <option value="">{t('selectSeverity')}</option>
                   {SEVERITIES.map((severity) => {
                     const color = severity === 'Severe' ? '#ef4444' : severity === 'Concerning' ? '#f59e0b' : '#22c55e';
                     return (
@@ -283,6 +289,7 @@ export default function SubmitReport({ embedded = false }) {
                     );
                   })}
                 </select>
+                {errors.severity && <p className="text-red-400 text-xs mt-1">{errors.severity}</p>}
               </div>
             </div>
 
@@ -386,7 +393,7 @@ export default function SubmitReport({ embedded = false }) {
             <button
               type="button"
               onClick={next}
-              disabled={(step === 1 && (!form.zone || !form.floor)) || (step === 2 && (assessing || assessment?.possibleDuplicate == null))}
+              disabled={(step === 1 && (!form.zone || !form.floor || !form.severity)) || (step === 2 && (assessing || assessment?.possibleDuplicate == null))}
               className="flex items-center gap-2 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white px-4 py-2.5 rounded-xl font-medium"
             >
               {t('continue')} <ArrowRight size={16} />

@@ -53,7 +53,8 @@ async function mapReport(row) {
     date: mapDate(row.created_at),
     aiConfidence: row.ai_confidence,
     isDuplicate: row.is_duplicate,
-    isAnomaly: row.is_anomaly,
+    needsReview: row.needs_review,
+    aiAssessment: row.ai_assessment || null,
     duplicateOf: row.duplicate_of,
     images: imageResults.length,
     imageFiles: imageResults,
@@ -152,7 +153,7 @@ export function ReportsProvider({ children }) {
       reporter_name: report.anonymous ? null : user.name,
       ai_confidence: report.aiConfidence ?? null,
       is_duplicate: Boolean(report.isDuplicate),
-      is_anomaly: Boolean(report.isAnomaly),
+      needs_review: Boolean(report.needsReview),
       duplicate_of: report.duplicateOf || null,
       ai_assessment: report.aiAssessment || null,
     };

@@ -1,3 +1,6 @@
 Flask>=3.0
 joblib>=1.3
 scikit-learn==1.6.1
+# Imported directly by app.py for temperature scaling (both also install with scikit-learn).
+numpy
+scipy
