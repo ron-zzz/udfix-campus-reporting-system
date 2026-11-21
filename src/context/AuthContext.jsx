@@ -52,6 +52,8 @@ export function AuthProvider({ children }) {
       email: authUser.email,
       name,
       role: profile.role,
+      // Display label only (student, faculty or staff); access comes from role.
+      affiliation: profile.affiliation || 'student',
       initials: initialsFor(name),
       notificationPrefs: readNotificationPrefs(profile),
     };
@@ -144,14 +146,15 @@ export function AuthProvider({ children }) {
     return result;
   };
 
-  const register = async (name, email, password) => {
+  const register = async (name, email, password, affiliation = 'student') => {
     if (!supabase) return { ok: false, error: 'Supabase is not configured. Add its URL and publishable key to .env.local.' };
     try {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
-          data: { full_name: name.trim() },
+          // handle_new_user copies affiliation into the profile (unknown values become student).
+          data: { full_name: name.trim(), affiliation },
           emailRedirectTo: `${window.location.origin}/login`,
         },
       });

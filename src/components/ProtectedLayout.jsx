@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
+import MobileTabBar from './MobileTabBar.jsx';
 import { PageLoader } from './Spinner.jsx';
 import { base, spring } from '../lib/transitions';
 
@@ -34,6 +35,7 @@ export default function ProtectedLayout() {
 
   if (isLoading) return <PageLoader fullScreen label={t('checkingSignIn')} />;
   if (!user) return <Navigate to="/login" replace />;
+  const isStudent = user.role === 'student';
 
   return (
     <div className="min-h-screen bg-bg text-ink">
@@ -79,7 +81,12 @@ export default function ProtectedLayout() {
 
         <div className="min-w-0 flex-1">
           <Topbar onMenuClick={() => setDrawerOpen(true)} menuButtonRef={menuButtonRef} menuOpen={drawerOpen} />
-          <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl p-4 focus:outline-none sm:p-6 lg:p-8">
+          {/* Students get extra bottom space on phones so the tab bar never covers content. */}
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className={`mx-auto max-w-7xl p-4 focus:outline-none sm:p-6 lg:p-8 ${isStudent ? 'pb-28 sm:pb-28 lg:pb-8' : ''}`}
+          >
             <motion.div
               key={location.pathname}
               initial={{ opacity: 0 }}
@@ -91,6 +98,7 @@ export default function ProtectedLayout() {
           </main>
         </div>
       </div>
+      {isStudent && <MobileTabBar />}
     </div>
   );
 }

@@ -1,13 +1,16 @@
 import React, { forwardRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Building2, Calendar, Eye, Camera, ShieldAlert, Trash2 } from 'lucide-react';
+import { Building2, Calendar, Eye, Camera, Trash2 } from 'lucide-react';
 import StatusBadge from './StatusBadge.jsx';
 import SeverityBadge from './SeverityBadge.jsx';
+import ReviewBadge, { ReviewReason } from './ReviewBadge.jsx';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { isStaff } from '../lib/roles';
-import { formatDate } from '../lib/format';
+import { isPendingReview } from '../lib/review';
+import TimeAgo from './TimeAgo.jsx';
+import ProgressSteps from './ProgressSteps.jsx';
 import { listItem } from '../lib/transitions';
 
 export function reportLocation(report, t) {
@@ -17,14 +20,15 @@ export function reportLocation(report, t) {
 }
 
 const ReportCard = forwardRef(function ReportCard({ report, actions, onDelete }, ref) {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const { user } = useAuth();
   const staff = isStaff(user?.role);
   const [deleting, setDeleting] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const location = reportLocation(report, t);
-  const flagged = staff && report.needsReview;
+  // Staff see "Needs review" with the reason; the reporter sees a neutral "Being verified".
+  const flagged = isPendingReview(report);
   // A student's delete can't remove photos staff uploaded, so reports with repair evidence stay.
   const canDelete = Boolean(onDelete) && !(report.repairImages > 0);
 
@@ -33,7 +37,7 @@ const ReportCard = forwardRef(function ReportCard({ report, actions, onDelete },
       ref={ref}
       layout="position"
       {...listItem}
-      className={`card flex flex-col gap-2 p-5 ${flagged ? 'border-amber-500/60 bg-amber-500/5' : ''}`}
+      className={`card flex flex-col gap-2 p-5 ${flagged ? 'border-amber-500/60 border-l-4 border-l-amber-500 bg-amber-500/5' : ''}`}
     >
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="font-mono text-accent">{report.id}</span>
@@ -42,15 +46,12 @@ const ReportCard = forwardRef(function ReportCard({ report, actions, onDelete },
         {report.isSample && (
           <span className="rounded-full bg-brand-500/15 px-2 py-0.5 text-xs text-accent">{t('sample')}</span>
         )}
-        {flagged && (
-          <span className="flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-semibold text-warning">
-            <ShieldAlert size={12} aria-hidden="true" /> {t('needsReview')}
-          </span>
-        )}
+        {flagged && <ReviewBadge audience={staff ? 'staff' : 'student'} />}
         {report.isDuplicate && (
           <span className="rounded-full bg-pink-500/15 px-2 py-0.5 text-xs text-pink-700 dark:text-pink-400">{t('possibleDuplicate')}</span>
         )}
       </div>
+      {flagged && staff && <ReviewReason report={report} />}
       <h3 className="text-lg font-semibold">
         <Link to={`/reports/${report.id}`} className="rounded hover:underline">{report.title}</Link>
       </h3>
@@ -61,7 +62,7 @@ const ReportCard = forwardRef(function ReportCard({ report, actions, onDelete },
           </span>
         )}
         <span className="flex items-center gap-1">
-          <Calendar size={14} aria-hidden="true" /> {formatDate(report.date, lang)}
+          <Calendar size={14} aria-hidden="true" /> <TimeAgo value={report.createdAt || report.date} />
         </span>
         {report.images > 0 && (
           <span className="flex items-center gap-1">
@@ -70,7 +71,11 @@ const ReportCard = forwardRef(function ReportCard({ report, actions, onDelete },
           </span>
         )}
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+      {/* Reporters see at a glance how far their report has moved. */}
+      {!staff && <ProgressSteps status={report.status} className="mt-1" />}
+      {/* mt-auto pins the actions to the card's bottom, so buttons line up across a grid row
+          even when one card has an extra line (e.g. a review reason). */}
+      <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-2">
         {actions}
         {canDelete && !confirmingDelete && (
           <button

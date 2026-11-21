@@ -11,6 +11,8 @@
   --border-rgb: 201 221 206;
   --ink-rgb: 25 54 41;
   --muted-rgb: 84 106 93;
+  /* Edges of form controls: at least 3:1 against cards and the page (WCAG 1.4.11). */
+  --control-border-rgb: 114 140 124;
   --brand-50-rgb: 239 249 246;
   --brand-100-rgb: 217 240 232;
   --brand-200-rgb: 180 226 210;
@@ -56,6 +58,7 @@
   --border-rgb: 48 79 64;
   --ink-rgb: 232 244 237;
   --muted-rgb: 157 181 167;
+  --control-border-rgb: 92 124 107;
   --brand-50-rgb: 13 35 28;
   --brand-100-rgb: 18 52 40;
   --brand-200-rgb: 20 77 57;
@@ -181,7 +184,7 @@ input, select, textarea, button {
 
   /* Form controls */
   .input {
-    @apply block w-full rounded-xl border border-border bg-bg-soft px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-brand-500 focus:bg-bg-card focus:ring-2 focus:ring-brand-500/25 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-red-500/70;
+    @apply block w-full rounded-xl border border-control bg-bg-card px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-red-500/70;
   }
 
   .field-label {

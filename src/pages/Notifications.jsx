@@ -4,7 +4,7 @@ import { BellOff, CheckCheck } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import NotificationItem, { useOpenNotification } from '../components/NotificationItem.jsx';
-import { PageLoader } from '../components/Spinner.jsx';
+import { ListItemSkeleton } from '../components/Skeleton.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import { fade } from '../lib/transitions';
@@ -62,7 +62,7 @@ export default function Notifications() {
       </div>
 
       {isLoading && notifications.length === 0 ? (
-        <PageLoader label={t('loadingNotifications')} />
+        <ListItemSkeleton count={4} label={t('loadingNotifications')} />
       ) : (
         <AnimatePresence mode="wait" initial={false}>
           {filtered.length === 0 ? (

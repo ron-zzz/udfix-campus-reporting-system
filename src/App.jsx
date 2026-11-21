@@ -13,7 +13,6 @@ import StudentDashboard from './pages/StudentDashboard.jsx';
 import SubmitReport from './pages/SubmitReport.jsx';
 import ReportTracking from './pages/ReportTracking.jsx';
 import ReportDetails from './pages/ReportDetails.jsx';
-import RepairQueue from './pages/RepairQueue.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
 import CaseManagement from './pages/CaseManagement.jsx';
 import Analytics from './pages/Analytics.jsx';
@@ -31,7 +30,8 @@ function ScrollToTop() {
   return null;
 }
 
-// Admins are the FMO staff and use the /admin pages; every other account is a student.
+// Admins are the FMO staff and use the /admin pages. Every other account has the 'student'
+// role, whether it's labelled Student, Faculty or Staff, and all of them share these pages.
 function StudentRoute() {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
@@ -79,8 +79,9 @@ export default function App() {
             <Route path="/admin/analytics" element={<Analytics />} />
             <Route path="/admin/cases" element={<CaseManagement />} />
             <Route path="/admin/case-management" element={<CaseManagement />} />
-            <Route path="/admin/repair-queue" element={<RepairQueue />} />
-            <Route path="/admin/facilities-staff" element={<Navigate to="/admin/repair-queue" replace />} />
+            {/* The Repair Queue was merged into Case Management; old links still work. */}
+            <Route path="/admin/repair-queue" element={<Navigate to="/admin/cases" replace />} />
+            <Route path="/admin/facilities-staff" element={<Navigate to="/admin/cases" replace />} />
             <Route path="/admin/notifications" element={<Notifications />} />
             <Route path="/admin/profile" element={<Profile />} />
             <Route path="/admin/help" element={<Help />} />

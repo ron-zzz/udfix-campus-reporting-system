@@ -7,7 +7,7 @@ import ReportCard from '../components/ReportCard.jsx';
 import Pagination from '../components/Pagination.jsx';
 import ReportFilters from '../components/ReportFilters.jsx';
 import EmptyState from '../components/EmptyState.jsx';
-import { PageLoader } from '../components/Spinner.jsx';
+import { ReportListSkeleton } from '../components/Skeleton.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
@@ -35,7 +35,7 @@ export default function ReportTracking() {
   };
 
   const renderList = () => {
-    if (isLoading && reports.length === 0) return <PageLoader label={t('loadingReports')} />;
+    if (isLoading && reports.length === 0) return <ReportListSkeleton count={4} label={t('loadingReports')} />;
     if (reports.length === 0) {
       return (
         <EmptyState

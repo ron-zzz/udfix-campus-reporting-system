@@ -1,11 +1,13 @@
 import React, { useMemo } from 'react';
-import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
+import { CheckCircle2, Flag, Minus, ShieldAlert, TrendingDown, TrendingUp } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
+import DashboardCard from '../components/DashboardCard.jsx';
 import ChartCard, { HorizontalBars, SeverityDonut, MonthlyLine } from '../components/ChartCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { normalizeSeverity } from '../lib/mockData';
 import { translateOption, useLanguage } from '../context/LanguageContext.jsx';
-import { categoryTrends, countBy, monthLabel, monthlyCounts } from '../lib/reportStats';
+import { categoryTrends, countBy, monthLabel, monthlyCounts, reviewStats } from '../lib/reportStats';
+import { reportsLink } from '../lib/roles';
 
 const SEVERITY_ORDER = ['Mild', 'Concerning', 'Severe'];
 
@@ -33,11 +35,92 @@ export default function Analytics() {
   const monthly = useMemo(() => monthlyCounts(reports, lang), [reports, lang]);
   const trends = useMemo(() => categoryTrends(reports), [reports]);
 
+  // Reports the AI flagged for staff review (pending = flagged and not yet resolved).
+  const review = useMemo(() => reviewStats(reports), [reports]);
+  const reviewReasons = useMemo(
+    () => review.reasons.map((row) => ({ ...row, label: t(`reasonShort_${row.name}`) })),
+    [review, t],
+  );
+  const pendingBySeverity = useMemo(
+    () => SEVERITY_ORDER.map((key) => ({
+      key,
+      name: translateOption(key, t),
+      value: review.pendingReports.filter((report) => normalizeSeverity(report.severity) === key).length,
+    })),
+    [review, t],
+  );
+
   const shared = { loading, loadingText: t('loadingReportData'), emptyText: t('noChartData') };
 
   return (
     <div className="space-y-6">
       <PageHeader title={t('analytics')} subtitle={t('analyticsSubtitle')} />
+
+      <section aria-labelledby="ai-review-heading" className="space-y-4">
+        <div>
+          <h2 id="ai-review-heading" className="flex items-center gap-2 text-lg font-semibold">
+            <ShieldAlert size={18} aria-hidden="true" className="text-warning" /> {t('aiReviewHeading')}
+          </h2>
+          <p className="mt-1 text-sm text-muted">{t('aiReviewSubtitle')}</p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <DashboardCard
+            loading={loading}
+            label={t('needsReview')}
+            value={review.pending}
+            hint={t('pendingSplitHint', { underReview: review.pendingUnderReview, inProgress: review.pendingInProgress })}
+            icon={<ShieldAlert size={18} />}
+            iconBg="bg-amber-500/20"
+            iconColor="text-warning"
+            tone={review.pending > 0 ? 'warning' : undefined}
+            to={reportsLink('admin', { review: '1' })}
+          />
+          <DashboardCard
+            loading={loading}
+            label={t('flaggedOverall')}
+            value={review.flagged}
+            hint={t('flaggedRateHint', { rate: review.rate })}
+            icon={<Flag size={18} />}
+            iconBg="bg-amber-500/15"
+            iconColor="text-warning"
+          />
+          <DashboardCard
+            loading={loading}
+            label={t('flaggedResolved')}
+            value={review.flaggedResolved}
+            icon={<CheckCircle2 size={18} />}
+            iconBg="bg-emerald-500/15"
+            iconColor="text-success"
+            to={reportsLink('admin', { status: 'Resolved' })}
+          />
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <ChartCard
+            {...shared}
+            title={t('flagReasonsTitle')}
+            subtitle={t('flagReasonsSubtitle')}
+            empty={reviewReasons.length === 0}
+            emptyText={t('noFlaggedReports')}
+            summary={reviewReasons.map((row) => ({ label: row.label, value: row.count }))}
+          >
+            <HorizontalBars data={reviewReasons} valueLabel={t('reportsLabel')} />
+          </ChartCard>
+
+          <ChartCard
+            {...shared}
+            title={t('pendingBySeverityTitle')}
+            subtitle={t('pendingBySeveritySubtitle')}
+            empty={review.pending === 0}
+            emptyText={t('noPendingReviews')}
+            height={260}
+            summary={pendingBySeverity.map((row) => ({ label: row.name, value: row.value }))}
+          >
+            <SeverityDonut data={pendingBySeverity} />
+          </ChartCard>
+        </div>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <ChartCard

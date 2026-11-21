@@ -1,5 +1,7 @@
-// Numbers computed from real report data, shared by the admin dashboard, analytics and the repair queue.
+// Numbers computed from real report data, shared by the admin dashboard, analytics and case management.
 import { localeFor } from './format';
+import { normalizeStatus } from './mockData';
+import { isPendingReview } from './review';
 
 const DAY_MS = 86400000;
 
@@ -86,6 +88,31 @@ export function countBy(reports, getKey, limit) {
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   return limit ? rows.slice(0, limit) : rows;
+}
+
+// Reports the AI flagged for staff review. "pending" are flagged and not yet resolved (isPendingReview);
+// "flagged" counts every flagged report, resolved ones included. Each reason counts once per report.
+export function reviewStats(reports) {
+  const flaggedReports = reports.filter((report) => report.needsReview);
+  const pendingReports = reports.filter(isPendingReview);
+  const reasonCounts = {};
+  flaggedReports.forEach((report) => {
+    const codes = new Set((report.aiAssessment?.reviewReasons || []).map((reason) => reason?.code).filter(Boolean));
+    codes.forEach((code) => { reasonCounts[code] = (reasonCounts[code] || 0) + 1; });
+  });
+
+  return {
+    pending: pendingReports.length,
+    pendingUnderReview: pendingReports.filter((report) => normalizeStatus(report.status) === 'Under Review').length,
+    pendingInProgress: pendingReports.filter((report) => normalizeStatus(report.status) === 'In Progress').length,
+    pendingReports,
+    flagged: flaggedReports.length,
+    flaggedResolved: flaggedReports.filter((report) => normalizeStatus(report.status) === 'Resolved').length,
+    rate: reports.length ? Math.round((flaggedReports.length / reports.length) * 100) : 0,
+    reasons: Object.entries(reasonCounts)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+  };
 }
 
 const dayStamp = (value) => {

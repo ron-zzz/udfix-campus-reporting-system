@@ -3,6 +3,13 @@
 // Admins are the FMO (facilities) staff; there is no separate facilities role.
 export const isStaff = (role) => role === 'admin';
 
+// Labels for non-admin accounts. They only change what's displayed: every one of them has
+// the 'student' role and the same access. Picked at sign-up (profiles.affiliation).
+export const AFFILIATIONS = ['student', 'faculty', 'staff'];
+
+// The label to show for an account (translate it with translateOption): admins are FMO.
+export const accountLabel = (user) => (user?.role === 'admin' ? 'admin' : user?.affiliation || 'student');
+
 // Admins may permanently delete reports before repair work starts (matches admin_delete_report in the database).
 export const ADMIN_DELETABLE_STATUSES = ['Under Review'];
 export const canAdminDelete = (user, report) => (

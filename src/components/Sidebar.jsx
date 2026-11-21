@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import {
-  LayoutGrid, FilePlus2, ListChecks, BarChart3, Wrench, ArrowLeftCircle, ClipboardList, Bell, Settings,
+  LayoutGrid, FilePlus2, ListChecks, BarChart3, ArrowLeftCircle, ClipboardList, Bell, Settings,
   HelpCircle, LogOut, X, ChevronRight,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -10,6 +10,7 @@ import { useReports } from '../context/ReportsContext.jsx';
 import Logo from './Logo.jsx';
 import useSignOut from '../lib/useSignOut';
 import { accountPathFor } from '../lib/roles';
+import { isPendingReview } from '../lib/review';
 
 const linksByRole = {
   student: [
@@ -22,8 +23,7 @@ const linksByRole = {
     { to: '/admin/dashboard', label: 'dashboard', icon: LayoutGrid },
     { to: '/admin/reports', label: 'reportTracking', icon: ListChecks },
     { to: '/admin/analytics', label: 'analytics', icon: BarChart3 },
-    { to: '/admin/cases', label: 'caseManagement', icon: ClipboardList },
-    { to: '/admin/repair-queue', label: 'repairQueue', icon: Wrench },
+    { to: '/admin/cases', label: 'caseManagement', icon: ClipboardList, showReview: true },
     { to: '/admin/notifications', label: 'notifications', icon: Bell, showUnread: true },
   ],
 };
@@ -36,12 +36,14 @@ const itemClass = ({ isActive }) => `flex items-center gap-3 rounded-2xl px-3 py
 
 export default function Sidebar({ onNavigate, onClose }) {
   const { user } = useAuth();
-  const { notifications } = useReports();
+  const { notifications, reports } = useReports();
   const { t } = useLanguage();
   const signOut = useSignOut();
   const role = user?.role || 'student';
   const links = linksByRole[role] || linksByRole.student;
   const unread = notifications.filter((notification) => !notification.read).length;
+  // Admins only receive the review flag's emphasis; students see theirs on their own reports.
+  const pendingReview = role === 'admin' ? reports.filter(isPendingReview).length : 0;
 
   return (
     <div className="surface-dark flex h-full flex-col bg-brand-800 text-white">
@@ -61,10 +63,16 @@ export default function Sidebar({ onNavigate, onClose }) {
       </div>
 
       <nav aria-label={t('mainNavigation')} className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {links.map(({ to, label, icon: Icon, showUnread }) => (
+        {links.map(({ to, label, icon: Icon, showUnread, showReview }) => (
           <NavLink key={to} to={to} onClick={onNavigate} className={itemClass}>
             <Icon size={17} aria-hidden="true" />
             <span className="flex-1">{t(label)}</span>
+            {showReview && pendingReview > 0 && (
+              <span className="min-w-[1.25rem] rounded-full bg-amber-400 px-1.5 text-center text-xs font-semibold leading-5 text-amber-950">
+                {pendingReview > 99 ? '99+' : pendingReview}
+                <span className="sr-only"> {t('needReviewSr')}</span>
+              </span>
+            )}
             {showUnread && unread > 0 && (
               <span className="min-w-[1.25rem] rounded-full bg-white px-1.5 text-center text-xs font-semibold leading-5 text-brand-800">
                 {unread > 99 ? '99+' : unread}

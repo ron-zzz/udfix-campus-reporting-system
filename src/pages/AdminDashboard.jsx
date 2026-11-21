@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
-import { FileText, Clock, CheckCircle2, AlertTriangle, Copy, Wrench } from 'lucide-react';
+import { FileText, Clock, CheckCircle2, AlertTriangle, Copy, Wrench, ShieldAlert } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import DashboardCard from '../components/DashboardCard.jsx';
 import ReportCard from '../components/ReportCard.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
+import { ReviewReason } from '../components/ReviewBadge.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import ChartCard, { HorizontalBars, SeverityDonut, MonthlyLine } from '../components/ChartCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
@@ -13,6 +14,8 @@ import { normalizeSeverity } from '../lib/mockData';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { countBy, monthlyCounts } from '../lib/reportStats';
 import { reportsLink } from '../lib/roles';
+import { sortReports } from '../lib/reportFilters';
+import { isPendingReview } from '../lib/review';
 
 const SEVERITY_ORDER = ['Mild', 'Concerning', 'Severe'];
 
@@ -45,7 +48,8 @@ export default function AdminDashboard() {
   const monthly = useMemo(() => monthlyCounts(reports, lang), [reports, lang]);
 
   const severeReports = reports.filter((report) => normalizeSeverity(report.severity) === 'Severe').slice(0, 3);
-  const needsReview = reports.filter((report) => report.needsReview);
+  // Unresolved reports the AI flagged, Severe first, then newest.
+  const needsReview = useMemo(() => sortReports(reports.filter(isPendingReview), 'severity'), [reports]);
   const duplicates = reports.filter((report) => report.isDuplicate);
   const publicIdFor = (value) => {
     const match = reports.find((report) => report.id === value || report.databaseId === value);
@@ -57,7 +61,7 @@ export default function AdminDashboard() {
       <PageHeader eyebrow={t('overview')} title={t('adminDashboard')} subtitle={t('campusOverview')} />
 
       {needsReview.length > 0 && (
-        <section aria-labelledby="needs-review-heading" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 sm:p-5">
+        <section aria-labelledby="needs-review-heading" className="rounded-2xl border border-amber-500/40 border-l-4 border-l-amber-500 bg-amber-500/10 p-4 sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 id="needs-review-heading" className="flex items-center gap-2 font-semibold text-warning">
               <AlertTriangle size={18} aria-hidden="true" />
@@ -72,8 +76,11 @@ export default function AdminDashboard() {
                   to={`/reports/${report.id}`}
                   className="flex items-center justify-between gap-3 rounded-xl bg-bg-card/70 px-3 py-2 text-sm transition hover:bg-bg-card"
                 >
-                  <span className="min-w-0 truncate text-ink">
-                    <span className="font-mono text-xs text-accent">{report.id}</span> — {report.title}
+                  <span className="min-w-0">
+                    <span className="block truncate text-ink">
+                      <span className="font-mono text-xs text-accent">{report.id}</span> — {report.title}
+                    </span>
+                    <ReviewReason report={report} />
                   </span>
                   <SeverityBadge severity={report.severity} />
                 </Link>
@@ -83,9 +90,20 @@ export default function AdminDashboard() {
         </section>
       )}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <DashboardCard className="col-span-2 lg:col-span-1" label={t('totalReports')} value={total} icon={<FileText size={18} />} to="/admin/reports" />
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+        <DashboardCard loading={loading} label={t('totalReports')} value={total} icon={<FileText size={18} />} to="/admin/reports" />
         <DashboardCard
+          loading={loading}
+          label={t('needsReview')}
+          value={needsReview.length}
+          icon={<ShieldAlert size={18} />}
+          iconBg="bg-amber-500/20"
+          iconColor="text-warning"
+          tone={needsReview.length > 0 ? 'warning' : undefined}
+          to={reportsLink('admin', { review: '1' })}
+        />
+        <DashboardCard
+          loading={loading}
           label={t('statusUnderReview')}
           value={underReview}
           icon={<Clock size={18} />}
@@ -94,6 +112,7 @@ export default function AdminDashboard() {
           to={reportsLink('admin', { status: 'Under Review' })}
         />
         <DashboardCard
+          loading={loading}
           label={t('severeReports')}
           value={severe}
           icon={<AlertTriangle size={18} />}
@@ -102,6 +121,7 @@ export default function AdminDashboard() {
           to={reportsLink('admin', { severity: 'Severe' })}
         />
         <DashboardCard
+          loading={loading}
           label={t('inProgress')}
           value={inProgress}
           icon={<Wrench size={18} />}
@@ -110,6 +130,7 @@ export default function AdminDashboard() {
           to={reportsLink('admin', { status: 'In Progress' })}
         />
         <DashboardCard
+          loading={loading}
           label={t('resolvedReports')}
           value={resolved}
           icon={<CheckCircle2 size={18} />}
@@ -161,7 +182,9 @@ export default function AdminDashboard() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="severe-heading">
-          <h2 id="severe-heading" className="mb-3 font-semibold">{t('recentSevereReports')}</h2>
+          <h2 id="severe-heading" className="mb-3 flex items-center gap-2 font-semibold">
+            <AlertTriangle size={16} aria-hidden="true" className="text-danger" /> {t('recentSevereReports')}
+          </h2>
           {severeReports.length === 0 ? (
             <div className="card"><EmptyState compact icon={CheckCircle2} title={t('noSevereReports')} /></div>
           ) : (
@@ -173,14 +196,15 @@ export default function AdminDashboard() {
           )}
         </section>
 
-        <section aria-labelledby="duplicates-heading" className="card h-fit p-5">
+        {/* Same layout as the severe list: heading above, card below. */}
+        <section aria-labelledby="duplicates-heading">
           <h2 id="duplicates-heading" className="mb-3 flex items-center gap-2 font-semibold">
             <Copy size={16} aria-hidden="true" className="text-pink-700 dark:text-pink-400" /> {t('possibleDuplicateReports')}
           </h2>
           {duplicates.length === 0 ? (
-            <p className="text-sm text-muted">{t('noPossibleDuplicates')}</p>
+            <div className="card"><EmptyState compact icon={Copy} title={t('noPossibleDuplicates')} /></div>
           ) : (
-            <ul className="space-y-2">
+            <ul className="card space-y-2 p-5">
               {duplicates.slice(0, 6).map((report) => {
                 const original = report.duplicateOf ? publicIdFor(report.duplicateOf) : null;
                 return (

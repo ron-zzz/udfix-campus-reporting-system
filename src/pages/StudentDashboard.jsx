@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Search, Wrench, CheckCircle2, FilePlus2, BellOff, HelpCircle } from 'lucide-react';
+import { Search, Wrench, CheckCircle2, FilePlus2, BellOff, HelpCircle, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
@@ -10,9 +10,10 @@ import PageHeader from '../components/PageHeader.jsx';
 import ReportCard from '../components/ReportCard.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import NotificationItem, { useOpenNotification } from '../components/NotificationItem.jsx';
-import { PageLoader } from '../components/Spinner.jsx';
+import { ReportListSkeleton } from '../components/Skeleton.jsx';
 import { reportsLink } from '../lib/roles';
 import { fade } from '../lib/transitions';
+import { isPendingReview } from '../lib/review';
 
 export default function StudentDashboard() {
   const { user } = useAuth();
@@ -24,8 +25,12 @@ export default function StudentDashboard() {
   const mine = reports.filter((report) => (report.ownerId ? report.ownerId === user?.id : report.reporter === user?.name));
   const countByStatus = (status) => mine.filter((report) => report.status === status).length;
   const recentMine = mine.slice(0, 3);
+  // The student's unresolved reports whose AI suggestion staff will double-check.
+  const beingVerified = mine.filter(isPendingReview);
   const unreadNotifications = notifications.filter((notification) => !notification.read);
   const firstName = user?.name?.trim().split(/\s+/)[0];
+  // Only the first load shows placeholders; later refreshes keep the current numbers on screen.
+  const firstLoad = isLoading && reports.length === 0;
 
   // One card per status, so the three numbers never overlap and each opens the matching list.
   const statusCards = [
@@ -47,6 +52,33 @@ export default function StudentDashboard() {
         )}
       />
 
+      {beingVerified.length > 0 && (
+        <section
+          aria-labelledby="being-verified-heading"
+          className="rounded-2xl border border-amber-500/40 border-l-4 border-l-amber-500 bg-amber-500/10 p-4 sm:p-5"
+        >
+          <h2 id="being-verified-heading" className="flex items-center gap-2 font-semibold text-warning">
+            <ShieldAlert size={18} aria-hidden="true" />
+            {beingVerified.length === 1
+              ? t('studentReviewNoticeOne')
+              : t('studentReviewNoticeMany', { count: beingVerified.length })}
+          </h2>
+          <p className="mt-1 text-sm text-ink">{t('studentReviewNoticeHint')}</p>
+          <ul className="mt-3 space-y-2">
+            {beingVerified.slice(0, 3).map((report) => (
+              <li key={report.id}>
+                <Link
+                  to={`/reports/${report.id}`}
+                  className="block truncate rounded-xl bg-bg-card/70 px-3 py-2 text-sm text-ink transition hover:bg-bg-card"
+                >
+                  <span className="font-mono text-xs text-accent">{report.id}</span> — {report.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {statusCards.map((card) => (
           <DashboardCard
@@ -56,6 +88,7 @@ export default function StudentDashboard() {
             icon={card.icon}
             iconBg={card.iconBg}
             iconColor={card.iconColor}
+            loading={firstLoad}
             to={reportsLink('student', { status: card.status })}
           />
         ))}
@@ -68,8 +101,8 @@ export default function StudentDashboard() {
             <Link to="/report-tracking" className="link text-sm">{t('viewAllCount', { count: mine.length })}</Link>
           )}
         </div>
-        {isLoading && reports.length === 0 ? (
-          <PageLoader label={t('loadingReports')} />
+        {firstLoad ? (
+          <ReportListSkeleton count={2} label={t('loadingReports')} className="flex flex-col gap-4" />
         ) : recentMine.length === 0 ? (
           <EmptyState
             icon={FilePlus2}

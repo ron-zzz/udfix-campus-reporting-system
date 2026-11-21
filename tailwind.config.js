@@ -14,6 +14,8 @@ export default {
         border: {
           DEFAULT: 'rgb(var(--border-rgb) / <alpha-value>)',
         },
+        // Edges of form controls (inputs, choice buttons): 3:1 against cards and the page.
+        control: 'rgb(var(--control-border-rgb) / <alpha-value>)',
         ink: {
           DEFAULT: 'rgb(var(--ink-rgb) / <alpha-value>)',
           muted: 'rgb(var(--muted-rgb) / <alpha-value>)',

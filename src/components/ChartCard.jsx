@@ -2,7 +2,7 @@ import React from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, LineChart, Line, CartesianGrid,
 } from 'recharts';
-import { Spinner } from './Spinner.jsx';
+import { ChartSkeleton } from './Skeleton.jsx';
 
 // Chart colors come from CSS variables (index.css), so light and dark mode each get their own
 // validated steps. Single-series charts use one color: bar length carries the value, not hue.
@@ -49,8 +49,9 @@ export default function ChartCard({ title, subtitle, loading, loadingText, empty
       <h2 className="font-semibold">{title}</h2>
       {subtitle && <p className="mb-3 mt-1 text-xs text-muted">{subtitle}</p>}
       {loading ? (
-        <div role="status" style={{ height }} className="flex items-center justify-center gap-2 text-sm text-muted">
-          <Spinner className="text-accent" /> {loadingText}
+        <div role="status">
+          <span className="sr-only">{loadingText}</span>
+          <ChartSkeleton height={height} />
         </div>
       ) : empty ? (
         <div style={{ height }} className="flex items-center justify-center px-6 text-center text-sm text-muted">{emptyText}</div>

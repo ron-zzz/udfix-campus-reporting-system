@@ -4,9 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -n CLIENT,API,NLP -c green,yellow,blue \"vite\" \"node server.js\" \"python ml-service/app.py\"",
+    "dev": "concurrently -n CLIENT,API,NLP -c green,yellow,blue \"vite\" \"node server.js\" \"node ml-service/start.js\"",
     "client": "vite",
     "server": "node server.js",
+    "nlp": "node ml-service/start.js",
     "build": "vite build",
     "preview": "vite preview"
   },

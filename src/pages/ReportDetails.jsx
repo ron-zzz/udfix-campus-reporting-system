@@ -8,8 +8,10 @@ import Modal from '../components/Modal.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import PhotoGrid from '../components/PhotoGrid.jsx';
 import DeleteReportDialog from '../components/DeleteReportDialog.jsx';
+import ReviewBadge from '../components/ReviewBadge.jsx';
 import { Field } from '../components/Field.jsx';
 import { PageLoader } from '../components/Spinner.jsx';
+import { DetailsSkeleton } from '../components/Skeleton.jsx';
 import { ConfidenceBlock } from '../components/AIAssessmentCard.jsx';
 import { reportLocation } from '../components/ReportCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
@@ -18,7 +20,9 @@ import { useToast } from '../context/ToastContext.jsx';
 import { useLanguage, translateOption, describeReviewReason, describePhotoCheck } from '../context/LanguageContext.jsx';
 import { STATUSES, SEVERITIES, normalizeSeverity, normalizeStatus } from '../lib/mockData';
 import { canAdminDelete, isStaff, reportsPathFor } from '../lib/roles';
-import { formatDate } from '../lib/format';
+import { formatDateTime } from '../lib/format';
+import TimeAgo from '../components/TimeAgo.jsx';
+import { isPendingReview } from '../lib/review';
 
 function StaffActions({ report, canEditSeverity, onDelete }) {
   const { updateReport, addComment } = useReports();
@@ -130,7 +134,7 @@ export default function ReportDetails() {
   };
 
   // Only show the loader on first load, so posting a comment doesn't blank the page.
-  if (isLoading && !report) return <PageLoader label={t('loadingReport')} />;
+  if (isLoading && !report) return <DetailsSkeleton label={t('loadingReport')} />;
   if (leaving && !report) return <PageLoader label={t('deletingReport')} />;
 
   if (!report) {
@@ -163,6 +167,15 @@ export default function ReportDetails() {
   const ai = report.aiAssessment;
   const reviewReasonTexts = (ai?.reviewReasons || []).map((reason) => describeReviewReason(reason, t)).filter(Boolean);
   const viewerIsOwner = report.ownerId === user?.id;
+  // Emphasized only until the report is resolved; the AI section keeps the flag for the record.
+  const pendingReview = isPendingReview(report);
+  const showStudentReview = pendingReview && !staff && viewerIsOwner;
+  const focusCommentBox = () => {
+    const box = document.getElementById(commentId);
+    if (!box) return;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    box.focus({ preventScroll: true });
+  };
   const duplicateTarget = report.duplicateOf
     ? reports.find((item) => item.id === report.duplicateOf || item.databaseId === report.duplicateOf)
     : null;
@@ -180,8 +193,8 @@ export default function ReportDetails() {
         <ArrowLeft size={16} aria-hidden="true" /> {t('back')}
       </button>
 
-      {staff && report.needsReview && (
-        <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-warning">
+      {staff && pendingReview && (
+        <div className="mb-4 rounded-xl border border-amber-500/40 border-l-4 border-l-amber-500 bg-amber-500/10 p-3 text-sm text-warning">
           <div className="flex items-center gap-2 font-medium">
             <ShieldAlert size={16} aria-hidden="true" /> {t('aiNeedsStaffReviewBanner')}
           </div>
@@ -193,16 +206,27 @@ export default function ReportDetails() {
         </div>
       )}
 
+      {showStudentReview && (
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-amber-500/40 border-l-4 border-l-amber-500 bg-amber-500/10 p-3 text-sm">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 font-medium text-warning">
+              <ShieldAlert size={16} aria-hidden="true" /> {t('studentReviewTitle')}
+            </div>
+            <p className="mt-1 text-ink">{t('studentReviewBody')}</p>
+          </div>
+          <button type="button" onClick={focusCommentBox} className="btn btn-sm btn-secondary shrink-0">
+            <MessageSquare size={14} aria-hidden="true" /> {t('addDetails')}
+          </button>
+        </div>
+      )}
+
       <div className="mb-6">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <span className="font-mono text-sm text-accent">{report.id}</span>
           <StatusBadge status={report.status} />
           <SeverityBadge severity={report.severity} />
-          {staff && report.needsReview && (
-            <span className="flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-semibold text-warning">
-              <ShieldAlert size={12} aria-hidden="true" /> {t('needsReview')}
-            </span>
-          )}
+          {staff && pendingReview && <ReviewBadge />}
+          {showStudentReview && <ReviewBadge audience="student" />}
         </div>
         <h1 className="text-2xl font-bold">{report.title}</h1>
       </div>
@@ -229,11 +253,16 @@ export default function ReportDetails() {
               )}
               <div>
                 <dt className="mb-1 flex items-center gap-1 text-xs text-muted"><Calendar size={12} aria-hidden="true" /> {t('dateSubmitted')}</dt>
-                <dd>{formatDate(report.date, lang)}</dd>
+                <dd>{formatDateTime(report.createdAt || report.date, lang)}</dd>
               </div>
               <div>
                 <dt className="mb-1 text-xs text-muted">{t('reporter')}</dt>
-                <dd>{report.anonymous ? t('anonymous') : report.reporter}</dd>
+                <dd>
+                  {report.anonymous ? t('anonymous') : report.reporter}
+                  {!report.anonymous && report.reporterAffiliation && (
+                    <span className="text-muted"> · {translateOption(report.reporterAffiliation, t)}</span>
+                  )}
+                </dd>
               </div>
               {report.isDuplicate && (
                 <div>
@@ -344,7 +373,7 @@ export default function ReportDetails() {
                           {author.role && (
                             <span className="rounded-full bg-bg-soft px-2 py-0.5 text-[11px] font-medium text-muted">{author.role}</span>
                           )}
-                          <span className="text-xs font-normal text-muted">{formatDate(entry.date, lang)}</span>
+                          <TimeAgo value={entry.createdAt || entry.date} className="text-xs font-normal text-muted" />
                         </div>
                         <p className="whitespace-pre-line break-words text-sm text-muted">{entry.text}</p>
                       </div>
@@ -379,7 +408,10 @@ export default function ReportDetails() {
         </div>
 
         <aside className="hidden lg:block">
-          <StatusPanel report={report} staff={staff} canEditSeverity={user?.role === 'admin'} onDelete={openDelete} />
+          {/* Stays in view while scrolling a long report; scrolls on its own if taller than the screen. */}
+          <div className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pb-1">
+            <StatusPanel report={report} staff={staff} canEditSeverity={user?.role === 'admin'} onDelete={openDelete} />
+          </div>
         </aside>
       </div>
 

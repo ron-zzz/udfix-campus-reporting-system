@@ -21,7 +21,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` starts the Vite frontend (http://localhost:5173), the AI Assessment API (http://localhost:3001), and the optional NLP inference service (http://127.0.0.1:8000) together, with Vite proxying `/api/*` requests to the API. To run the frontend and API separately: `npm run client` and `npm run server`.
+`npm run dev` starts the Vite frontend (http://localhost:5173), the AI Assessment API (http://localhost:3001), and the optional NLP inference service (http://127.0.0.1:8000) together, with Vite proxying `/api/*` requests to the API. To run the frontend, API, and NLP service separately: `npm run client`, `npm run server`, and `npm run nlp`.
 
 To build for production:
 ```bash
@@ -69,8 +69,19 @@ where id = (select id from auth.users where email = 'admin@your-school.edu');
 ```
 
 There are two roles: `student` and `admin`. Admins are the Facilities Management
-Office (FMO) staff, so they both triage reports and carry out repairs; there is
-no separate facilities role. Roles cannot be changed from the browser. Only
+Office (FMO) staff, shown as "FMO Admin", so they both triage reports and carry
+out repairs; there is no separate facilities role.
+
+Everyone else picks a **Student**, **Faculty**, or **Staff** label when they
+register (`profiles.affiliation`). It is only a label: all three have the
+`student` role and the same access. Admins see it next to the reporter on Report
+Details and Case Management (never for anonymous reports). To correct a label:
+
+```sql
+update public.profiles
+set affiliation = 'faculty' -- or 'student' or 'staff'
+where id = (select id from auth.users where email = 'name@your-school.edu');
+``` Roles cannot be changed from the browser. Only
 promote accounts you control. The database policies limit students to their own
 reports and let admin accounts view and manage all reports. Evidence is stored in a private bucket and served with short-lived
 signed URLs. The auth role hardening migration restricts report updates to
@@ -134,9 +145,12 @@ the following commands in PowerShell from the repository root:
 
 ```powershell
 py -3.10 -m venv ml-service\.venv
-.\ml-service\.venv\Scripts\Activate.ps1
-python -m pip install -r ml-service\requirements.txt
+ml-service\.venv\Scripts\python -m pip install -r ml-service\requirements.txt
 ```
+
+There's no need to activate the environment: `npm run dev` (via `ml-service/start.js`)
+uses `ml-service/.venv` automatically, and falls back to the system Python with a
+warning if it doesn't exist.
 
 Then put the `.joblib` artifact at that path. The file must be a trusted artifact containing a dictionary
 with `category_model` and `severity_model` pipelines that support `predict_proba()`,
@@ -153,8 +167,7 @@ logs a warning when the artifact's recorded version differs.
 
 The artifact is intentionally excluded from Git. Keep it and the training data in a
 private, access-controlled location, and use the same scikit-learn version used to
-train the model. Keep the virtual environment activated when starting `npm run dev`.
-Once installed, restart `npm run dev`; the report assessment will use
+train the model. Once installed, restart `npm run dev`; the report assessment will use
 the NLP model for category and severity. That text model does not analyze images or
 predict language. If the artifact is missing or the service is unavailable, the AI
 Preview step shows that suggestions are unavailable; there is no Gemini or simulated

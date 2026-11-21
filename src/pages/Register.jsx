@@ -3,18 +3,18 @@ import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import { useLanguage } from '../context/LanguageContext.jsx';
+import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import AuthShell from '../components/AuthShell.jsx';
 import { Field, Input, PasswordInput, FormAlert } from '../components/Field.jsx';
 import { isValidEmail, MIN_PASSWORD_LENGTH } from '../lib/validation';
-import { homePathFor } from '../lib/roles';
+import { AFFILIATIONS, homePathFor } from '../lib/roles';
 
 export default function Register() {
   const { register } = useAuth();
   const { addToast } = useToast();
   const { t } = useLanguage();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' });
+  const [form, setForm] = useState({ name: '', affiliation: 'student', email: '', password: '', confirm: '' });
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -29,7 +29,7 @@ export default function Register() {
     if (Object.keys(nextErrors).length) return;
 
     setIsSubmitting(true);
-    const result = await register(form.name.trim(), form.email.trim(), form.password);
+    const result = await register(form.name.trim(), form.email.trim(), form.password, form.affiliation);
     setIsSubmitting(false);
     if (!result.ok) {
       setErrors({ form: result.error });
@@ -64,6 +64,32 @@ export default function Register() {
             />
           )}
         </Field>
+        {/* A label only: students, faculty and staff all get the same access. */}
+        <fieldset>
+          <legend className="field-label">{t('iAmA')}</legend>
+          <div className="mt-1 grid grid-cols-3 gap-2">
+            {AFFILIATIONS.map((affiliation) => (
+              <label
+                key={affiliation}
+                className={`cursor-pointer rounded-xl border px-3 py-2 text-center text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
+                  form.affiliation === affiliation
+                    ? 'border-brand-500 bg-brand-500/10 font-medium text-accent'
+                    : 'border-border text-muted hover:bg-bg-soft hover:text-ink'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="affiliation"
+                  value={affiliation}
+                  checked={form.affiliation === affiliation}
+                  onChange={() => setForm({ ...form, affiliation })}
+                  className="sr-only"
+                />
+                {translateOption(affiliation, t)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <Field label={t('emailAddress')} error={errors.email}>
           {(props) => (
             <Input

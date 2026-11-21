@@ -9,6 +9,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { LANGUAGES } from '../lib/mockData';
 import { MIN_PASSWORD_LENGTH } from '../lib/validation';
 import useSignOut from '../lib/useSignOut';
+import { accountLabel } from '../lib/roles';
 
 // Students get notifications about their own reports; admins get alerts about Severe reports.
 const NOTIFICATION_OPTIONS = [
@@ -69,7 +70,7 @@ export default function Profile() {
             </span>
             <div className="font-semibold">{user?.name}</div>
             <div className="break-all text-sm text-muted">{user?.email}</div>
-            <span className="mt-2 rounded-full bg-brand-500/15 px-2 py-0.5 text-xs text-accent">{translateOption(user?.role, t)}</span>
+            <span className="mt-2 rounded-full bg-brand-500/15 px-2 py-0.5 text-xs text-accent">{translateOption(accountLabel(user), t)}</span>
           </div>
           <button
             type="button"
@@ -86,7 +87,7 @@ export default function Profile() {
             <dl className="grid gap-4 text-sm sm:grid-cols-2">
               <div><dt className="mb-1 text-xs text-muted">{t('fullName')}</dt><dd>{user?.name}</dd></div>
               <div><dt className="mb-1 text-xs text-muted">{t('email')}</dt><dd className="break-all">{user?.email}</dd></div>
-              <div><dt className="mb-1 text-xs text-muted">{t('role')}</dt><dd>{translateOption(user?.role, t)}</dd></div>
+              <div><dt className="mb-1 text-xs text-muted">{t('role')}</dt><dd>{translateOption(accountLabel(user), t)}</dd></div>
             </dl>
           </section>
 

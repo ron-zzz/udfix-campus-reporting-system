@@ -70,8 +70,12 @@ async function mapReport(row) {
     status: normalizeStatus(row.status),
     anonymous: row.anonymous,
     language: row.language,
-    reporter: row.anonymous ? 'Anonymous' : (row.reporter_name || 'Student'),
+    reporter: row.anonymous ? 'Anonymous' : (row.reporter_name || 'Reporter'),
+    // Student, faculty or staff when submitted; null for anonymous and older reports.
+    reporterAffiliation: row.reporter_affiliation || null,
     date: mapDate(row.created_at),
+    // Full timestamp for showing times ("2 hours ago"); `date` stays the day, used for sorting and stats.
+    createdAt: row.created_at || null,
     aiConfidence: row.ai_confidence,
     isDuplicate: row.is_duplicate,
     needsReview: row.needs_review,
@@ -89,10 +93,15 @@ async function mapReport(row) {
         author: comment.author_name,
         text: comment.content,
         date: mapDate(comment.created_at),
+        createdAt: comment.created_at || null,
       })),
     timeline: (row.report_events || [])
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
-      .map((event) => ({ status: normalizeStatus(event.to_status), date: mapDate(event.created_at) })),
+      .map((event) => ({
+        status: normalizeStatus(event.to_status),
+        date: mapDate(event.created_at),
+        createdAt: event.created_at || null,
+      })),
   };
 }
 
@@ -106,6 +115,7 @@ function mapNotification(row) {
     reportId: row.report?.public_id || null,
     read: Boolean(row.read_at),
     date: mapDate(row.created_at),
+    createdAt: row.created_at || null,
   };
 }
 

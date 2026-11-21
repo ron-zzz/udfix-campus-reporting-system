@@ -2,9 +2,9 @@ import React from 'react';
 import { Check } from 'lucide-react';
 import { STATUSES, normalizeStatus } from '../lib/mockData';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
-import { formatDate } from '../lib/format';
+import { formatDateTime } from '../lib/format';
 
-// The three stages of a report, each marked done, current or upcoming, with the date it was reached.
+// The three stages of a report, each marked done, current or upcoming, with the date and time it was reached.
 export default function Timeline({ events = [], status }) {
   const { t, lang } = useLanguage();
   const currentIndex = Math.max(0, STATUSES.indexOf(normalizeStatus(status)));
@@ -12,7 +12,8 @@ export default function Timeline({ events = [], status }) {
 
   const reachedOn = (stage) => {
     const matches = events.filter((event) => normalizeStatus(event.status) === stage);
-    return matches.length ? matches[matches.length - 1].date : null;
+    const last = matches[matches.length - 1];
+    return last ? (last.createdAt || last.date) : null;
   };
 
   return (
@@ -49,7 +50,9 @@ export default function Timeline({ events = [], status }) {
                 <span className="sr-only"> ({t(state === 'done' ? 'timelineDone' : state === 'current' ? 'timelineCurrent' : 'timelineUpcoming')})</span>
               </div>
               <div className="text-sm text-muted">
-                {date ? formatDate(date, lang) : state === 'upcoming' ? t('timelineNotYet') : '—'}
+                {date
+                  ? <time dateTime={date}>{formatDateTime(date, lang)}</time>
+                  : state === 'upcoming' ? t('timelineNotYet') : '—'}
               </div>
             </div>
           </li>

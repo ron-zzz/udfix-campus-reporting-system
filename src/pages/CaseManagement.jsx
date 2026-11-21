@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { SearchX, ShieldAlert, Trash2 } from 'lucide-react';
+import { Camera, CheckCircle2, ClipboardList, SearchX, Timer, Trash2, Wrench } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
+import DashboardCard from '../components/DashboardCard.jsx';
+import PhotoGrid from '../components/PhotoGrid.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
 import ReportFilters from '../components/ReportFilters.jsx';
@@ -10,27 +12,51 @@ import Modal from '../components/Modal.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import RepairPhotoPicker from '../components/RepairPhotoPicker.jsx';
 import DeleteReportDialog from '../components/DeleteReportDialog.jsx';
+import ReviewBadge, { ReviewReason } from '../components/ReviewBadge.jsx';
 import { Field } from '../components/Field.jsx';
-import { PageLoader } from '../components/Spinner.jsx';
+import { TableSkeleton } from '../components/Skeleton.jsx';
+import TimeAgo from '../components/TimeAgo.jsx';
 import { reportLocation } from '../components/ReportCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { STATUSES, SEVERITIES, normalizeSeverity, normalizeStatus } from '../lib/mockData';
-import { applyReportFilters, useReportFilters } from '../lib/reportFilters';
-import { formatDate } from '../lib/format';
+import { REPORT_VIEWS, applyReportFilters, useReportFilters } from '../lib/reportFilters';
+import { averageResolutionDays } from '../lib/reportStats';
 import { canAdminDelete } from '../lib/roles';
+import { isPendingReview } from '../lib/review';
 
 const PAGE_SIZE = 10;
+const VIEW_LABELS = { active: 'tabActive', completed: 'tabCompleted', all: 'tabAll' };
 
+// Link to this page with the given tab or filters, e.g. casesLink({ view: 'completed' }).
+function casesLink(params = {}) {
+  const search = new URLSearchParams(params).toString();
+  return search ? `/admin/cases?${search}` : '/admin/cases';
+}
+
+// The single admin work page (it absorbed the old Repair Queue): opens on unresolved reports,
+// Severe first, with repair numbers, tabs, filters, and the manage / resolve / photo / delete actions.
 export default function CaseManagement() {
   const { reports, updateReport, addComment, addRepairEvidence, isLoading } = useReports();
   const { user } = useAuth();
   const [deletingReport, setDeletingReport] = useState(null);
   const { addToast } = useToast();
-  const { t, lang } = useLanguage();
-  const { filters, page, setFilter, setPage, clearFilters, hasActiveFilters } = useReportFilters();
+  const { t } = useLanguage();
+  const { filters, page, setFilter, setPage, clearFilters, hasActiveFilters } = useReportFilters({
+    defaultView: 'active',
+    defaultSort: 'severity',
+  });
+  const [viewingPhotos, setViewingPhotos] = useState(null);
+
+  // Summary numbers over every report (from the old Repair Queue).
+  const firstLoad = isLoading && reports.length === 0;
+  const activeCount = reports.filter((report) => normalizeStatus(report.status) !== 'Resolved').length;
+  const inProgressCount = reports.filter((report) => normalizeStatus(report.status) === 'In Progress').length;
+  const completedCount = reports.length - activeCount;
+  const avgDays = averageResolutionDays(reports);
+  const avgLabel = avgDays == null ? '—' : avgDays < 1 ? t('lessThanOneDay') : t('daysValue', { value: avgDays.toFixed(1) });
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState({ status: 'Under Review', severity: 'Mild', note: '' });
   const [resolving, setResolving] = useState(null);
@@ -105,8 +131,88 @@ export default function CaseManagement() {
     }
   };
 
+  const renderReporter = (report) => (
+    <span className="block text-xs text-muted">
+      {report.anonymous ? t('anonymous') : report.reporter}
+      {!report.anonymous && report.reporterAffiliation && ` · ${translateOption(report.reporterAffiliation, t)}`}
+    </span>
+  );
+
+  const renderDuplicateBadge = (report) => report.isDuplicate && (
+    <span className="rounded-full bg-pink-500/15 px-2 py-0.5 text-xs text-pink-700 dark:text-pink-400">{t('possibleDuplicate')}</span>
+  );
+
+  // Same buttons in the table and in the phone cards. In the table they stay on one line, with
+  // Delete as an icon button (named for screen readers and on hover) to save width.
+  const renderActions = (report, { className = 'justify-end', compact = false } = {}) => (
+    <div className={`flex gap-2 ${compact ? 'flex-nowrap' : 'flex-wrap'} ${className}`}>
+      <button type="button" onClick={() => openEdit(report)} className="btn btn-sm btn-secondary">
+        {t('manage')}<span className="sr-only"> {report.id}</span>
+      </button>
+      {report.status !== 'Resolved' && (
+        <button type="button" onClick={() => openResolve(report)} className="btn btn-sm btn-primary">
+          {t('resolve')}<span className="sr-only"> {report.id}</span>
+        </button>
+      )}
+      {(report.images > 0 || report.repairImages > 0) && (
+        <button
+          type="button"
+          onClick={() => setViewingPhotos(report)}
+          title={compact ? t('reporterPhotos') : undefined}
+          className={`btn btn-sm btn-secondary ${compact ? 'px-2' : ''}`}
+        >
+          <Camera size={14} aria-hidden="true" />
+          <span className={compact ? 'sr-only' : ''}>{t('reporterPhotos')}</span>
+          <span className="sr-only"> {report.id}</span>
+        </button>
+      )}
+      {canAdminDelete(user, report) && (
+        <button
+          type="button"
+          onClick={() => setDeletingReport(report)}
+          title={compact ? t('delete') : undefined}
+          className={`btn btn-sm border border-red-500/40 text-danger hover:bg-red-500/10 ${compact ? 'px-2' : ''}`}
+        >
+          <Trash2 size={14} aria-hidden="true" />
+          <span className={compact ? 'sr-only' : ''}>{t('delete')}</span>
+          <span className="sr-only"> {report.id}</span>
+        </button>
+      )}
+    </div>
+  );
+
+  // Phones and tablets: one card per report (two per row on tablets), so nothing scrolls sideways.
+  const renderCards = () => (
+    <ul className="grid gap-3 md:grid-cols-2 lg:hidden">
+      {paged.map((report) => {
+        const pending = isPendingReview(report);
+        return (
+          <li
+            key={report.id}
+            className={`card p-4 ${pending ? 'border-amber-500/60 border-l-4 border-l-amber-500 bg-amber-500/5' : ''}`}
+          >
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-mono text-accent">{report.id}</span>
+              <StatusBadge status={report.status} />
+              <SeverityBadge severity={report.severity} />
+              {pending && <ReviewBadge />}
+              {renderDuplicateBadge(report)}
+            </div>
+            <Link to={`/reports/${report.id}`} className="mt-2 block font-medium text-ink hover:underline">{report.title}</Link>
+            {renderReporter(report)}
+            <p className="mt-0.5 text-xs text-muted">
+              {reportLocation(report, t) || '—'} · <TimeAgo value={report.createdAt || report.date} />
+            </p>
+            {pending && <ReviewReason report={report} className="mt-1" />}
+            {renderActions(report, { className: 'mt-3 justify-start' })}
+          </li>
+        );
+      })}
+    </ul>
+  );
+
   const renderTable = () => {
-    if (isLoading && reports.length === 0) return <PageLoader label={t('loadingReports')} />;
+    if (isLoading && reports.length === 0) return <TableSkeleton rows={6} label={t('loadingReports')} />;
     if (paged.length === 0) {
       return (
         <div className="card">
@@ -119,76 +225,121 @@ export default function CaseManagement() {
       );
     }
     return (
-      <div className="card overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
+      <>
+      {renderCards()}
+      {/* Laptops and up. Four columns (five on wide screens) fit beside the sidebar without scrolling. */}
+      <div className="card hidden overflow-x-auto lg:block">
+        <table className="w-full text-sm">
           <caption className="sr-only">{t('caseTableCaption')}</caption>
           <thead>
             <tr className="border-b border-border text-left text-muted">
               <th scope="col" className="p-4 font-medium">{t('report')}</th>
-              <th scope="col" className="hidden p-4 font-medium md:table-cell">{t('category')}</th>
-              <th scope="col" className="hidden p-4 font-medium lg:table-cell">{t('location')}</th>
-              <th scope="col" className="hidden p-4 font-medium sm:table-cell">{t('dateSubmitted')}</th>
-              <th scope="col" className="p-4 font-medium">{t('severity')}</th>
-              <th scope="col" className="p-4 font-medium">{t('status')}</th>
-              <th scope="col" className="p-4 text-right font-medium">{t('actions')}</th>
+              <th scope="col" className="hidden p-4 font-medium xl:table-cell">{t('categoryAndLocation')}</th>
+              <th scope="col" className="p-4 font-medium">{t('severityAndStatus')}</th>
+              {/* Left-aligned and as narrow as its buttons, so the heading sits over a straight column of
+                  Manage buttons; the optional Photos and Delete buttons come last. */}
+              <th scope="col" className="w-px whitespace-nowrap p-4 text-left font-medium">{t('actions')}</th>
             </tr>
           </thead>
           <tbody>
-            {paged.map((report) => (
-              <tr key={report.id} className={`border-b border-border last:border-0 hover:bg-bg-soft/40 ${report.needsReview ? 'bg-amber-500/5' : ''}`}>
-                <td className="max-w-xs p-4">
+            {paged.map((report) => {
+              const pending = isPendingReview(report);
+              return (
+              <tr key={report.id} className={`border-b border-border last:border-0 hover:bg-bg-soft/40 ${pending ? 'bg-amber-500/5' : ''}`}>
+                <td className={`p-4 ${pending ? 'border-l-4 border-l-amber-500' : ''}`}>
                   <Link to={`/reports/${report.id}`} className="group block">
                     <span className="block font-mono text-xs text-accent">{report.id}</span>
                     <span className="block font-medium text-ink group-hover:underline">{report.title}</span>
                   </Link>
-                  <div className="mt-1 flex flex-wrap gap-1.5">
-                    {report.needsReview && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-semibold text-warning">
-                        <ShieldAlert size={12} aria-hidden="true" /> {t('needsReview')}
-                      </span>
-                    )}
-                    {report.isDuplicate && (
-                      <span className="rounded-full bg-pink-500/15 px-2 py-0.5 text-xs text-pink-700 dark:text-pink-400">{t('possibleDuplicate')}</span>
-                    )}
+                  <span className="block text-xs text-muted">
+                    {report.anonymous ? t('anonymous') : report.reporter}
+                    {!report.anonymous && report.reporterAffiliation && ` · ${translateOption(report.reporterAffiliation, t)}`}
+                    {' · '}<TimeAgo value={report.createdAt || report.date} />
+                  </span>
+                  {/* Category and location sit here when their own column is hidden (below xl). */}
+                  <span className="block text-xs text-muted xl:hidden">
+                    {translateOption(report.category, t)} · {reportLocation(report, t) || '—'}
+                  </span>
+                  {(pending || report.isDuplicate) && (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {pending && <ReviewBadge />}
+                      {renderDuplicateBadge(report)}
+                    </div>
+                  )}
+                  {pending && <ReviewReason report={report} lines={2} className="mt-1 max-w-md" />}
+                </td>
+                <td className="hidden p-4 xl:table-cell">
+                  <span className="block text-ink">{translateOption(report.category, t)}</span>
+                  <span className="block text-xs text-muted">{reportLocation(report, t) || '—'}</span>
+                </td>
+                <td className="p-4">
+                  <div className="flex flex-col items-start gap-1.5">
+                    <SeverityBadge severity={report.severity} />
+                    <StatusBadge status={report.status} />
                   </div>
                 </td>
-                <td className="hidden p-4 text-muted md:table-cell">{translateOption(report.category, t)}</td>
-                <td className="hidden p-4 text-muted lg:table-cell">{reportLocation(report, t) || '—'}</td>
-                <td className="hidden whitespace-nowrap p-4 text-muted sm:table-cell">{formatDate(report.date, lang)}</td>
-                <td className="p-4"><SeverityBadge severity={report.severity} /></td>
-                <td className="p-4"><StatusBadge status={report.status} /></td>
-                <td className="p-4 text-right">
-                  <div className="flex justify-end gap-2">
-                    <button type="button" onClick={() => openEdit(report)} className="btn btn-sm btn-secondary">
-                      {t('manage')}<span className="sr-only"> {report.id}</span>
-                    </button>
-                    {report.status !== 'Resolved' && (
-                      <button type="button" onClick={() => openResolve(report)} className="btn btn-sm btn-primary">
-                        {t('resolve')}<span className="sr-only"> {report.id}</span>
-                      </button>
-                    )}
-                    {canAdminDelete(user, report) && (
-                      <button
-                        type="button"
-                        onClick={() => setDeletingReport(report)}
-                        className="btn btn-sm border border-red-500/40 text-danger hover:bg-red-500/10"
-                      >
-                        <Trash2 size={14} aria-hidden="true" /> {t('delete')}<span className="sr-only"> {report.id}</span>
-                      </button>
-                    )}
-                  </div>
-                </td>
+                <td className="w-px whitespace-nowrap p-4">{renderActions(report, { compact: true, className: 'justify-start' })}</td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
+      </>
     );
   };
 
   return (
     <div>
       <PageHeader title={t('caseManagement')} subtitle={t('caseManagementSubtitle')} />
+
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <DashboardCard loading={firstLoad} label={t('activeTasks')} value={activeCount} icon={<ClipboardList size={18} />} to={casesLink()} />
+        <DashboardCard
+          loading={firstLoad}
+          label={t('inProgress')}
+          value={inProgressCount}
+          icon={<Wrench size={18} />}
+          iconBg="bg-sky-500/15"
+          iconColor="text-info"
+          to={casesLink({ status: 'In Progress' })}
+        />
+        <DashboardCard
+          loading={firstLoad}
+          label={t('completed')}
+          value={completedCount}
+          icon={<CheckCircle2 size={18} />}
+          iconBg="bg-emerald-500/15"
+          iconColor="text-success"
+          to={casesLink({ view: 'completed' })}
+        />
+        <DashboardCard
+          loading={firstLoad}
+          label={t('avgRepairTime')}
+          value={avgLabel}
+          hint={t('avgRepairTimeHint')}
+          icon={<Timer size={18} />}
+          iconBg="bg-amber-500/15"
+          iconColor="text-warning"
+        />
+      </div>
+
+      {/* Tabs by progress; the filters below narrow down the chosen tab. */}
+      <div role="group" aria-label={t('filterTasks')} className="mb-4 flex flex-wrap gap-2">
+        {REPORT_VIEWS.map((view) => (
+          <button
+            key={view}
+            type="button"
+            aria-pressed={filters.view === view}
+            onClick={() => setFilter('view', view)}
+            className={`rounded-full px-3 py-1.5 text-sm transition ${
+              filters.view === view ? 'bg-brand-600 text-white' : 'border border-border text-muted hover:bg-bg-soft hover:text-ink'
+            }`}
+          >
+            {t(VIEW_LABELS[view])}
+          </button>
+        ))}
+      </div>
 
       <ReportFilters
         filters={filters}
@@ -204,6 +355,32 @@ export default function CaseManagement() {
       <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
 
       <DeleteReportDialog report={deletingReport} onClose={() => setDeletingReport(null)} />
+
+      <Modal
+        open={!!viewingPhotos}
+        onClose={() => setViewingPhotos(null)}
+        title={`${t('reporterPhotos')} — ${viewingPhotos?.id || ''}`}
+      >
+        {viewingPhotos && (
+          <div className="space-y-5">
+            {viewingPhotos.imageFiles?.length > 0 && (
+              <section>
+                <h3 className="mb-2 text-sm font-semibold">{t('reporterPhotosHeading')}</h3>
+                <PhotoGrid images={viewingPhotos.imageFiles} />
+              </section>
+            )}
+            {viewingPhotos.repairFiles?.length > 0 && (
+              <section>
+                <h3 className="mb-2 text-sm font-semibold">{t('repairEvidence')}</h3>
+                <PhotoGrid images={viewingPhotos.repairFiles} />
+              </section>
+            )}
+            {!viewingPhotos.imageFiles?.length && !viewingPhotos.repairFiles?.length && (
+              <p className="text-sm text-muted">{t('noEvidenceImages')}</p>
+            )}
+          </div>
+        )}
+      </Modal>
 
       <Modal
         open={!!editing}

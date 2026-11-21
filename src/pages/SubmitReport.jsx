@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { CATEGORIES, SEVERITY_COLOR, normalizeSeverity } from '../lib/mockData';
+import { categoryIcon } from '../lib/categoryIcons';
 import { getAIAssessment } from '../lib/aiClient';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { reportsPathFor } from '../lib/roles';
@@ -287,7 +288,7 @@ export default function SubmitReport() {
         severity: finalSeverity,
         anonymous: form.anonymous,
         language: form.language,
-        reporter: form.anonymous ? 'Anonymous' : user?.name || 'Student',
+        reporter: form.anonymous ? 'Anonymous' : user?.name || 'Reporter',
         aiConfidence: assessment?.confidence ?? null,
         isDuplicate,
         needsReview: Boolean(finalAssessment?.needsReview),
@@ -468,17 +469,19 @@ export default function SubmitReport() {
                   <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {CATEGORIES.map((category) => {
                       const selected = form.category === category;
+                      const Icon = categoryIcon(category);
                       return (
                         <button
                           type="button"
                           key={category}
                           aria-pressed={selected}
                           onClick={() => update({ category })}
-                          className={`rounded-xl border px-3 py-2 text-left text-sm transition ${
-                            selected ? 'border-brand-500 bg-brand-500/10 font-medium text-accent' : 'border-border text-muted hover:bg-bg-soft hover:text-ink'
+                          className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition ${
+                            selected ? 'border-brand-500 bg-brand-500/10 font-medium text-accent' : 'border-control text-muted hover:bg-bg-soft hover:text-ink'
                           }`}
                         >
-                          {translateOption(category, t)}
+                          <Icon size={16} aria-hidden="true" className="shrink-0" />
+                          <span className="min-w-0">{translateOption(category, t)}</span>
                         </button>
                       );
                     })}
@@ -542,7 +545,7 @@ export default function SubmitReport() {
                           data-invalid={errors.severity && index === 0 ? 'true' : undefined}
                           onClick={() => update({ severity })}
                           className={`rounded-xl border p-3 text-left transition ${
-                            selected ? SEVERITY_SELECTED[severity] : errors.severity ? 'border-red-500/50 hover:bg-bg-soft' : 'border-border hover:bg-bg-soft'
+                            selected ? SEVERITY_SELECTED[severity] : errors.severity ? 'border-red-500/50 hover:bg-bg-soft' : 'border-control hover:bg-bg-soft'
                           }`}
                         >
                           <span className={`flex items-center gap-2 text-sm font-semibold ${SEVERITY_COLOR[severity].text}`}>

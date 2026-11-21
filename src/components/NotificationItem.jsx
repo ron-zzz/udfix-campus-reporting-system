@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { Bell, CheckCircle2, AlertTriangle, Info, Copy } from 'lucide-react';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
-import { formatRelativeDay } from '../lib/format';
+import TimeAgo from './TimeAgo.jsx';
 import { listItem } from '../lib/transitions';
 
 const ICONS = {
@@ -30,7 +30,7 @@ export function useOpenNotification() {
 }
 
 const NotificationItem = forwardRef(function NotificationItem({ notification, onOpen, onMarkRead, compact = false }, ref) {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const [Icon, iconColor] = ICONS[notification.type] || [Bell, 'text-muted'];
   const critical = isCriticalNotification(notification);
   const unread = !notification.read;
@@ -56,7 +56,7 @@ const NotificationItem = forwardRef(function NotificationItem({ notification, on
         {notification.author && <span className="mt-0.5 block text-xs text-muted">{t('fromAuthor', { author: notification.author })}</span>}
         <span className="mt-0.5 block text-sm text-muted">{notification.body}</span>
         <span className="mt-1 block text-xs text-muted">
-          {formatRelativeDay(notification.date, lang)}
+          <TimeAgo value={notification.createdAt || notification.date} />
           {notification.reportId && <> · <span className="text-accent">{t('openReport')}</span></>}
         </span>
       </button>

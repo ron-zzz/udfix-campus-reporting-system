@@ -10,7 +10,7 @@ import LanguageToggle from './LanguageToggle.jsx';
 import NotificationItem, { useOpenNotification } from './NotificationItem.jsx';
 import useDismiss from '../lib/useDismiss';
 import useSignOut from '../lib/useSignOut';
-import { accountPathFor, reportsPathFor } from '../lib/roles';
+import { accountLabel, accountPathFor, reportsPathFor } from '../lib/roles';
 import { fast } from '../lib/transitions';
 
 const MENU_MOTION = {
@@ -168,7 +168,7 @@ export default function Topbar({ onMenuClick, menuButtonRef, menuOpen = false })
                   <div className="border-b border-border px-4 py-3">
                     <div className="truncate text-sm font-medium">{user?.name}</div>
                     {user?.email && <div className="truncate text-xs text-muted">{user.email}</div>}
-                    <div className="mt-1 text-xs text-muted">{translateOption(role, t)}</div>
+                    <div className="mt-1 text-xs text-muted">{translateOption(accountLabel(user), t)}</div>
                   </div>
                   <button
                     type="button"
