@@ -7,7 +7,7 @@ import { normalizeSeverity, normalizeStatus } from '../lib/mockData';
 const ReportsContext = createContext(null);
 const REPORT_SELECT = `
   *,
-  report_comments(id, author_name, content, created_at),
+  report_comments(id, author_id, author_name, content, created_at),
   report_events(id, from_status, to_status, created_at),
   report_images(id, storage_path, file_name)
 `;
@@ -25,13 +25,19 @@ function getErrorMessage(error, fallback) {
 }
 
 async function mapReport(row) {
-  const imageResults = await Promise.all((row.report_images || []).map(async (image) => {
-    const { data, error } = await supabase.storage
-      .from('report-evidence')
-      .createSignedUrl(image.storage_path, 3600);
-    if (error) throw error;
-    return { id: image.id, name: image.file_name, url: data.signedUrl, storagePath: image.storage_path };
-  }));
+  // One unreadable image must not stop the whole report list from loading, so failures are skipped.
+  const imageResults = (await Promise.all((row.report_images || []).map(async (image) => {
+    try {
+      const { data, error } = await supabase.storage
+        .from('report-evidence')
+        .createSignedUrl(image.storage_path, 3600);
+      if (error) throw error;
+      return { id: image.id, name: image.file_name, url: data.signedUrl, storagePath: image.storage_path };
+    } catch (error) {
+      console.error(`Could not load evidence image ${image.storage_path}:`, error);
+      return null;
+    }
+  }))).filter(Boolean);
 
   return {
     id: row.public_id,
@@ -62,6 +68,7 @@ async function mapReport(row) {
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
       .map((comment) => ({
         id: comment.id,
+        authorId: comment.author_id,
         author: comment.author_name,
         text: comment.content,
         date: mapDate(comment.created_at),

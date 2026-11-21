@@ -1,32 +1,38 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Search, ArrowUpDown } from 'lucide-react';
+import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 
-export function TextSearch({ value, onChange, placeholder }) {
+export function TextSearch({ value, onChange, placeholder, label }) {
+  const id = useId();
   return (
-    <div className="relative">
-      <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="w-full bg-bg-soft border border-border rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-brand-500"
-      />
+    <div>
+      <label htmlFor={id} className="sr-only">{label || placeholder}</label>
+      <div className="relative">
+        <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+        <input
+          id={id}
+          type="search"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          className="input pl-9"
+        />
+      </div>
     </div>
   );
 }
 
+// Filter dropdown with an "All" option; option values stay in English, labels are translated.
 export function Select({ label, value, onChange, options }) {
+  const { t } = useLanguage();
+  const id = useId();
   return (
     <div>
-      {label && <div className="text-xs text-muted mb-1">{label}</div>}
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500"
-      >
-        <option value="All">All</option>
-        {options.map((o) => (
-          <option key={o} value={o}>{o}</option>
+      <label htmlFor={id} className="mb-1 block text-xs text-muted">{label}</label>
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className="input">
+        <option value="All">{t('filterAll')}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>{translateOption(option, t)}</option>
         ))}
       </select>
     </div>
@@ -34,16 +40,16 @@ export function Select({ label, value, onChange, options }) {
 }
 
 export function SortSelect({ value, onChange, options }) {
+  const { t } = useLanguage();
+  const id = useId();
   return (
     <div>
-      <div className="text-xs text-muted mb-1 flex items-center gap-1"><ArrowUpDown size={12}/> Sort by</div>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>{o.label}</option>
+      <label htmlFor={id} className="mb-1 flex items-center gap-1 text-xs text-muted">
+        <ArrowUpDown size={12} aria-hidden="true" /> {t('sortBy')}
+      </label>
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className="input">
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>{option.label}</option>
         ))}
       </select>
     </div>

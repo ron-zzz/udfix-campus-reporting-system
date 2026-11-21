@@ -1,196 +1,386 @@
-import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Building2, Calendar, Sparkles, Send, ShieldAlert } from 'lucide-react';
+import React, { useEffect, useId, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Building2, Calendar, Sparkles, Send, ShieldAlert, SearchX, ExternalLink, MessageSquare } from 'lucide-react';
 import StatusBadge from '../components/StatusBadge.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
 import Timeline from '../components/Timeline.jsx';
+import Modal from '../components/Modal.jsx';
+import EmptyState from '../components/EmptyState.jsx';
+import { Field } from '../components/Field.jsx';
+import { PageLoader } from '../components/Spinner.jsx';
 import { ConfidenceBlock } from '../components/AIAssessmentCard.jsx';
+import { reportLocation } from '../components/ReportCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 import { useLanguage, translateOption, describeReviewReason, describePhotoCheck } from '../context/LanguageContext.jsx';
+import { STATUSES, SEVERITIES, normalizeSeverity, normalizeStatus } from '../lib/mockData';
+import { isStaff, reportsPathFor } from '../lib/roles';
+import { formatDate } from '../lib/format';
+
+function StaffActions({ report, canEditSeverity }) {
+  const { updateReport, addComment } = useReports();
+  const { addToast } = useToast();
+  const { t } = useLanguage();
+  const [status, setStatus] = useState(normalizeStatus(report.status));
+  const [severity, setSeverity] = useState(normalizeSeverity(report.severity));
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setStatus(normalizeStatus(report.status));
+    setSeverity(normalizeSeverity(report.severity));
+  }, [report.status, report.severity]);
+
+  const changes = {};
+  if (status !== normalizeStatus(report.status)) changes.status = status;
+  if (canEditSeverity && severity !== normalizeSeverity(report.severity)) changes.severity = severity;
+  const dirty = Object.keys(changes).length > 0 || note.trim() !== '';
+
+  const save = async () => {
+    if (!dirty || saving) return;
+    setSaving(true);
+    try {
+      if (Object.keys(changes).length && !(await updateReport(report.id, changes))) return;
+      if (note.trim() && !(await addComment(report.id, null, note.trim()))) return;
+      setNote('');
+      addToast(t('caseUpdated', { id: report.id }), 'success');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="card p-5">
+      <h2 className="mb-4 font-semibold">{t('manageReport')}</h2>
+      <div className="space-y-4">
+        <Field label={t('status')}>
+          {(props) => (
+            <select {...props} value={status} onChange={(event) => setStatus(event.target.value)} className="input">
+              {STATUSES.map((value) => <option key={value} value={value}>{translateOption(value, t)}</option>)}
+            </select>
+          )}
+        </Field>
+        {canEditSeverity && (
+          <Field label={t('severity')}>
+            {(props) => (
+              <select {...props} value={severity} onChange={(event) => setSeverity(event.target.value)} className="input">
+                {SEVERITIES.map((value) => <option key={value} value={value}>{translateOption(value, t)}</option>)}
+              </select>
+            )}
+          </Field>
+        )}
+        <Field label={<>{t('noteForReporter')} <span className="font-normal text-muted">({t('optional')})</span></>} hint={t('noteForReporterHint')}>
+          {(props) => <textarea {...props} rows={3} value={note} onChange={(event) => setNote(event.target.value)} className="input" />}
+        </Field>
+        <button type="button" onClick={save} disabled={!dirty || saving} className="btn btn-primary w-full">
+          {saving ? t('saving') : t('saveChanges')}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function StatusPanel({ report, staff, canEditSeverity }) {
+  const { t } = useLanguage();
+  return (
+    <div className="space-y-6">
+      {staff && <StaffActions report={report} canEditSeverity={canEditSeverity} />}
+      <section className="card p-5">
+        <h2 className="mb-4 font-semibold">{t('statusTimeline')}</h2>
+        <Timeline events={report.timeline || []} status={report.status} />
+      </section>
+    </div>
+  );
+}
 
 export default function ReportDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { reports, addComment, isLoading } = useReports();
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const commentId = useId();
   const [comment, setComment] = useState('');
+  const [postingComment, setPostingComment] = useState(false);
+  const [lightbox, setLightbox] = useState(null);
 
-  const report = reports.find((r) => r.id === id);
-  const reportLocation = report?.zone
-    ? [translateOption(report.zone, t), report.floor, report.room].filter(Boolean).join(' · ')
-    : [report?.building, report?.floor, report?.room].filter(Boolean).join(' · ');
+  const staff = isStaff(user?.role);
+  const listPath = reportsPathFor(user?.role);
+  const report = reports.find((item) => item.id === id);
 
-  if (isLoading) {
-    return <div className="text-center py-20 text-muted">Loading report…</div>;
-  }
+  // Go back inside the app when possible; when the page was opened directly (link, notification), go to the list.
+  const goBack = () => {
+    if (location.key !== 'default') navigate(-1);
+    else navigate(listPath);
+  };
+
+  // Only show the loader on first load, so posting a comment doesn't blank the page.
+  if (isLoading && !report) return <PageLoader label={t('loadingReport')} />;
 
   if (!report) {
     return (
-      <div className="text-center py-20">
-        <p className="text-muted mb-4">Report not found.</p>
-        <button onClick={() => navigate('/report-tracking')} className="text-brand-400 hover:underline">Back to Report Tracking</button>
-      </div>
+      <EmptyState
+        icon={SearchX}
+        title={t('reportNotFound')}
+        description={t('reportNotFoundBody')}
+        action={<Link to={listPath} className="btn btn-primary">{t('backToReports')}</Link>}
+      />
     );
   }
 
-  const submitComment = async () => {
-    if (!comment.trim()) return;
-    const saved = await addComment(report.id, user?.name || 'You', comment.trim());
-    if (saved) setComment('');
+  const submitComment = async (event) => {
+    event?.preventDefault();
+    const text = comment.trim();
+    if (!text || postingComment) return;
+    setPostingComment(true);
+    try {
+      const saved = await addComment(report.id, user?.name || 'You', text);
+      if (saved) setComment('');
+    } finally {
+      setPostingComment(false);
+    }
   };
 
   const ai = report.aiAssessment;
-  const reviewReasonTexts = (ai?.reviewReasons || [])
-    .map((reason) => describeReviewReason(reason, t))
-    .filter(Boolean);
+  const reviewReasonTexts = (ai?.reviewReasons || []).map((reason) => describeReviewReason(reason, t)).filter(Boolean);
+  const viewerIsOwner = report.ownerId === user?.id;
+  const duplicateTarget = report.duplicateOf
+    ? reports.find((item) => item.id === report.duplicateOf || item.databaseId === report.duplicateOf)
+    : null;
+
+  const commentAuthor = (entry) => {
+    const byReporter = entry.authorId && entry.authorId === report.ownerId;
+    // Keep an anonymous reporter anonymous to everyone except themselves.
+    const name = byReporter && report.anonymous && !viewerIsOwner ? t('anonymousReporter') : (entry.author || t('user'));
+    return { name, role: entry.authorId ? (byReporter ? t('reporterRole') : t('staffRole')) : null };
+  };
 
   return (
     <div>
-      <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-muted hover:text-ink text-sm mb-4">
-        <ArrowLeft size={16} /> Back
+      <button type="button" onClick={goBack} className="mb-4 inline-flex items-center gap-1 rounded-lg text-sm text-muted transition hover:text-ink">
+        <ArrowLeft size={16} aria-hidden="true" /> {t('back')}
       </button>
 
-      {report.needsReview && (
-        <div className="mb-4 bg-amber-500/10 border border-amber-500/40 text-amber-400 rounded-xl p-3 text-sm">
+      {staff && report.needsReview && (
+        <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-warning">
           <div className="flex items-center gap-2 font-medium">
-            <ShieldAlert size={16} /> The AI suggestion for this report needs staff review.
+            <ShieldAlert size={16} aria-hidden="true" /> {t('aiNeedsStaffReviewBanner')}
           </div>
           {reviewReasonTexts.length > 0 && (
-            <ul className="mt-1 ml-6 list-disc space-y-0.5">
+            <ul className="ml-6 mt-1 list-disc space-y-0.5">
               {reviewReasonTexts.map((text) => <li key={text}>{text}</li>)}
             </ul>
           )}
         </div>
       )}
 
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap mb-2">
-            <span className="text-brand-400 font-mono text-sm">{report.id}</span>
-            <StatusBadge status={report.status} />
-            <SeverityBadge severity={report.severity} />
-            {report.needsReview && (
-              <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-xs font-semibold flex items-center gap-1">
-                <ShieldAlert size={12} /> {t('needsReview')}
-              </span>
-            )}
-          </div>
-          <h1 className="text-2xl font-bold">{report.title}</h1>
+      <div className="mb-6">
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <span className="font-mono text-sm text-accent">{report.id}</span>
+          <StatusBadge status={report.status} />
+          <SeverityBadge severity={report.severity} />
+          {staff && report.needsReview && (
+            <span className="flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-semibold text-warning">
+              <ShieldAlert size={12} aria-hidden="true" /> {t('needsReview')}
+            </span>
+          )}
         </div>
+        <h1 className="text-2xl font-bold">{report.title}</h1>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-bg-card border border-border rounded-2xl p-5">
-            <h3 className="font-semibold mb-3">Report Information</h3>
-            <p className="text-muted text-sm mb-4">{report.description}</p>
-            <div className="grid sm:grid-cols-2 gap-4 text-sm">
-              <div><div className="text-muted text-xs mb-1">Category</div><div>{report.category}</div></div>
-              <div><div className="text-muted text-xs mb-1 flex items-center gap-1"><Building2 size={12}/> Location</div><div>{reportLocation}</div></div>
-              {report.locationDetails && <div><div className="text-muted text-xs mb-1">Additional Location Details</div><div>{report.locationDetails}</div></div>}
-              <div><div className="text-muted text-xs mb-1 flex items-center gap-1"><Calendar size={12}/> Date Submitted</div><div>{report.date}</div></div>
-              <div><div className="text-muted text-xs mb-1">Reporter</div><div>{report.anonymous ? 'Anonymous' : report.reporter}</div></div>
-              {report.isDuplicate && (
-                <div><div className="text-muted text-xs mb-1">Duplicate Of</div><div className="text-pink-400">{report.duplicateOf || 'Under review'}</div></div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <section className="card p-5">
+            <h2 className="mb-3 font-semibold">{t('reportInformation')}</h2>
+            <p className="mb-5 whitespace-pre-line text-sm text-ink">{report.description}</p>
+            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="mb-1 text-xs text-muted">{t('category')}</dt>
+                <dd>{translateOption(report.category, t)}</dd>
+              </div>
+              <div>
+                <dt className="mb-1 flex items-center gap-1 text-xs text-muted"><Building2 size={12} aria-hidden="true" /> {t('location')}</dt>
+                <dd>{reportLocation(report, t) || t('notSpecified')}</dd>
+              </div>
+              {report.locationDetails && (
+                <div>
+                  <dt className="mb-1 text-xs text-muted">{t('additionalLocationDetails')}</dt>
+                  <dd className="whitespace-pre-line">{report.locationDetails}</dd>
+                </div>
               )}
-            </div>
-          </div>
+              <div>
+                <dt className="mb-1 flex items-center gap-1 text-xs text-muted"><Calendar size={12} aria-hidden="true" /> {t('dateSubmitted')}</dt>
+                <dd>{formatDate(report.date, lang)}</dd>
+              </div>
+              <div>
+                <dt className="mb-1 text-xs text-muted">{t('reporter')}</dt>
+                <dd>{report.anonymous ? t('anonymous') : report.reporter}</dd>
+              </div>
+              {report.isDuplicate && (
+                <div>
+                  <dt className="mb-1 text-xs text-muted">{t('duplicateOfLabel')}</dt>
+                  <dd>
+                    {duplicateTarget
+                      ? <Link to={`/reports/${duplicateTarget.id}`} className="link">{duplicateTarget.id} · {duplicateTarget.title}</Link>
+                      : <span className="text-pink-700 dark:text-pink-400">{report.duplicateOf || t('underReviewShort')}</span>}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
 
           {report.images > 0 && (
-            <div className="bg-bg-card border border-border rounded-2xl p-5">
-              <h3 className="font-semibold mb-3">Evidence Images</h3>
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                {report.imageFiles.map((image) => (
-                  <a key={image.id} href={image.url} target="_blank" rel="noreferrer" className="block">
-                    <img src={image.url} alt={image.name} className="h-24 w-full rounded-xl border border-border object-cover" />
-                  </a>
+            <section className="card p-5">
+              <h2 className="mb-3 font-semibold">{t('evidenceImages')}</h2>
+              <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                {(report.imageFiles || []).map((image) => (
+                  <li key={image.id}>
+                    <button
+                      type="button"
+                      onClick={() => setLightbox(image)}
+                      aria-label={t('viewImage', { name: image.name })}
+                      className="block w-full overflow-hidden rounded-xl border border-border transition hover:opacity-90"
+                    >
+                      <img src={image.url} alt="" className="h-24 w-full object-cover" />
+                    </button>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            </section>
           )}
 
-          <div className="bg-bg-card border border-border rounded-2xl p-5">
-            <h3 className="font-semibold mb-2 flex items-center gap-2"><Sparkles size={16} className="text-brand-400"/> AI Assessment</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
-              {ai?.severityThreshold != null ? (
+          <div className="lg:hidden">
+            <StatusPanel report={report} staff={staff} canEditSeverity={user?.role === 'admin'} />
+          </div>
+
+          {staff && (
+            <section className="card p-5">
+              <h2 className="mb-3 flex items-center gap-2 font-semibold">
+                <Sparkles size={16} className="text-accent" aria-hidden="true" /> {t('aiAssessmentHeading')}
+              </h2>
+              {ai || report.aiConfidence != null ? (
                 <>
-                  <ConfidenceBlock
-                    label={t('categoryConfidence')}
-                    value={ai.categoryConfidence}
-                    threshold={ai.categoryThreshold}
-                    runnerUp={ai.categoryRunnerUp}
-                  />
-                  <ConfidenceBlock
-                    label={t('severityConfidence')}
-                    value={report.aiConfidence}
-                    threshold={ai.severityThreshold}
-                    runnerUp={ai.severityRunnerUp}
-                  >
-                    {ai.textSeverityConfidence != null && ai.textSeverityConfidence !== report.aiConfidence && (
-                      <div className="text-muted text-xs">{t('textModel')}: {ai.textSeverityConfidence}%</div>
+                  <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+                    {ai?.severityThreshold != null ? (
+                      <>
+                        <ConfidenceBlock label={t('categoryConfidence')} value={ai.categoryConfidence} threshold={ai.categoryThreshold} runnerUp={ai.categoryRunnerUp} />
+                        <ConfidenceBlock label={t('severityConfidence')} value={report.aiConfidence} threshold={ai.severityThreshold} runnerUp={ai.severityRunnerUp}>
+                          {ai.textSeverityConfidence != null && ai.textSeverityConfidence !== report.aiConfidence && (
+                            <div className="text-xs text-muted">{t('textModel')}: {ai.textSeverityConfidence}%</div>
+                          )}
+                        </ConfidenceBlock>
+                      </>
+                    ) : (
+                      // Reports saved before per-model thresholds: one combined score.
+                      <ConfidenceBlock label={t('confidence')} value={report.aiConfidence}>
+                        {ai?.textConfidence != null && ai.textConfidence !== report.aiConfidence && (
+                          <div className="text-xs text-muted">{t('textModel')}: {ai.textConfidence}%</div>
+                        )}
+                      </ConfidenceBlock>
                     )}
-                  </ConfidenceBlock>
+                    {ai && (
+                      <div>
+                        <div className="mb-1 text-xs text-muted">{t('photoCheck')}</div>
+                        <div>{describePhotoCheck(ai, t)}</div>
+                      </div>
+                    )}
+                    {ai?.reporterSeverity && (
+                      <div>
+                        <div className="mb-1 text-xs text-muted">{t('reporterSeverity')}</div>
+                        <SeverityBadge severity={ai.reporterSeverity} />
+                      </div>
+                    )}
+                    <div>
+                      <div className="mb-1 text-xs text-muted">{t('possibleDuplicate')}</div>
+                      <div>{report.isDuplicate ? t('yes') : t('no')}</div>
+                    </div>
+                    <div>
+                      <div className="mb-1 text-xs text-muted">{t('staffReview')}</div>
+                      <div>{report.needsReview ? t('reviewNeeded') : t('reviewNotNeeded')}</div>
+                    </div>
+                  </div>
+                  {ai?.photo?.observation && (
+                    <p className="mt-3 text-xs text-muted">{t('photoObservation', { text: ai.photo.observation })}</p>
+                  )}
                 </>
               ) : (
-                // Reports saved before per-model thresholds: one combined score.
-                <ConfidenceBlock label={t('confidence')} value={report.aiConfidence}>
-                  {ai?.textConfidence != null && ai.textConfidence !== report.aiConfidence && (
-                    <div className="text-muted text-xs">{t('textModel')}: {ai.textConfidence}%</div>
-                  )}
-                </ConfidenceBlock>
+                <p className="text-sm text-muted">{t('noAiAssessment')}</p>
               )}
-              {ai && (
-                <div><div className="text-muted text-xs mb-1">{t('photoCheck')}</div><div>{describePhotoCheck(ai, t)}</div></div>
-              )}
-              {ai?.reporterSeverity && (
-                <div><div className="text-muted text-xs mb-1">Reporter's severity</div><SeverityBadge severity={ai.reporterSeverity} /></div>
-              )}
-              <div><div className="text-muted text-xs mb-1">Possible Duplicate</div><div>{report.isDuplicate ? 'Yes' : 'No'}</div></div>
-              <div><div className="text-muted text-xs mb-1">Staff review</div><div>{report.needsReview ? 'Needed' : 'Not needed'}</div></div>
-            </div>
-            {ai?.photo?.observation && (
-              <p className="text-muted text-xs mt-3">Photo: {ai.photo.observation}</p>
+            </section>
+          )}
+
+          <section className="card p-5" aria-labelledby={`${commentId}-heading`}>
+            <h2 id={`${commentId}-heading`} className="mb-4 font-semibold">{t('comments')}</h2>
+            {(report.comments || []).length === 0 ? (
+              <p className="mb-4 flex items-center gap-2 text-sm text-muted">
+                <MessageSquare size={14} aria-hidden="true" /> {t('noCommentsYet')}
+              </p>
+            ) : (
+              <ul className="mb-5 space-y-4">
+                {report.comments.map((entry, index) => {
+                  const author = commentAuthor(entry);
+                  return (
+                    <li key={entry.id || index} className="flex gap-3">
+                      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-xs font-bold text-accent">
+                        {author.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
+                          {author.name}
+                          {author.role && (
+                            <span className="rounded-full bg-bg-soft px-2 py-0.5 text-[11px] font-medium text-muted">{author.role}</span>
+                          )}
+                          <span className="text-xs font-normal text-muted">{formatDate(entry.date, lang)}</span>
+                        </div>
+                        <p className="whitespace-pre-line break-words text-sm text-muted">{entry.text}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-          </div>
-
-          <div className="bg-bg-card border border-border rounded-2xl p-5">
-            <h3 className="font-semibold mb-4">Comments</h3>
-            <div className="space-y-4 mb-4">
-              {(report.comments || []).length === 0 && <p className="text-muted text-sm">No comments yet.</p>}
-              {(report.comments || []).map((c, i) => (
-                <div key={i} className="flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-brand-500/15 text-brand-400 flex items-center justify-center text-xs font-bold shrink-0">
-                    {(c.author || 'User').split(' ').map((p) => p[0]).join('').slice(0, 2)}
-                  </div>
-                  <div>
-                    <div className="text-sm font-medium">{c.author || 'User'} <span className="text-muted font-normal text-xs">· {c.date}</span></div>
-                    <div className="text-sm text-muted">{c.text}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="flex gap-2">
-              <input
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && submitComment()}
-                placeholder="Add a comment..."
-                className="flex-1 bg-bg-soft border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-brand-500"
-              />
-              <button onClick={submitComment} className="bg-brand-600 hover:bg-brand-500 text-white px-4 rounded-xl flex items-center gap-1">
-                <Send size={14} />
+            <form onSubmit={submitComment} className="flex flex-col gap-2 sm:flex-row sm:items-start">
+              <div className="flex-1">
+                <label htmlFor={commentId} className="sr-only">{t('addComment')}</label>
+                <textarea
+                  id={commentId}
+                  rows={2}
+                  maxLength={5000}
+                  value={comment}
+                  onChange={(event) => setComment(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) submitComment(event);
+                  }}
+                  placeholder={t('addCommentPlaceholder')}
+                  aria-describedby={`${commentId}-hint`}
+                  className="input resize-y"
+                />
+                <p id={`${commentId}-hint`} className="field-hint">{t('commentShortcutHint')}</p>
+              </div>
+              <button type="submit" disabled={!comment.trim() || postingComment} className="btn btn-primary">
+                <Send size={14} aria-hidden="true" /> {postingComment ? t('sending') : t('send')}
               </button>
-            </div>
-          </div>
+            </form>
+          </section>
         </div>
 
-        <div className="bg-bg-card border border-border rounded-2xl p-5 h-fit">
-          <h3 className="font-semibold mb-4">Status Timeline</h3>
-          <Timeline steps={report.timeline || []} />
-        </div>
+        <aside className="hidden lg:block">
+          <StatusPanel report={report} staff={staff} canEditSeverity={user?.role === 'admin'} />
+        </aside>
       </div>
+
+      <Modal open={!!lightbox} onClose={() => setLightbox(null)} title={lightbox?.name || t('evidenceImages')} size="xl">
+        {lightbox && (
+          <div className="space-y-3">
+            <img src={lightbox.url} alt={lightbox.name} className="max-h-[65vh] w-full rounded-xl object-contain" />
+            <a href={lightbox.url} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1 text-sm">
+              <ExternalLink size={14} aria-hidden="true" /> {t('openOriginal')}
+            </a>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

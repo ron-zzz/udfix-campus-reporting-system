@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { loadJSON, saveJSON } from '../lib/storage';
 
 const LanguageContext = createContext(null);
@@ -30,7 +30,7 @@ const STRINGS = {
     helpAndSupport: 'Help & Support', helpSubtitle: 'Answers to common questions and ways to reach us.', contactSupport: 'Contact Support',
     howDoISubmit: 'How do I submit a report?', canIEdit: 'Can I edit a report after submitting?', howSeverity: 'How is severity determined?',
     whoSeesAnonymous: 'Who can see anonymous reports?', emergencyHelp: 'What do I do in an emergency?',
-    submitReportAnswer: 'Go to Submit Report from the sidebar, fill in the details across each step, and confirm on the review screen.',
+    submitReportAnswer: 'Choose Submit Report in the sidebar or on your dashboard, fill in the details across each step, and confirm on the review screen.',
     editReportAnswer: 'Reports cannot be edited after submission, but you can add comments with additional information.',
     severityAnswer: 'AI estimates severity from the report details. Staff can review and adjust it during case management.',
     anonymousAnswer: 'Anonymous reports hide your name from staff and admins reviewing the case, though the system still tracks the report internally.',
@@ -46,8 +46,8 @@ const STRINGS = {
     description: 'Description', optional: 'optional', reportDescriptionPlaceholder: 'Describe the issue, its condition, and when it was noticed.', category: 'Category',
     photoUpload: 'Photo Upload', acceptedFormats: 'Accepted formats: JPG, JPEG, PNG. Maximum file size: 5MB.',
     building: 'Building', floor: 'Floor', floorPlaceholder: 'e.g. 2nd Floor', roomArea: 'Room or specific area', roomAreaPlaceholder: 'Computer Laboratory, Classroom, Faculty Room, Hallway, Stairwell, Restroom, Lobby, Network or Server Room, Electrical Room, Other ICT Building Area',
-    zone: 'Zone', selectZone: 'Select a zone', selectFloor: 'Select a floor', roomNumberOrArea: 'Room number (if applicable) or specific area',
-    roomNumberOrAreaPlaceholder: 'e.g., Room 204, Computer Laboratory, or a nearby area', zoneRequired: 'Please select a zone.',
+    zone: 'Zone', selectZone: 'Select a zone', selectFloor: 'Select a floor', roomNumberOrArea: 'Room number',
+    roomNumberOrAreaPlaceholder: 'e.g., 204', zoneRequired: 'Please select a zone.',
     selectSeverity: 'Select a severity', severityRequired: 'Please select a severity.',
     zoneHallway: 'Hallway', zoneFrontStair: 'Front Stair', zoneBackStair: 'Back Stair', zoneRestroom: 'Restroom',
     zoneClassrooms: 'Classrooms', zoneFacultyRooms: 'Faculty Rooms', zoneHelpDeskRoom: 'Help Desk Room', zoneICTCBuilding: 'ICTC Building', zoneAdminRooms: 'Admin Rooms',
@@ -72,7 +72,7 @@ const STRINGS = {
     textModel: 'Text model', photoCheck: 'Photo check', photoSupports: 'Supports (+{boost}%)', photoDiffers: 'Suggests {severity}',
     photoNoIssue: 'No facility issue visible', photoNotAnalyzed: 'Not analyzed',
     detectedLanguage: 'Detected Language', possibleDuplicate: 'Possible Duplicate', similarReportFound: 'Yes, similar report found',
-    duplicateCheckUnavailable: 'Could not verify against existing reports. Re-run the assessment to continue.',
+    duplicateCheckUnavailable: 'Could not check for similar reports. Select “Try again” to continue.',
     duplicateCheckFailed: 'Could not check for duplicate reports: {error}',
     needsReviewWarning: 'Needs staff review', aiReasoning: 'AI Reasoning',
     reviewLowConfidence: 'Model confidence ({confidence}%) is below {threshold}%.',
@@ -95,6 +95,159 @@ const STRINGS = {
     reportUpdatedToStatus: 'Report {id} updated to "{status}".', reportMarkedCompleted: 'Report {id} marked as completed.',
     evidenceTitle: 'Evidence', updateTitle: 'Update', repairWorkPlaceholder: 'Describe the repair work done...',
     sample: 'Sample', needsReview: 'Needs review', needsReviewOnly: 'Needs review only', viewDetails: 'View details',
+
+    // App shell and shared controls
+    repairQueue: 'Repair Queue', ictBuilding: 'ICT Building', campus: 'Campus', campusReporting: 'Campus Reporting',
+    mainNavigation: 'Main navigation', footerNavigation: 'Footer navigation', openMenu: 'Open menu', closeMenu: 'Close menu',
+    accountMenu: 'Account menu', skipToContent: 'Skip to main content', logoHome: 'UD-Fix home',
+    checkingSignIn: 'Checking your sign-in…', signOutFailed: 'Could not sign out: {error}',
+    darkMode: 'Dark mode', switchToDarkMode: 'Switch to dark mode', switchToLightMode: 'Switch to light mode',
+    switchLanguage: 'Switch language to {language}',
+    notificationsWithUnread: 'Notifications, {count} unread', unread: 'Unread', markAllRead: 'Mark all as read', markAsRead: 'Mark as read',
+    noNotifications: 'No notifications yet.', viewAll: 'View all', viewAllCount: 'View all ({count})', fromAuthor: 'From {author}', openReport: 'Open report',
+    close: 'Close', dismissNotification: 'Dismiss notification',
+    pagination: 'Pagination', previousPage: 'Previous page', nextPage: 'Next page', pageNumber: 'Page {page}',
+    status: 'Status', location: 'Location', reporter: 'Reporter', user: 'User', anonymous: 'Anonymous', report: 'Report', actions: 'Actions',
+    dateSubmitted: 'Date submitted', saving: 'Saving…', saveChanges: 'Save changes', send: 'Send', sending: 'Sending…', updating: 'Updating…',
+    tryAgain: 'Try again', comingSoon: 'Coming soon', backToHome: 'Back to home', goToDashboard: 'Go to dashboard',
+    loadingReports: 'Loading reports…', loadingReport: 'Loading report…', loadingReportData: 'Loading report data…', loadingNotifications: 'Loading notifications…',
+    floorFirst: '1st floor', floorSecond: '2nd floor',
+
+    // Sign in, registration and passwords
+    loginTitle: 'Welcome to UD-Fix', loginSubtitle: 'Sign in with your account to continue.', emailAddress: 'Email address', password: 'Password',
+    passwordPlaceholder: 'Enter your password', forgotPassword: 'Forgot password?', signIn: 'Sign in', signingIn: 'Signing in…',
+    needAccount: 'Need an account?', createOne: 'Create one', adminQuestion: 'Are you an administrator?', adminLoginLink: 'Admin login',
+    welcomeToast: 'Welcome to UD-Fix.', emailInvalid: 'Enter a valid email address.', passwordRequired: 'Enter your password.',
+    adminLoginTitle: 'Administrator login', adminLoginSubtitle: 'Use your administrator account to continue.', adminEmail: 'Administrator email',
+    notAnAdmin: 'Not an administrator?', regularLogin: 'Go to the regular login', adminWelcomeToast: 'Signed in as administrator.',
+    registerTitle: 'Create your account', registerSubtitle: 'Register with your email address to start reporting concerns.',
+    nameRequired: 'Enter your full name.', passwordTooShort: 'Use at least {min} characters.', passwordHint: 'At least {min} characters.',
+    confirmPassword: 'Confirm password', createAccount: 'Create account', creatingAccount: 'Creating account…', haveAccount: 'Already have an account?',
+    accountCreatedConfirm: 'Account created. Check your email to confirm it, then sign in.', accountCreatedWelcome: 'Account created. Welcome to UD-Fix!',
+    showPassword: 'Show password',
+    resetTitle: 'Reset your password', resetSubtitle: "Enter your email and we'll send you a link to reset your password.",
+    sendResetLink: 'Send reset link', checkInbox: 'Check your inbox', resetSentBody: 'If an account exists for {email}, we sent instructions to reset your password.',
+    backToLogin: 'Back to login', checkingResetLink: 'Checking your reset link…', resetExpiredTitle: 'Reset link expired',
+    resetExpiredSubtitle: 'Request a new password reset link to continue.', requestNewLink: 'Request a new link',
+    chooseNewPassword: 'Choose a new password', chooseNewPasswordSubtitle: 'Set a new password for your account.',
+    currentPasswordRequired: 'Enter your current password.',
+    notFoundBody: "The page you're looking for doesn't exist or has been moved.",
+
+    // Landing page
+    navHome: 'Home', navHow: 'How it Works', navAbout: 'About', navFeatures: 'Features',
+    heroBadge: 'Campus Safety, Reimagined', heroTitleLead: 'Report Campus Facility Issues', heroTitleAccent: 'Quickly and Safely',
+    heroBody: 'UD-Fix helps students report damaged facilities and unsafe conditions in seconds with clear updates and faster follow-through.',
+    heroPointAnonymous: 'Anonymous reporting', heroPointAI: 'AI assessment',
+    mockAlt: 'Example report showing a severe safety concern and its AI suggestion',
+    mockRecentReport: 'Recent report', mockReportTitle: 'Loose handrail on stairs — Jorge B. Vargas Hall',
+    howTitle: 'Four simple steps to a safer campus', howBody: 'From the first report to the final confirmation, you can see what is happening and who is taking action.',
+    stepLabel: 'Step {number}',
+    stepReportTitle: 'Report', stepReportDesc: 'Describe the issue, add its location, and attach a photo. Submit anonymously if you prefer.',
+    stepTrackTitle: 'Track', stepTrackDesc: 'Follow each status change and read updates from the staff handling your report.',
+    stepResolveTitle: 'Resolve', stepResolveDesc: 'Facilities staff inspect the problem, complete the repair, and post an update on the report.',
+    stepConfirmTitle: 'Confirmation', stepConfirmDesc: 'An admin confirms the repair is complete. Review the update and add a comment if anything is still wrong.',
+    aboutEyebrow: 'About UD-Fix', aboutTitle: 'A smarter way to keep the campus safe',
+    aboutBody: 'UD-Fix is a campus reporting system designed to help students flag facility issues, safety hazards, and maintenance concerns quickly and clearly.',
+    aboutPoint1: 'Submit reports in under a minute with photos', aboutPoint2: 'AI-assisted damage severity and priority scoring',
+    aboutPoint3: 'Track every report from submission to resolution', aboutPoint4: 'Analytics dashboards for administrators and staff',
+    statSteps: 'Steps from report to resolution', statCategories: 'Concern categories to choose from',
+    statLanguages: 'Languages: English and Filipino', statAvailability: 'Report anytime, from any device',
+    featuresEyebrow: 'Key Features', featuresTitle: 'Everything you need to report and respond',
+    featuresBody: 'From submitting a concern to confirming the repair, every part of the process stays connected.',
+    featureQuickTitle: 'Quick Reporting', featureQuickDesc: 'File a concern with its location, category, and supporting photos.',
+    featureAiTitle: 'AI Damage Assessment', featureAiDesc: 'Get an initial estimate of damage type and priority for staff review.',
+    featureAnalyticsTitle: 'Analytics Dashboard', featureAnalyticsDesc: 'See recurring concerns, severity levels, and reporting trends.',
+    featureNotifyTitle: 'Real-time Notifications', featureNotifyDesc: 'Receive updates when your report changes status or gets assigned.',
+    featureAnonTitle: 'Anonymous Reporting', featureAnonDesc: 'Choose to hide your identity from staff reviewing your concern.',
+    featureTrackTitle: 'Report Tracking', featureTrackDesc: 'Follow your case from submission through repair and confirmation.',
+    ctaTitle: 'Ready to help make campus safer?', ctaBody: 'Report a concern in less than a minute — anonymously if you prefer.',
+    explore: 'Explore', emergencyTitle: 'In an emergency',
+    footerTagline: 'Report campus facility issues and follow every repair from start to finish.', footerBuiltFor: 'Built for a safer campus.',
+
+    // Dashboards and repair queue
+    studentDashboardSubtitle: 'Track your reports and see what staff are doing about them.',
+    myRecentReports: 'My recent reports', noReportsYetTitle: "You haven't submitted any reports yet",
+    noReportsYetBody: 'Spotted a broken fixture or an unsafe area? Report it and follow the repair here.',
+    submitFirstReport: 'Submit your first report', noUnreadNotifications: "You're all caught up. No unread notifications.",
+    tipsAndHelp: 'Tips & help', visitHelpCenter: 'Visit Help & Support',
+    aiSuggestionsNeedReviewOne: '1 AI suggestion needs staff review', aiSuggestionsNeedReviewMany: '{count} AI suggestions need staff review',
+    monthlySubmissionsSubtitle: 'Reports submitted per month', reportsLabel: 'Reports', noChartData: 'No report data to show yet.',
+    activeTasks: 'Active tasks', avgRepairTimeHint: 'From submission to resolution', daysValue: '{value} days', lessThanOneDay: 'Under 1 day',
+    repairQueueAdminSubtitle: 'Reports the facilities team is working on, and how quickly they get resolved.',
+    tabActive: 'Active', tabCompleted: 'Completed', tabAll: 'All', filterTasks: 'Filter tasks', searchTasks: 'Search tasks',
+    searchTasksPlaceholder: 'Search by ID, title, or location…',
+    queueEmptyTitle: 'No repair tasks yet', queueEmptyBody: 'Reports appear here once an admin moves them to Under Review.', noTasksMatch: 'No tasks match this view.',
+    reporterPhotos: 'Photos', completeTaskTitle: 'Complete {id}?', completeTaskBody: 'Mark “{title}” as resolved? The reporter will be notified.',
+    markCompleted: 'Mark as completed',
+
+    // Analytics
+    analyticsSubtitle: 'Insights into campus-wide facility concerns.', mostReportedZones: 'Most reported zones', mostReportedZonesSubtitle: 'Top 5 zones by report count',
+    noZoneData: 'No saved reports have a zone yet.', mostCommonIssues: 'Most common issues', mostCommonIssuesSubtitle: 'Top 5 concern categories',
+    severityBreakdown: 'Severity breakdown', trendingConcerns: 'Trending campus concerns', trendingConcernsSubtitle: 'Monthly submissions and how categories changed',
+    noTrendData: 'No dated reports available for trends.', categoriesCompared: 'Categories: {previous} vs {current}', categoriesLatest: 'Categories in {current}',
+    noCategoryTrends: 'No report categories for this period.', trendNew: 'New', reportCount: '{count} reports', reportCountOne: '1 report',
+
+    // Report lists and filters
+    reportTrackingStudentSubtitle: "Search, filter, and follow the reports you've submitted.",
+    reportTrackingStaffSubtitle: 'Search and filter every report submitted on campus.',
+    filters: 'Report filters', searchReports: 'Search reports', searchReportsPlaceholder: 'Search by title, ID, location, or category…',
+    filterAll: 'All', sortBy: 'Sort by', sortNewest: 'Newest first', sortOldest: 'Oldest first', sortSeverity: 'Highest severity',
+    reportsFoundOne: '1 report found', reportsFoundMany: '{count} reports found', clearFilters: 'Clear filters',
+    noReportsMatch: 'No reports match your filters', noReportsMatchBody: 'Try a different search or clear the filters.',
+    noReportsAtAll: 'No reports have been submitted yet.',
+    photosAttached: 'photos attached', couldNotDeleteReport: 'Could not delete report: {error}',
+    deleteFailedFallback: 'The report could not be deleted. Please try again.',
+
+    // Case management
+    caseManagementSubtitle: 'Review, update, and resolve campus concern reports.', caseTableCaption: 'Reports and their current status',
+    manage: 'Manage', resolve: 'Resolve', manageCase: 'Manage {id}', caseUpdated: '{id} updated.', caseResolved: '{id} marked as resolved.',
+    resolveCaseTitle: 'Resolve {id}?', resolveCaseBody: 'Mark “{title}” as resolved. The reporter will see the status change and your note.',
+    resolutionNote: 'Resolution note', resolutionNotePlaceholder: 'What was fixed, and how?', markResolved: 'Mark as resolved',
+    noteForReporter: 'Note for the reporter', noteForReporterHint: 'Posted as a comment on the report.',
+
+    // Report details
+    reportInformation: 'Report information', duplicateOfLabel: 'Duplicate of', underReviewShort: 'Under review', evidenceImages: 'Evidence images',
+    viewImage: 'View image {name}', openOriginal: 'Open original', aiAssessmentHeading: 'AI assessment', reporterSeverity: "Reporter's severity",
+    staffReview: 'Staff review', reviewNeeded: 'Needed', reviewNotNeeded: 'Not needed', photoObservation: 'Photo: {text}',
+    noAiAssessment: 'No AI assessment was saved for this report.', aiNeedsStaffReviewBanner: 'The AI suggestion for this report needs staff review.',
+    comments: 'Comments', noCommentsYet: 'No comments yet.', addComment: 'Add a comment', addCommentPlaceholder: 'Add a comment or more details…',
+    commentShortcutHint: 'Press Ctrl + Enter to send.', reporterRole: 'Reporter', staffRole: 'Staff', anonymousReporter: 'Anonymous reporter',
+    statusTimeline: 'Status timeline', manageReport: 'Manage report', reportNotFound: 'Report not found',
+    reportNotFoundBody: "It may have been deleted, or you don't have access to it.", backToReports: 'Back to reports',
+    timelineDone: 'completed', timelineCurrent: 'current step', timelineUpcoming: 'not reached yet', timelineNotYet: 'Not yet',
+
+    // Report wizard
+    reportSteps: 'Report steps', stepOf: 'Step {current} of {total}',
+    descriptionHint: 'Include what is damaged, how bad it is, and when you noticed it.',
+    categoryHint: 'Pick the closest match. The AI may suggest a better fit.', floorRequired: 'Please select a floor.',
+    severityHint: 'How serious is it? Staff use your answer together with the AI suggestion.',
+    severityMildHint: 'Minor inconvenience, no safety risk.', severityConcerningHint: 'Affects use of the area; needs attention soon.',
+    severitySevereHint: 'Safety risk or major damage; needs urgent action.',
+    roomNumberHint: 'Digits only, e.g., 204.',
+    roomNumberDisabledHint: 'Only needed for classrooms, faculty rooms, the help desk, and admin rooms. Use the details box below for other areas.',
+    aiSuggestionTitle: 'AI suggestion', aiSuggestionIntro: 'Based on your description, the system suggests the following. Staff confirm it before acting.',
+    suggestedCategory: 'Suggested category', suggestedSeverity: 'Suggested severity',
+    confidenceHigh: 'High', confidenceMedium: 'Medium', confidenceLow: 'Low',
+    similarReports: 'Similar reports', noSimilarReports: 'None found', duplicateCheckFailedShort: "Couldn't check",
+    similarReportExplain: 'A similar report may already exist for this location. You can still submit; staff will link duplicates together.',
+    aiNeedsReviewPlain: 'A staff member will double-check this suggestion before it is used.',
+    showTechnicalDetails: 'Show technical details', hideTechnicalDetails: 'Hide technical details',
+    aiOverrideNote: 'Items marked “AI suggestion” will be saved with your report. Staff review any disagreement with your choice.',
+    aiSuggestedYouChose: 'AI suggestion · you chose {value}', aiAssessmentRow: 'AI assessment', aiApplied: 'Applied',
+    viewReport: 'View report', trackMyReports: 'Track my reports', reportSubmittedNext: "You'll get a notification whenever staff update its status.",
+    reportSavedNotLoaded: 'The report was saved, but it could not be loaded. Refresh the page to check it.',
+    reportSavedImagesFailed: 'Report {id} was saved, but {count} photo(s) could not be uploaded: {error}',
+    submitFailed: 'Could not submit the report: {error}',
+    fileWrongType: '{name} was skipped: only JPG and PNG images are allowed.', fileTooLarge: '{name} was skipped: it is larger than {size} MB.',
+    fileOverLimit: '{name} was skipped: you can attach up to {max} photos.', photoLimitReached: 'Photo limit reached ({max})',
+    photosSelected: '{count} of {max} photos',
+
+    // Notifications, profile and help
+    notificationsSubtitle: 'Stay updated on your reports and campus activity.', filterNotifications: 'Filter notifications',
+    filterUnread: 'Unread', filterUpdates: 'Updates', filterUrgent: 'Urgent', filterResolved: 'Resolved', filterDuplicates: 'Duplicates',
+    noNotificationsHere: 'No notifications here.',
+    notificationSettingsComingSoon: 'Notification preferences are not available yet. For now you receive every report notification.',
+    frequentlyAskedQuestions: 'Frequently asked questions',
   },
   fil: {
     dashboard: 'Dashboard', submitReport: 'Magsumite ng Ulat', reportTracking: 'Subaybayan ang Ulat',
@@ -122,7 +275,7 @@ const STRINGS = {
     helpAndSupport: 'Tulong at Suporta', helpSubtitle: 'Mga sagot sa mga karaniwang tanong at mga paraan para makipag-ugnayan sa amin.', contactSupport: 'Kontakin ang Suporta',
     howDoISubmit: 'Paano ako magse-submit ng ulat?', canIEdit: 'Pwede ko bang i-edit ang ulat pagkatapos i-submit?', howSeverity: 'Paano tinutukoy ang severity?',
     whoSeesAnonymous: 'Sino ang makakakita ng anonymous na ulat?', emergencyHelp: 'Ano ang gagawin ko sa emergency?',
-    submitReportAnswer: 'Pumunta sa Magsumite ng Ulat sa sidebar, punan ang mga detalye sa bawat hakbang, at kumpirmahin sa screen ng pagsusuri.',
+    submitReportAnswer: 'Piliin ang Magsumite ng Ulat sa sidebar o sa iyong dashboard, punan ang mga detalye sa bawat hakbang, at kumpirmahin sa screen ng pagsusuri.',
     editReportAnswer: 'Hindi maaaring i-edit ang ulat pagkatapos isumite, ngunit maaari kang magdagdag ng komento na may karagdagang impormasyon.',
     severityAnswer: 'Tinataya ng AI ang severity batay sa mga detalye ng ulat. Maaaring suriin at baguhin ito ng staff sa case management.',
     anonymousAnswer: 'Ang anonymous na ulat ay itinatago ang iyong pangalan sa staff at admin na nagre-review ng kaso, kahit na ang sistema ay patuloy na nagsusubaybay sa ulat sa loob.',
@@ -138,8 +291,8 @@ const STRINGS = {
     description: 'Deskripsyon', optional: 'opsyonal', reportDescriptionPlaceholder: 'Ilarawan ang isyu, kondisyon nito, at kung kailan ito napansin.', category: 'Kategorya',
     photoUpload: 'Mag-upload ng Larawan', acceptedFormats: 'Tinatanggap na format: JPG, JPEG, PNG. Pinakamalaking laki ng file: 5MB.',
     building: 'Gusali', floor: 'Palapag', floorPlaceholder: 'hal. Ikalawang Palapag', roomArea: 'Silid o partikular na lugar', roomAreaPlaceholder: 'Computer Laboratory, Silid-aralan, Faculty Room, Pasilyo, Hagdanan, Palikuran, Lobby, Network o Server Room, Electrical Room, Iba pang lugar sa ICT Building',
-    zone: 'Sona', selectZone: 'Pumili ng sona', selectFloor: 'Pumili ng palapag', roomNumberOrArea: 'Numero ng silid (kung mayroon) o partikular na lugar',
-    roomNumberOrAreaPlaceholder: 'hal., Silid 204, Computer Laboratory, o kalapit na lugar', zoneRequired: 'Pumili ng sona.',
+    zone: 'Sona', selectZone: 'Pumili ng sona', selectFloor: 'Pumili ng palapag', roomNumberOrArea: 'Numero ng silid',
+    roomNumberOrAreaPlaceholder: 'hal., 204', zoneRequired: 'Pumili ng sona.',
     selectSeverity: 'Pumili ng antas ng tindi', severityRequired: 'Pumili ng antas ng tindi.',
     zoneHallway: 'Pasilyo', zoneFrontStair: 'Hagdan sa Harap', zoneBackStair: 'Hagdan sa Likod', zoneRestroom: 'Palikuran',
     zoneClassrooms: 'Mga Silid-aralan', zoneFacultyRooms: 'Mga Faculty Room', zoneHelpDeskRoom: 'Silid ng Help Desk', zoneICTCBuilding: 'Gusali ng ICTC', zoneAdminRooms: 'Mga Silid ng Admin',
@@ -164,7 +317,7 @@ const STRINGS = {
     textModel: 'Text model', photoCheck: 'Pagsusuri ng larawan', photoSupports: 'Sumusuporta (+{boost}%)', photoDiffers: 'Ayon sa larawan: {severity}',
     photoNoIssue: 'Walang nakikitang isyu sa pasilidad', photoNotAnalyzed: 'Hindi nasuri',
     detectedLanguage: 'Natukoy na Wika', possibleDuplicate: 'Posibleng Duplicate', similarReportFound: 'Oo, may kahalintulad na ulat',
-    duplicateCheckUnavailable: 'Hindi masuri ang mga naunang ulat. Ulitin ang pagsusuri upang magpatuloy.',
+    duplicateCheckUnavailable: 'Hindi masuri ang mga kahalintulad na ulat. Piliin ang “Subukang muli” para magpatuloy.',
     duplicateCheckFailed: 'Hindi nasuri kung may kaparehong ulat: {error}',
     needsReviewWarning: 'Kailangang suriin ng staff', aiReasoning: 'Paliwanag ng AI',
     reviewLowConfidence: 'Mas mababa sa {threshold}% ang kumpiyansa ng model ({confidence}%).',
@@ -187,6 +340,165 @@ const STRINGS = {
     reportUpdatedToStatus: 'Na-update ang ulat na {id} sa "{status}".', reportMarkedCompleted: 'Minarkahang kumpleto ang ulat na {id}.',
     evidenceTitle: 'Ebidensya', updateTitle: 'I-update', repairWorkPlaceholder: 'Ilarawan ang ginawang pagkukumpuni...',
     sample: 'Halimbawa', needsReview: 'Kailangang suriin', needsReviewOnly: 'Kailangang suriin lamang', viewDetails: 'Tingnan ang mga detalye',
+
+    // App shell and shared controls
+    repairQueue: 'Pila ng Pag-aayos', ictBuilding: 'ICT Building', campus: 'Kampus', campusReporting: 'Pag-uulat sa Kampus',
+    mainNavigation: 'Pangunahing nabigasyon', footerNavigation: 'Nabigasyon sa footer', openMenu: 'Buksan ang menu', closeMenu: 'Isara ang menu',
+    accountMenu: 'Menu ng account', skipToContent: 'Lumaktaw sa pangunahing nilalaman', logoHome: 'Home ng UD-Fix',
+    checkingSignIn: 'Sinusuri ang iyong pag-sign in…', signOutFailed: 'Hindi makapag-sign out: {error}',
+    darkMode: 'Dark mode', switchToDarkMode: 'Lumipat sa dark mode', switchToLightMode: 'Lumipat sa light mode',
+    switchLanguage: 'Palitan ang wika sa {language}',
+    notificationsWithUnread: 'Mga abiso, {count} ang hindi pa nababasa', unread: 'Hindi pa nababasa', markAllRead: 'Markahang nabasa lahat', markAsRead: 'Markahang nabasa',
+    noNotifications: 'Wala pang abiso.', viewAll: 'Tingnan lahat', viewAllCount: 'Tingnan lahat ({count})', fromAuthor: 'Mula kay {author}', openReport: 'Buksan ang ulat',
+    close: 'Isara', dismissNotification: 'Isara ang abiso',
+    pagination: 'Mga pahina', previousPage: 'Nakaraang pahina', nextPage: 'Susunod na pahina', pageNumber: 'Pahina {page}',
+    status: 'Status', location: 'Lokasyon', reporter: 'Nag-ulat', user: 'User', anonymous: 'Anonymous', report: 'Ulat', actions: 'Mga aksyon',
+    dateSubmitted: 'Petsa ng pagsumite', saving: 'Sine-save…', saveChanges: 'I-save ang mga pagbabago', send: 'Ipadala', sending: 'Ipinapadala…', updating: 'Ina-update…',
+    tryAgain: 'Subukang muli', comingSoon: 'Malapit na', backToHome: 'Bumalik sa home', goToDashboard: 'Pumunta sa dashboard',
+    loadingReports: 'Nilo-load ang mga ulat…', loadingReport: 'Nilo-load ang ulat…', loadingReportData: 'Nilo-load ang datos ng ulat…', loadingNotifications: 'Nilo-load ang mga abiso…',
+    floorFirst: 'Unang palapag', floorSecond: 'Ikalawang palapag',
+
+    // Sign in, registration and passwords
+    loginTitle: 'Maligayang pagdating sa UD-Fix', loginSubtitle: 'Mag-sign in gamit ang iyong account para magpatuloy.', emailAddress: 'Email address', password: 'Password',
+    passwordPlaceholder: 'Ilagay ang iyong password', forgotPassword: 'Nakalimutan ang password?', signIn: 'Mag-sign in', signingIn: 'Nagsa-sign in…',
+    needAccount: 'Wala pang account?', createOne: 'Gumawa ng isa', adminQuestion: 'Ikaw ba ay administrator?', adminLoginLink: 'Admin login',
+    welcomeToast: 'Maligayang pagdating sa UD-Fix.', emailInvalid: 'Maglagay ng wastong email address.', passwordRequired: 'Ilagay ang iyong password.',
+    adminLoginTitle: 'Login ng Administrator', adminLoginSubtitle: 'Gamitin ang iyong administrator account para magpatuloy.', adminEmail: 'Email ng administrator',
+    notAnAdmin: 'Hindi administrator?', regularLogin: 'Pumunta sa regular na login', adminWelcomeToast: 'Naka-sign in bilang administrator.',
+    registerTitle: 'Gumawa ng iyong account', registerSubtitle: 'Magrehistro gamit ang iyong email para makapagsimulang mag-ulat.',
+    nameRequired: 'Ilagay ang iyong buong pangalan.', passwordTooShort: 'Gumamit ng hindi bababa sa {min} na karakter.', passwordHint: 'Hindi bababa sa {min} na karakter.',
+    confirmPassword: 'Kumpirmahin ang password', createAccount: 'Gumawa ng account', creatingAccount: 'Ginagawa ang account…', haveAccount: 'May account na?',
+    accountCreatedConfirm: 'Nagawa na ang account. Tingnan ang iyong email para kumpirmahin ito, saka mag-sign in.',
+    accountCreatedWelcome: 'Nagawa na ang account. Maligayang pagdating sa UD-Fix!',
+    showPassword: 'Ipakita ang password',
+    resetTitle: 'I-reset ang iyong password', resetSubtitle: 'Ilagay ang iyong email at padadalhan ka namin ng link para i-reset ang password.',
+    sendResetLink: 'Ipadala ang reset link', checkInbox: 'Tingnan ang iyong inbox',
+    resetSentBody: 'Kung may account para sa {email}, nagpadala kami ng mga tagubilin para i-reset ang password.',
+    backToLogin: 'Bumalik sa login', checkingResetLink: 'Sinusuri ang iyong reset link…', resetExpiredTitle: 'Nag-expire na ang reset link',
+    resetExpiredSubtitle: 'Humiling ng bagong reset link para magpatuloy.', requestNewLink: 'Humiling ng bagong link',
+    chooseNewPassword: 'Pumili ng bagong password', chooseNewPasswordSubtitle: 'Magtakda ng bagong password para sa iyong account.',
+    currentPasswordRequired: 'Ilagay ang iyong kasalukuyang password.',
+    notFoundBody: 'Wala ang pahinang hinahanap mo, o inilipat na ito.',
+
+    // Landing page
+    navHome: 'Home', navHow: 'Paano Ito Gumagana', navAbout: 'Tungkol', navFeatures: 'Mga Tampok',
+    heroBadge: 'Mas Ligtas na Kampus', heroTitleLead: 'Iulat ang mga Problema sa Pasilidad ng Kampus', heroTitleAccent: 'nang Mabilis at Ligtas',
+    heroBody: 'Tinutulungan ng UD-Fix ang mga mag-aaral na iulat ang sirang pasilidad at hindi ligtas na kondisyon sa ilang segundo, may malinaw na update at mas mabilis na aksyon.',
+    heroPointAnonymous: 'Anonymous na pag-uulat', heroPointAI: 'Pagsusuri ng AI',
+    mockAlt: 'Halimbawa ng ulat na may malubhang alalahanin sa kaligtasan at mungkahi ng AI',
+    mockRecentReport: 'Kamakailang ulat', mockReportTitle: 'Maluwag na hawakan ng hagdan — Jorge B. Vargas Hall',
+    howTitle: 'Apat na simpleng hakbang tungo sa mas ligtas na kampus',
+    howBody: 'Mula sa unang ulat hanggang sa huling kumpirmasyon, makikita mo kung ano ang nangyayari at sino ang kumikilos.',
+    stepLabel: 'Hakbang {number}',
+    stepReportTitle: 'Iulat', stepReportDesc: 'Ilarawan ang isyu, ilagay ang lokasyon, at maglakip ng larawan. Maaari kang mag-ulat nang anonymous.',
+    stepTrackTitle: 'Subaybayan', stepTrackDesc: 'Sundan ang bawat pagbabago ng status at basahin ang mga update mula sa staff na humahawak sa iyong ulat.',
+    stepResolveTitle: 'Ayusin', stepResolveDesc: 'Sinusuri ng facilities staff ang problema, inaayos ito, at nagpo-post ng update sa ulat.',
+    stepConfirmTitle: 'Kumpirmasyon', stepConfirmDesc: 'Kinukumpirma ng admin na tapos na ang pag-aayos. Basahin ang update at magkomento kung may problema pa.',
+    aboutEyebrow: 'Tungkol sa UD-Fix', aboutTitle: 'Mas matalinong paraan para panatilihing ligtas ang kampus',
+    aboutBody: 'Ang UD-Fix ay sistema ng pag-uulat sa kampus na tumutulong sa mga mag-aaral na iulat nang mabilis at malinaw ang mga isyu sa pasilidad, panganib sa kaligtasan, at pangangailangan sa maintenance.',
+    aboutPoint1: 'Magsumite ng ulat na may larawan sa loob ng wala pang isang minuto', aboutPoint2: 'Pagtatasa ng AI sa tindi ng pinsala at prayoridad',
+    aboutPoint3: 'Subaybayan ang bawat ulat mula pagsumite hanggang malutas', aboutPoint4: 'Mga dashboard ng analitika para sa mga administrator at staff',
+    statSteps: 'Hakbang mula ulat hanggang malutas', statCategories: 'Kategorya ng alalahanin na mapagpipilian',
+    statLanguages: 'Wika: English at Filipino', statAvailability: 'Mag-ulat anumang oras, sa anumang device',
+    featuresEyebrow: 'Mga Pangunahing Tampok', featuresTitle: 'Lahat ng kailangan para mag-ulat at tumugon',
+    featuresBody: 'Mula sa pagsusumite ng alalahanin hanggang sa pagkumpirma ng pag-aayos, konektado ang bawat bahagi ng proseso.',
+    featureQuickTitle: 'Mabilis na Pag-uulat', featureQuickDesc: 'Mag-ulat ng alalahanin kasama ang lokasyon, kategorya, at mga larawan.',
+    featureAiTitle: 'Pagsusuri ng AI sa Pinsala', featureAiDesc: 'Makakuha ng paunang tantya ng uri ng pinsala at prayoridad para masuri ng staff.',
+    featureAnalyticsTitle: 'Dashboard ng Analitika', featureAnalyticsDesc: 'Tingnan ang mga paulit-ulit na alalahanin, antas ng tindi, at trend ng pag-uulat.',
+    featureNotifyTitle: 'Mga Abiso sa Real-time', featureNotifyDesc: 'Makatanggap ng update kapag nagbago ang status ng iyong ulat o naitalaga ito.',
+    featureAnonTitle: 'Anonymous na Pag-uulat', featureAnonDesc: 'Piliing itago ang iyong pagkakakilanlan sa staff na nagre-review ng iyong alalahanin.',
+    featureTrackTitle: 'Pagsubaybay sa Ulat', featureTrackDesc: 'Sundan ang iyong kaso mula pagsumite hanggang pag-aayos at kumpirmasyon.',
+    ctaTitle: 'Handa ka na bang tumulong para sa mas ligtas na kampus?', ctaBody: 'Mag-ulat ng alalahanin sa loob ng wala pang isang minuto — nang anonymous kung gusto mo.',
+    explore: 'Galugarin', emergencyTitle: 'Kapag may emergency',
+    footerTagline: 'Iulat ang mga isyu sa pasilidad ng kampus at sundan ang bawat pag-aayos mula simula hanggang matapos.',
+    footerBuiltFor: 'Ginawa para sa mas ligtas na kampus.',
+
+    // Dashboards and repair queue
+    studentDashboardSubtitle: 'Subaybayan ang iyong mga ulat at tingnan ang ginagawa ng staff tungkol dito.',
+    myRecentReports: 'Aking mga kamakailang ulat', noReportsYetTitle: 'Wala ka pang naisusumiteng ulat',
+    noReportsYetBody: 'May napansin kang sira o hindi ligtas na lugar? Iulat ito at sundan dito ang pag-aayos.',
+    submitFirstReport: 'Isumite ang iyong unang ulat', noUnreadNotifications: 'Wala kang hindi pa nababasang abiso.',
+    tipsAndHelp: 'Mga tip at tulong', visitHelpCenter: 'Pumunta sa Tulong at Suporta',
+    aiSuggestionsNeedReviewOne: '1 mungkahi ng AI ang kailangang suriin ng staff', aiSuggestionsNeedReviewMany: '{count} mungkahi ng AI ang kailangang suriin ng staff',
+    monthlySubmissionsSubtitle: 'Bilang ng ulat na isinumite bawat buwan', reportsLabel: 'Mga ulat', noChartData: 'Wala pang datos ng ulat na maipapakita.',
+    activeTasks: 'Aktibong gawain', avgRepairTimeHint: 'Mula pagsumite hanggang malutas', daysValue: '{value} araw', lessThanOneDay: 'Wala pang 1 araw',
+    repairQueueAdminSubtitle: 'Mga ulat na inaasikaso ng facilities team, at kung gaano kabilis nalulutas ang mga ito.',
+    tabActive: 'Aktibo', tabCompleted: 'Nakumpleto', tabAll: 'Lahat', filterTasks: 'I-filter ang mga gawain', searchTasks: 'Maghanap ng gawain',
+    searchTasksPlaceholder: 'Maghanap ayon sa ID, pamagat, o lokasyon…',
+    queueEmptyTitle: 'Wala pang gawain sa pag-aayos', queueEmptyBody: 'Lalabas dito ang mga ulat kapag inilipat na ito ng admin sa Sinusuri.',
+    noTasksMatch: 'Walang gawaing tugma sa view na ito.',
+    reporterPhotos: 'Mga larawan', completeTaskTitle: 'Kumpletuhin ang {id}?', completeTaskBody: 'Markahang nalutas ang “{title}”? Makakatanggap ng abiso ang nag-ulat.',
+    markCompleted: 'Markahang kumpleto',
+
+    // Analytics
+    analyticsSubtitle: 'Mga insight tungkol sa mga alalahanin sa pasilidad sa buong kampus.', mostReportedZones: 'Mga sonang may pinakamaraming ulat',
+    mostReportedZonesSubtitle: 'Nangungunang 5 sona ayon sa bilang ng ulat',
+    noZoneData: 'Wala pang naka-save na ulat na may sona.', mostCommonIssues: 'Mga pinakakaraniwang isyu', mostCommonIssuesSubtitle: 'Nangungunang 5 kategorya ng alalahanin',
+    severityBreakdown: 'Hati ayon sa tindi', trendingConcerns: 'Mga trending na alalahanin sa kampus', trendingConcernsSubtitle: 'Buwanang pagsumite at pagbabago ng mga kategorya',
+    noTrendData: 'Walang ulat na may petsa para sa trend.', categoriesCompared: 'Mga kategorya: {previous} kumpara sa {current}', categoriesLatest: 'Mga kategorya sa {current}',
+    noCategoryTrends: 'Walang kategorya ng ulat sa panahong ito.', trendNew: 'Bago', reportCount: '{count} ulat', reportCountOne: '1 ulat',
+
+    // Report lists and filters
+    reportTrackingStudentSubtitle: 'Maghanap, mag-filter, at sundan ang mga ulat na isinumite mo.',
+    reportTrackingStaffSubtitle: 'Maghanap at mag-filter sa lahat ng ulat na isinumite sa kampus.',
+    filters: 'Mga filter ng ulat', searchReports: 'Maghanap ng ulat', searchReportsPlaceholder: 'Maghanap ayon sa pamagat, ID, lokasyon, o kategorya…',
+    filterAll: 'Lahat', sortBy: 'Ayusin ayon sa', sortNewest: 'Pinakabago muna', sortOldest: 'Pinakaluma muna', sortSeverity: 'Pinakamalubha muna',
+    reportsFoundOne: '1 ulat ang nakita', reportsFoundMany: '{count} ulat ang nakita', clearFilters: 'I-clear ang mga filter',
+    noReportsMatch: 'Walang ulat na tugma sa iyong mga filter', noReportsMatchBody: 'Subukan ang ibang paghahanap o i-clear ang mga filter.',
+    noReportsAtAll: 'Wala pang naisusumiteng ulat.',
+    photosAttached: 'larawang nakalakip', couldNotDeleteReport: 'Hindi matanggal ang ulat: {error}',
+    deleteFailedFallback: 'Hindi matanggal ang ulat. Pakisubukang muli.',
+
+    // Case management
+    caseManagementSubtitle: 'Suriin, i-update, at lutasin ang mga ulat ng alalahanin sa kampus.', caseTableCaption: 'Mga ulat at ang kasalukuyang status ng mga ito',
+    manage: 'Pamahalaan', resolve: 'Lutasin', manageCase: 'Pamahalaan ang {id}', caseUpdated: 'Na-update ang {id}.', caseResolved: 'Minarkahang nalutas ang {id}.',
+    resolveCaseTitle: 'Lutasin ang {id}?', resolveCaseBody: 'Markahang nalutas ang “{title}”. Makikita ng nag-ulat ang pagbabago ng status at ang iyong tala.',
+    resolutionNote: 'Tala sa paglutas', resolutionNotePlaceholder: 'Ano ang inayos, at paano?', markResolved: 'Markahang nalutas',
+    noteForReporter: 'Tala para sa nag-ulat', noteForReporterHint: 'Ipo-post bilang komento sa ulat.',
+
+    // Report details
+    reportInformation: 'Impormasyon ng ulat', duplicateOfLabel: 'Duplicate ng', underReviewShort: 'Sinusuri', evidenceImages: 'Mga larawan ng ebidensya',
+    viewImage: 'Tingnan ang larawang {name}', openOriginal: 'Buksan ang orihinal', aiAssessmentHeading: 'Pagsusuri ng AI', reporterSeverity: 'Tindi ayon sa nag-ulat',
+    staffReview: 'Pagsusuri ng staff', reviewNeeded: 'Kailangan', reviewNotNeeded: 'Hindi kailangan', photoObservation: 'Larawan: {text}',
+    noAiAssessment: 'Walang naka-save na pagsusuri ng AI para sa ulat na ito.', aiNeedsStaffReviewBanner: 'Kailangang suriin ng staff ang mungkahi ng AI para sa ulat na ito.',
+    comments: 'Mga komento', noCommentsYet: 'Wala pang komento.', addComment: 'Magdagdag ng komento', addCommentPlaceholder: 'Magdagdag ng komento o karagdagang detalye…',
+    commentShortcutHint: 'Pindutin ang Ctrl + Enter para ipadala.', reporterRole: 'Nag-ulat', staffRole: 'Staff', anonymousReporter: 'Anonymous na nag-ulat',
+    statusTimeline: 'Timeline ng status', manageReport: 'Pamahalaan ang ulat', reportNotFound: 'Hindi nakita ang ulat',
+    reportNotFoundBody: 'Maaaring natanggal na ito, o wala kang access dito.', backToReports: 'Bumalik sa mga ulat',
+    timelineDone: 'tapos na', timelineCurrent: 'kasalukuyang hakbang', timelineUpcoming: 'hindi pa naaabot', timelineNotYet: 'Hindi pa',
+
+    // Report wizard
+    reportSteps: 'Mga hakbang ng ulat', stepOf: 'Hakbang {current} sa {total}',
+    descriptionHint: 'Isama kung ano ang sira, gaano kalala, at kailan mo ito napansin.',
+    categoryHint: 'Piliin ang pinakamalapit. Maaaring magmungkahi ang AI ng mas angkop.', floorRequired: 'Pumili ng palapag.',
+    severityHint: 'Gaano ito kalala? Ginagamit ng staff ang sagot mo kasama ng mungkahi ng AI.',
+    severityMildHint: 'Maliit na abala, walang panganib.', severityConcerningHint: 'Naaapektuhan ang paggamit ng lugar; kailangang asikasuhin agad.',
+    severitySevereHint: 'Panganib sa kaligtasan o malaking pinsala; kailangan ng agarang aksyon.',
+    roomNumberHint: 'Numero lamang, hal. 204.',
+    roomNumberDisabledHint: 'Para lang sa mga silid-aralan, faculty room, help desk, at admin room. Gamitin ang kahon ng detalye sa ibaba para sa ibang lugar.',
+    aiSuggestionTitle: 'Mungkahi ng AI', aiSuggestionIntro: 'Batay sa iyong paglalarawan, ito ang mungkahi ng sistema. Kinukumpirma ito ng staff bago kumilos.',
+    suggestedCategory: 'Mungkahing kategorya', suggestedSeverity: 'Mungkahing tindi',
+    confidenceHigh: 'Mataas', confidenceMedium: 'Katamtaman', confidenceLow: 'Mababa',
+    similarReports: 'Kahalintulad na ulat', noSimilarReports: 'Walang nakita', duplicateCheckFailedShort: 'Hindi nasuri',
+    similarReportExplain: 'Maaaring may kahalintulad nang ulat para sa lokasyong ito. Maaari ka pa ring magsumite; pagsasamahin ng staff ang mga duplicate.',
+    aiNeedsReviewPlain: 'Susuriin muna ng staff ang mungkahing ito bago gamitin.',
+    showTechnicalDetails: 'Ipakita ang mga teknikal na detalye', hideTechnicalDetails: 'Itago ang mga teknikal na detalye',
+    aiOverrideNote: 'Ang mga markang “Mungkahi ng AI” ang ise-save kasama ng iyong ulat. Susuriin ng staff kung hindi ito tugma sa iyong pinili.',
+    aiSuggestedYouChose: 'Mungkahi ng AI · ang pinili mo: {value}', aiAssessmentRow: 'Pagsusuri ng AI', aiApplied: 'Ginamit',
+    viewReport: 'Tingnan ang ulat', trackMyReports: 'Subaybayan ang aking mga ulat', reportSubmittedNext: 'Makakatanggap ka ng abiso tuwing ia-update ng staff ang status nito.',
+    reportSavedNotLoaded: 'Na-save ang ulat, ngunit hindi ito ma-load. I-refresh ang pahina para tingnan ito.',
+    reportSavedImagesFailed: 'Na-save ang ulat na {id}, ngunit {count} larawan ang hindi na-upload: {error}',
+    submitFailed: 'Hindi maisumite ang ulat: {error}',
+    fileWrongType: 'Nilaktawan ang {name}: JPG at PNG lang ang tinatanggap.', fileTooLarge: 'Nilaktawan ang {name}: lampas ito sa {size} MB.',
+    fileOverLimit: 'Nilaktawan ang {name}: hanggang {max} larawan lang ang maaaring ilakip.', photoLimitReached: 'Naabot na ang limitasyon ng larawan ({max})',
+    photosSelected: '{count} sa {max} larawan',
+
+    // Notifications, profile and help
+    notificationsSubtitle: 'Manatiling updated sa iyong mga ulat at aktibidad sa kampus.', filterNotifications: 'I-filter ang mga abiso',
+    filterUnread: 'Hindi pa nababasa', filterUpdates: 'Mga update', filterUrgent: 'Apurahan', filterResolved: 'Nalutas', filterDuplicates: 'Mga duplicate',
+    noNotificationsHere: 'Walang abiso rito.',
+    notificationSettingsComingSoon: 'Hindi pa available ang mga setting ng abiso. Sa ngayon, natatanggap mo ang lahat ng abiso tungkol sa iyong mga ulat.',
+    frequentlyAskedQuestions: 'Mga madalas itanong',
   },
 };
 
@@ -201,6 +513,7 @@ const OPTION_KEYS = {
   student: 'roleStudent', admin: 'roleAdmin', facilities: 'roleFacilities',
   Hallway: 'zoneHallway', 'Front Stair': 'zoneFrontStair', 'Back Stair': 'zoneBackStair', Restroom: 'zoneRestroom',
   Classrooms: 'zoneClassrooms', 'Faculty Rooms': 'zoneFacultyRooms', 'Help Desk Room': 'zoneHelpDeskRoom', 'ICTC Building': 'zoneICTCBuilding', 'Admin Rooms': 'zoneAdminRooms',
+  '1st floor': 'floorFirst', '2nd floor': 'floorSecond',
 };
 
 export function translateOption(value, t) {
@@ -265,13 +578,22 @@ export function describePhotoCheck(assessment, t) {
 }
 
 export function LanguageProvider({ children }) {
-  const [lang, setLang] = useState(() => loadJSON('language', 'en'));
+  const [lang, setLang] = useState(() => (loadJSON('language', 'en') === 'fil' ? 'fil' : 'en'));
 
-  useEffect(() => saveJSON('language', lang), [lang]);
+  useEffect(() => {
+    saveJSON('language', lang);
+    document.documentElement.lang = lang === 'fil' ? 'fil' : 'en';
+  }, [lang]);
 
-  const t = (key) => STRINGS[lang]?.[key] ?? STRINGS.en[key] ?? key;
+  // t('key') or t('key', { name: value }) to fill {name} placeholders.
+  const t = useCallback((key, values) => {
+    const text = STRINGS[lang]?.[key] ?? STRINGS.en[key] ?? key;
+    return values ? fillTemplate(text, values) : text;
+  }, [lang]);
 
-  return <LanguageContext.Provider value={{ lang, setLang, t }}>{children}</LanguageContext.Provider>;
+  const value = useMemo(() => ({ lang, setLang, t }), [lang, t]);
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
 export function useLanguage() {

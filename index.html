@@ -2,15 +2,29 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2216%22 fill=%22%230d3b2e%22/><text x=%2250%22 y=%2258%22 text-anchor=%22middle%22 font-size=%2238%22 fill=%22white%22 font-family=%22Arial, sans-serif%22>U</text></svg>" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307543f'/%3E%3Cg transform='translate(4 4)' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/g%3E%3C/svg%3E" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="UD-Fix helps students report campus facility issues and track maintenance updates." />
     <title>UD-Fix | Campus Reporting</title>
+    <script>
+      // Apply the saved (or system) theme before the first paint so dark-mode users don't see a light flash.
+      (function () {
+        try {
+          var stored = JSON.parse(localStorage.getItem('safesumbong:theme') || 'null');
+          var dark = stored === 'dark' || (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+          var lang = JSON.parse(localStorage.getItem('safesumbong:language') || 'null');
+          if (lang === 'fil') document.documentElement.lang = 'fil';
+        } catch (error) {
+          // Storage can be unavailable (private mode); the app falls back to light mode.
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   </head>
-  <body class="bg-bg text-white">
+  <body class="bg-bg text-ink">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

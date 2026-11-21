@@ -1,117 +1,92 @@
-import React, { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { ShieldAlert } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { FilePlus2, SearchX } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import ReportCard from '../components/ReportCard.jsx';
 import Pagination from '../components/Pagination.jsx';
-import { TextSearch, Select, SortSelect } from '../components/Filters.jsx';
+import ReportFilters from '../components/ReportFilters.jsx';
+import EmptyState from '../components/EmptyState.jsx';
+import { PageLoader } from '../components/Spinner.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { CATEGORIES, STATUS_FILTER_OPTIONS, SEVERITIES, normalizeSeverity } from '../lib/mockData';
+import { useLanguage } from '../context/LanguageContext.jsx';
+import { applyReportFilters, useReportFilters } from '../lib/reportFilters';
+import { isStaff } from '../lib/roles';
 
 const PAGE_SIZE = 6;
 
 export default function ReportTracking() {
-  const { reports, deleteOpenReport } = useReports();
+  const { reports, deleteOpenReport, isLoading } = useReports();
   const { user } = useAuth();
-  const [params] = useSearchParams();
-  const [q, setQ] = useState(params.get('q') || '');
-  const [category, setCategory] = useState('All');
-  const [status, setStatus] = useState('All');
-  const [severity, setSeverity] = useState('All');
-  const [reviewOnly, setReviewOnly] = useState(false);
-  const [sort, setSort] = useState('newest');
-  const [page, setPage] = useState(1);
+  const { t } = useLanguage();
+  const staff = isStaff(user?.role);
+  const { filters, page, setFilter, setPage, clearFilters, hasActiveFilters } = useReportFilters();
 
-  const filtered = useMemo(() => {
-    let list = reports.filter((r) => {
-      const matchesQ = !q || `${r.title} ${r.id} ${r.building}`.toLowerCase().includes(q.toLowerCase());
-      return (
-        matchesQ &&
-        (category === 'All' || r.category === category) &&
-        (status === 'All' || r.status === status) &&
-        (severity === 'All' || normalizeSeverity(r.severity) === severity) &&
-        (!reviewOnly || r.needsReview)
-      );
-    });
-    const sevRank = { Mild: 0, Concerning: 1, Severe: 2 };
-    if (sort === 'newest') list = [...list].sort((a, b) => (a.date < b.date ? 1 : -1));
-    if (sort === 'oldest') list = [...list].sort((a, b) => (a.date > b.date ? 1 : -1));
-    if (sort === 'severity') list = [...list].sort((a, b) => sevRank[normalizeSeverity(b.severity)] - sevRank[normalizeSeverity(a.severity)]);
-    return list;
-  }, [reports, q, category, status, severity, sort, reviewOnly]);
-
+  const filtered = useMemo(() => applyReportFilters(reports, filters, t), [reports, filters, t]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const currentPage = Math.min(page, totalPages);
+  const paged = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
   const handleDelete = async (report) => {
     const result = await deleteOpenReport(report);
-    if (result.ok && paged.length === 1 && page > 1) setPage(page - 1);
+    if (result.ok && paged.length === 1 && currentPage > 1) setPage(currentPage - 1);
     return result;
+  };
+
+  const renderList = () => {
+    if (isLoading && reports.length === 0) return <PageLoader label={t('loadingReports')} />;
+    if (reports.length === 0) {
+      return (
+        <EmptyState
+          icon={FilePlus2}
+          title={staff ? t('noReportsAtAll') : t('noReportsYetTitle')}
+          description={staff ? undefined : t('noReportsYetBody')}
+          action={user?.role !== 'admin' && <Link to="/submit-report" className="btn btn-primary">{t('submitAReport')}</Link>}
+        />
+      );
+    }
+    if (paged.length === 0) {
+      return (
+        <EmptyState
+          icon={SearchX}
+          title={t('noReportsMatch')}
+          description={t('noReportsMatchBody')}
+          action={<button type="button" onClick={clearFilters} className="btn btn-secondary">{t('clearFilters')}</button>}
+        />
+      );
+    }
+    return (
+      <div className="grid gap-4 sm:grid-cols-2">
+        {paged.map((report) => (
+          <ReportCard
+            key={report.id}
+            report={report}
+            onDelete={user?.role === 'student' && report.ownerId === user.id && report.status !== 'Resolved' ? handleDelete : undefined}
+          />
+        ))}
+      </div>
+    );
   };
 
   return (
     <div>
-      <PageHeader title="Report Tracking" subtitle="Search, filter, and track all your submitted reports." />
+      <PageHeader
+        title={t('reportTracking')}
+        subtitle={staff ? t('reportTrackingStaffSubtitle') : t('reportTrackingStudentSubtitle')}
+      />
 
-      <div className="bg-bg-card border border-border rounded-2xl p-4 sm:p-5 mb-6 space-y-4">
-        <TextSearch
-          value={q}
-          onChange={(v) => { setQ(v); setPage(1); }}
-          placeholder="Search by title, ID, or building..."
-        />
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-          <Select label="Category" value={category} onChange={(v) => { setCategory(v); setPage(1); }} options={CATEGORIES} />
-          <Select label="Status" value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUS_FILTER_OPTIONS} />
-          <Select label="Severity" value={severity} onChange={(v) => { setSeverity(v); setPage(1); }} options={SEVERITIES} />
-          <SortSelect
-            value={sort}
-            onChange={setSort}
-            options={[
-              { value: 'newest', label: 'Newest first' },
-              { value: 'oldest', label: 'Oldest first' },
-              { value: 'severity', label: 'Highest severity' },
-            ]}
-          />
-        </div>
-        <div className="flex justify-end border-t border-border pt-3">
-          <button
-            type="button"
-            aria-pressed={reviewOnly}
-            onClick={() => { setReviewOnly((v) => !v); setPage(1); }}
-            className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium ${
-              reviewOnly
-                ? 'border-amber-500/40 bg-amber-500/10 text-amber-400'
-                : 'border-border text-muted hover:bg-bg-soft hover:text-ink'
-            }`}
-          >
-            <ShieldAlert size={15} />
-            Needs review only
-            <span className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${reviewOnly ? 'bg-amber-500' : 'bg-border'}`}>
-              <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${reviewOnly ? 'translate-x-4' : ''}`} />
-            </span>
-          </button>
-        </div>
-      </div>
+      <ReportFilters
+        filters={filters}
+        onChange={setFilter}
+        onClear={clearFilters}
+        hasActiveFilters={hasActiveFilters}
+        resultCount={filtered.length}
+        showReviewToggle={staff}
+      />
 
-      <p className="text-muted text-sm mb-3">{filtered.length} reports found</p>
+      {renderList()}
 
-      {paged.length === 0 ? (
-        <div className="text-center py-16 text-muted">No reports match your filters.</div>
-      ) : (
-        <div className="grid sm:grid-cols-2 gap-4">
-          {paged.map((r) => (
-            <ReportCard
-              key={r.id}
-              report={r}
-              onDelete={user?.role === 'student' && r.ownerId === user.id && r.status !== 'Resolved'
-                ? handleDelete
-                : undefined}
-            />
-          ))}
-        </div>
-      )}
-
-      <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+      <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
     </div>
   );
 }

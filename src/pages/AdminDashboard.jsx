@@ -1,155 +1,201 @@
 import React, { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, LineChart, Line, CartesianGrid } from 'recharts';
-import { FileText, Clock, CheckCircle2, AlertTriangle, Copy } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { FileText, Clock, CheckCircle2, AlertTriangle, Copy, Wrench } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import DashboardCard from '../components/DashboardCard.jsx';
 import ReportCard from '../components/ReportCard.jsx';
+import SeverityBadge from '../components/SeverityBadge.jsx';
+import EmptyState from '../components/EmptyState.jsx';
+import ChartCard, { HorizontalBars, SeverityDonut, MonthlyLine } from '../components/ChartCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
-import { CATEGORIES, MONTHLY_TRENDS, normalizeSeverity, normalizeStatus } from '../lib/mockData';
+import { normalizeSeverity } from '../lib/mockData';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
+import { countBy, monthlyCounts } from '../lib/reportStats';
+import { reportsLink } from '../lib/roles';
 
-const SEV_COLORS = { Severe: '#e66b68', Concerning: '#d99a25', Mild: '#008363' };
-const AXIS_COLOR = 'var(--muted-color)';
-const GRID_COLOR = 'var(--border-color)';
-const TOOLTIP_STYLE = { background: 'var(--surface-color)', border: '1px solid var(--border-color)', borderRadius: 8, color: 'var(--ink-color)' };
+const SEVERITY_ORDER = ['Mild', 'Concerning', 'Severe'];
 
 export default function AdminDashboard() {
-  const { reports } = useReports();
-  const { t } = useLanguage();
-  const navigate = useNavigate();
-  const displayReports = reports.map((report) => ({
-    ...report,
-    severity: normalizeSeverity(report.severity),
-    status: normalizeStatus(report.status),
-  }));
+  const { reports, isLoading } = useReports();
+  const { t, lang } = useLanguage();
+  const loading = isLoading && reports.length === 0;
 
-  const total = displayReports.length;
-  const newReports = displayReports.filter((r) => r.status === 'Submitted').length;
-  const severe = displayReports.filter((r) => r.severity === 'Severe').length;
-  const inProgress = displayReports.filter((r) => r.status === 'In Progress').length;
-  const resolved = displayReports.filter((r) => r.status === 'Resolved').length;
+  const count = (predicate) => reports.filter(predicate).length;
+  const total = reports.length;
+  const newReports = count((report) => report.status === 'Submitted');
+  const severe = count((report) => normalizeSeverity(report.severity) === 'Severe');
+  const inProgress = count((report) => report.status === 'In Progress');
+  const resolved = count((report) => report.status === 'Resolved');
 
   const byCategory = useMemo(
-    () => CATEGORIES.map((c) => ({ category: translateOption(c, t), count: displayReports.filter((r) => r.category === c).length })).filter((d) => d.count > 0),
-    [displayReports, t]
+    () => countBy(reports, (report) => report.category).map((row) => ({ ...row, label: translateOption(row.name, t) })),
+    [reports, t],
   );
-
   const bySeverity = useMemo(
-    () => ['Severe', 'Concerning', 'Mild'].map((s) => ({ key: s, name: translateOption(s, t), value: displayReports.filter((r) => normalizeSeverity(r.severity) === s).length })),
-    [displayReports, t]
+    () => SEVERITY_ORDER.map((key) => ({
+      key,
+      name: translateOption(key, t),
+      value: reports.filter((report) => normalizeSeverity(report.severity) === key).length,
+    })),
+    [reports, t],
   );
+  // Real monthly counts (this chart used to show hardcoded sample numbers).
+  const monthly = useMemo(() => monthlyCounts(reports, lang), [reports, lang]);
 
-  const localizedMonthlyTrends = MONTHLY_TRENDS.map((item) => ({ ...item, month: t(`month${item.month}`) }));
-  const severeReports = displayReports.filter((r) => r.severity === 'Severe').slice(0, 3);
-  const needsReview = displayReports.filter((r) => r.needsReview);
-  const duplicates = displayReports.filter((r) => r.isDuplicate);
+  const severeReports = reports.filter((report) => normalizeSeverity(report.severity) === 'Severe').slice(0, 3);
+  const needsReview = reports.filter((report) => report.needsReview);
+  const duplicates = reports.filter((report) => report.isDuplicate);
+  const publicIdFor = (value) => {
+    const match = reports.find((report) => report.id === value || report.databaseId === value);
+    return match ? match.id : null;
+  };
 
   return (
-    <div>
-      <PageHeader title={t('adminDashboard')} subtitle={t('campusOverview')} />
+    <div className="space-y-6">
+      <PageHeader eyebrow={t('overview')} title={t('adminDashboard')} subtitle={t('campusOverview')} />
 
       {needsReview.length > 0 && (
-        <div className="mb-6 bg-amber-500/10 border border-amber-500/40 rounded-2xl p-4 sm:p-5">
-          <div className="flex items-center gap-2 text-amber-400 font-semibold mb-3">
-            <AlertTriangle size={18} /> {needsReview.length} AI Suggestion{needsReview.length > 1 ? 's' : ''} Needing Staff Review
+        <section aria-labelledby="needs-review-heading" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 sm:p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="needs-review-heading" className="flex items-center gap-2 font-semibold text-warning">
+              <AlertTriangle size={18} aria-hidden="true" />
+              {needsReview.length === 1 ? t('aiSuggestionsNeedReviewOne') : t('aiSuggestionsNeedReviewMany', { count: needsReview.length })}
+            </h2>
+            <Link to={reportsLink('admin', { review: '1' })} className="link text-sm">{t('viewAllCount', { count: needsReview.length })}</Link>
           </div>
-          <div className="space-y-2">
-            {needsReview.slice(0, 5).map((r) => (
-              <button key={r.id} onClick={() => navigate(`/reports/${r.id}`)} className="w-full text-left flex items-center justify-between text-sm bg-bg-soft rounded-xl px-3 py-2 hover:bg-border/40">
-                <span className="text-ink">{r.id} — {r.title}</span>
-                <span className="text-amber-400 text-xs font-semibold">{t('needsReview')}</span>
-              </button>
+          <ul className="space-y-2">
+            {needsReview.slice(0, 5).map((report) => (
+              <li key={report.id}>
+                <Link
+                  to={`/reports/${report.id}`}
+                  className="flex items-center justify-between gap-3 rounded-xl bg-bg-card/70 px-3 py-2 text-sm transition hover:bg-bg-card"
+                >
+                  <span className="min-w-0 truncate text-ink">
+                    <span className="font-mono text-xs text-accent">{report.id}</span> — {report.title}
+                  </span>
+                  <SeverityBadge severity={report.severity} />
+                </Link>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-        <DashboardCard label={t('totalReports')} value={total} icon={<FileText size={18} />} />
-        <DashboardCard label={t('newReports')} value={newReports} icon={<Clock size={18} />} iconBg="bg-sky-500/15" iconColor="text-sky-400" />
-        <DashboardCard label={t('severeReports')} value={severe} icon={<AlertTriangle size={18} />} iconBg="bg-red-500/15" iconColor="text-red-400" />
-        <DashboardCard label={t('inProgress')} value={inProgress} icon={<Clock size={18} />} iconBg="bg-amber-500/15" iconColor="text-amber-400" />
-        <DashboardCard label={t('resolvedReports')} value={resolved} icon={<CheckCircle2 size={18} />} />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <DashboardCard className="col-span-2 lg:col-span-1" label={t('totalReports')} value={total} icon={<FileText size={18} />} to="/admin/reports" />
+        <DashboardCard
+          label={t('newReports')}
+          value={newReports}
+          icon={<Clock size={18} />}
+          iconBg="bg-slate-500/15"
+          iconColor="text-slate-700 dark:text-slate-300"
+          to={reportsLink('admin', { status: 'Submitted' })}
+        />
+        <DashboardCard
+          label={t('severeReports')}
+          value={severe}
+          icon={<AlertTriangle size={18} />}
+          iconBg="bg-red-500/15"
+          iconColor="text-danger"
+          to={reportsLink('admin', { severity: 'Severe' })}
+        />
+        <DashboardCard
+          label={t('inProgress')}
+          value={inProgress}
+          icon={<Wrench size={18} />}
+          iconBg="bg-sky-500/15"
+          iconColor="text-info"
+          to={reportsLink('admin', { status: 'In Progress' })}
+        />
+        <DashboardCard
+          label={t('resolvedReports')}
+          value={resolved}
+          icon={<CheckCircle2 size={18} />}
+          iconBg="bg-emerald-500/15"
+          iconColor="text-success"
+          to={reportsLink('admin', { status: 'Resolved' })}
+        />
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6 mb-6">
-        <div className="bg-bg-card border border-border rounded-2xl p-5">
-          <h3 className="font-semibold mb-1">{t('reportsByCategory')}</h3>
-          <p className="text-muted text-xs mb-3">{t('distributionAcrossConcernTypes')}</p>
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={byCategory} layout="vertical" margin={{ left: 20 }}>
-              <XAxis type="number" stroke={AXIS_COLOR} fontSize={11} />
-              <YAxis type="category" dataKey="category" stroke={AXIS_COLOR} fontSize={11} width={90} />
-              <Tooltip contentStyle={TOOLTIP_STYLE} />
-              <Bar dataKey="count" fill="#008363" radius={[0, 6, 6, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ChartCard
+          title={t('reportsByCategory')}
+          subtitle={t('distributionAcrossConcernTypes')}
+          loading={loading}
+          loadingText={t('loadingReportData')}
+          empty={byCategory.length === 0}
+          emptyText={t('noChartData')}
+          summary={byCategory.map((row) => ({ label: row.label, value: row.count }))}
+        >
+          <HorizontalBars data={byCategory} valueLabel={t('reportsLabel')} />
+        </ChartCard>
 
-        <div className="bg-bg-card border border-border rounded-2xl p-5">
-          <h3 className="font-semibold mb-1">{t('damageSeverityDistribution')}</h3>
-          <p className="text-muted text-xs mb-3">{t('bySeverityLevel')}</p>
-          <ResponsiveContainer width="100%" height={240}>
-            <PieChart>
-              <Pie data={bySeverity} dataKey="value" nameKey="name" innerRadius={55} outerRadius={85}>
-                {bySeverity.map((d) => <Cell key={d.key} fill={SEV_COLORS[d.key]} />)}
-              </Pie>
-              <Legend />
-              <Tooltip contentStyle={TOOLTIP_STYLE} />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
+        <ChartCard
+          title={t('damageSeverityDistribution')}
+          subtitle={t('bySeverityLevel')}
+          loading={loading}
+          loadingText={t('loadingReportData')}
+          empty={total === 0}
+          emptyText={t('noChartData')}
+          height={260}
+          summary={bySeverity.map((row) => ({ label: row.name, value: row.value }))}
+        >
+          <SeverityDonut data={bySeverity} />
+        </ChartCard>
       </div>
 
-      <div className="bg-bg-card border border-border rounded-2xl p-5 mb-6">
-        <h3 className="font-semibold mb-1">{t('monthlySubmissions')}</h3>
-        <p className="text-muted text-xs mb-3">{t('reportsOverTheYear')}</p>
-        <ResponsiveContainer width="100%" height={220}>
-          <LineChart data={localizedMonthlyTrends}>
-            <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
-            <XAxis dataKey="month" stroke={AXIS_COLOR} fontSize={11} />
-            <YAxis stroke={AXIS_COLOR} fontSize={11} />
-            <Tooltip contentStyle={TOOLTIP_STYLE} />
-            <Line type="monotone" dataKey="reports" stroke="#008363" strokeWidth={2} dot={{ r: 3 }} />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+      <ChartCard
+        title={t('monthlySubmissions')}
+        subtitle={t('monthlySubmissionsSubtitle')}
+        loading={loading}
+        loadingText={t('loadingReportData')}
+        empty={monthly.length === 0}
+        emptyText={t('noChartData')}
+        height={220}
+        summary={monthly.map((row) => ({ label: row.month, value: row.reports }))}
+      >
+        <MonthlyLine data={monthly} valueLabel={t('reportsLabel')} />
+      </ChartCard>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        <div>
-          <h3 className="font-semibold mb-3">{t('recentSevereReports')}</h3>
-          <div className="space-y-4">
-            {severeReports.map((r) => <ReportCard key={r.id} report={r} />)}
-            {severeReports.length === 0 && <p className="text-muted text-sm">{t('noSevereReports')}</p>}
-          </div>
-        </div>
-        <div className="space-y-6">
-          <div className="bg-bg-card border border-border rounded-2xl p-5">
-            <h3 className="font-semibold mb-3 flex items-center gap-2"><AlertTriangle size={16} className="text-amber-400"/> {t('needsReviewAlerts')}</h3>
-            <div className="space-y-2">
-              {needsReview.map((r) => (
-                <button key={r.id} onClick={() => navigate(`/reports/${r.id}`)} className="w-full text-left flex items-center justify-between text-sm bg-bg-soft rounded-xl px-3 py-2 hover:bg-border/40">
-                  <span>{r.id} — {r.title}</span>
-                  <span className="text-amber-400 text-xs">{t('flagged')}</span>
-                </button>
-              ))}
-              {needsReview.length === 0 && <p className="text-muted text-sm">{t('noReviewsNeeded')}</p>}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="severe-heading">
+          <h2 id="severe-heading" className="mb-3 font-semibold">{t('recentSevereReports')}</h2>
+          {severeReports.length === 0 ? (
+            <div className="card"><EmptyState compact icon={CheckCircle2} title={t('noSevereReports')} /></div>
+          ) : (
+            <div className="space-y-4">
+              {severeReports.map((report) => <ReportCard key={report.id} report={report} />)}
             </div>
-          </div>
-          <div className="bg-bg-card border border-border rounded-2xl p-5">
-            <h3 className="font-semibold mb-3 flex items-center gap-2"><Copy size={16} className="text-pink-400"/> {t('possibleDuplicateReports')}</h3>
-            <div className="space-y-2">
-              {duplicates.map((r) => (
-                <button key={r.id} onClick={() => navigate(`/reports/${r.id}`)} className="w-full text-left flex items-center justify-between text-sm bg-bg-soft rounded-xl px-3 py-2 hover:bg-border/40">
-                  <span>{r.id} — {r.title}</span>
-                  <span className="text-pink-400 text-xs">{t('duplicateOf')} {r.duplicateOf}</span>
-                </button>
-              ))}
-              {duplicates.length === 0 && <p className="text-muted text-sm">{t('noPossibleDuplicates')}</p>}
-            </div>
-          </div>
-        </div>
+          )}
+        </section>
+
+        <section aria-labelledby="duplicates-heading" className="card h-fit p-5">
+          <h2 id="duplicates-heading" className="mb-3 flex items-center gap-2 font-semibold">
+            <Copy size={16} aria-hidden="true" className="text-pink-700 dark:text-pink-400" /> {t('possibleDuplicateReports')}
+          </h2>
+          {duplicates.length === 0 ? (
+            <p className="text-sm text-muted">{t('noPossibleDuplicates')}</p>
+          ) : (
+            <ul className="space-y-2">
+              {duplicates.slice(0, 6).map((report) => {
+                const original = report.duplicateOf ? publicIdFor(report.duplicateOf) : null;
+                return (
+                  <li key={report.id}>
+                    <Link
+                      to={`/reports/${report.id}`}
+                      className="flex items-center justify-between gap-3 rounded-xl bg-bg-soft px-3 py-2 text-sm transition hover:bg-border/40"
+                    >
+                      <span className="min-w-0 truncate">
+                        <span className="font-mono text-xs text-accent">{report.id}</span> — {report.title}
+                      </span>
+                      {original && <span className="shrink-0 text-xs text-pink-700 dark:text-pink-400">{t('duplicateOf')} {original}</span>}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   );

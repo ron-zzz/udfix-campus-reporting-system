@@ -52,17 +52,20 @@ export const LANGUAGES = [
   { code: 'fil', label: 'Filipino' },
 ];
 
+// Severity renders as an outlined pill with a colored dot; status renders as a filled pill.
+// Different shapes keep the two badges distinguishable when they sit side by side.
+// Light-mode text uses 700-level steps so every badge passes 4.5:1 contrast.
 export const SEVERITY_COLOR = {
-  Mild: { bg: 'bg-brand-500/15', text: 'text-brand-400', dot: 'bg-brand-500' },
-  Concerning: { bg: 'bg-amber-500/15', text: 'text-amber-400', dot: 'bg-amber-500' },
-  Severe: { bg: 'bg-red-500/15', text: 'text-red-400', dot: 'bg-red-500' },
+  Mild: { border: 'border-brand-500/50', text: 'text-accent', dot: 'bg-brand-500' },
+  Concerning: { border: 'border-amber-500/60', text: 'text-warning', dot: 'bg-amber-500' },
+  Severe: { border: 'border-red-500/60', text: 'text-danger', dot: 'bg-red-500' },
 };
 
 export const STATUS_COLOR = {
-  Submitted: { bg: 'bg-sky-500/15', text: 'text-sky-400' },
-  'Under Review': { bg: 'bg-amber-500/15', text: 'text-amber-400' },
-  'In Progress': { bg: 'bg-brand-500/15', text: 'text-brand-400' },
-  Resolved: { bg: 'bg-emerald-500/15', text: 'text-emerald-400' },
+  Submitted: { bg: 'bg-slate-500/15', text: 'text-slate-700 dark:text-slate-300' },
+  'Under Review': { bg: 'bg-violet-500/15', text: 'text-violet-700 dark:text-violet-300' },
+  'In Progress': { bg: 'bg-sky-500/15', text: 'text-info' },
+  Resolved: { bg: 'bg-emerald-500/15', text: 'text-success' },
 };
 
 // Deterministic placeholder "photo" swatches — no broken image links, no external fetches.

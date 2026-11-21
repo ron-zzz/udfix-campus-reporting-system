@@ -10,7 +10,7 @@
   --elevated-rgb: 214 232 217;
   --border-rgb: 201 221 206;
   --ink-rgb: 25 54 41;
-  --muted-rgb: 93 116 102;
+  --muted-rgb: 84 106 93;
   --brand-50-rgb: 239 249 246;
   --brand-100-rgb: 217 240 232;
   --brand-200-rgb: 180 226 210;
@@ -20,10 +20,22 @@
   --brand-600-rgb: 0 131 99;
   --brand-700-rgb: 8 105 79;
   --brand-800-rgb: 7 84 63;
+  /* Text tones (text-accent, text-info, ...). Light values are dark enough to pass 4.5:1 on white
+     and on their own tinted badge/alert backgrounds. */
+  --accent-rgb: 8 105 79;
+  --info-rgb: 3 105 161;
+  --success-rgb: 4 120 87;
+  --warning-rgb: 146 64 14;
+  --danger-rgb: 185 28 28;
+  /* Chart marks, checked with the dataviz palette validator against light surfaces. */
+  --chart-primary: #008363;
+  --chart-mild: #008363;
+  --chart-concerning: #d29a12;
+  --chart-severe: #c53d3d;
   --surface-color: #ffffff;
   --border-color: #c9ddce;
   --ink-color: #193629;
-  --muted-color: #5d7466;
+  --muted-color: #546a5d;
   --page-top: #f5faf7;
   --page-bottom: #eaf4ef;
   --page-glow: rgba(0, 131, 99, 0.13);
@@ -53,6 +65,16 @@
   --brand-600-rgb: 18 132 101;
   --brand-700-rgb: 10 101 76;
   --brand-800-rgb: 7 69 53;
+  --accent-rgb: 91 190 151;
+  --info-rgb: 56 189 248;
+  --success-rgb: 52 211 153;
+  --warning-rgb: 251 191 36;
+  --danger-rgb: 248 113 113;
+  /* Dark-mode chart steps, validated against the dark card surface. */
+  --chart-primary: #1d9b76;
+  --chart-mild: #1d9b76;
+  --chart-concerning: #b58c10;
+  --chart-severe: #de4b63;
   --surface-color: #11241e;
   --border-color: #304f40;
   --ink-color: #e8f4ed;
@@ -66,6 +88,17 @@
 
 html, body, #root {
   min-height: 100%;
+}
+
+/* Keeps in-page anchors (landing page sections) from landing under the sticky header. */
+html {
+  scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
@@ -96,6 +129,17 @@ body {
 
 ::selection {
   background: rgb(var(--brand-600-rgb) / 0.24);
+}
+
+/* Visible keyboard focus for every interactive element. */
+:focus-visible {
+  outline: 2px solid rgb(var(--brand-500-rgb));
+  outline-offset: 2px;
+}
+
+/* On the dark green surfaces (sidebar, landing header and footer) a white ring stays visible. */
+.surface-dark :focus-visible {
+  outline-color: #fff;
 }
 
 html.theme-transition,
@@ -130,6 +174,60 @@ input, select, textarea, button {
   .muted-label {
     @apply text-xs uppercase tracking-[0.14em] text-muted;
   }
+
+  .card {
+    @apply rounded-2xl border border-border bg-bg-card;
+  }
+
+  /* Form controls */
+  .input {
+    @apply block w-full rounded-xl border border-border bg-bg-soft px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-brand-500 focus:bg-bg-card focus:ring-2 focus:ring-brand-500/25 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-red-500/70;
+  }
+
+  .field-label {
+    @apply block text-sm font-medium text-ink;
+  }
+
+  .field-hint {
+    @apply mt-1 text-xs text-muted;
+  }
+
+  .field-error {
+    @apply mt-1 text-xs font-medium text-danger;
+  }
+
+  /* Buttons */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-sm {
+    @apply rounded-lg px-3 py-1.5;
+  }
+
+  .btn-primary {
+    @apply bg-brand-600 text-white hover:bg-brand-700;
+  }
+
+  .btn-secondary {
+    @apply border border-border bg-bg-card text-ink hover:bg-bg-soft;
+  }
+
+  .btn-danger {
+    @apply bg-red-600 text-white hover:bg-red-700;
+  }
+
+  .btn-ghost {
+    @apply text-muted hover:bg-bg-soft hover:text-ink;
+  }
+
+  .icon-btn {
+    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted transition hover:bg-bg-soft hover:text-ink;
+  }
+
+  .link {
+    @apply font-medium text-accent underline-offset-2 hover:underline;
+  }
 }
 
 @keyframes ss-fade-in {
@@ -142,12 +240,30 @@ input, select, textarea, button {
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
+@keyframes ss-slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes ss-slide-down {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .animate-fade-in {
   animation: ss-fade-in var(--duration-base) var(--ease-smooth);
 }
 
 .animate-scale-in {
   animation: ss-scale-in var(--duration-base) var(--ease-smooth);
+}
+
+.animate-slide-in-left {
+  animation: ss-slide-in-left var(--duration-slow) var(--ease-smooth);
+}
+
+.animate-slide-down {
+  animation: ss-slide-down var(--duration-base) var(--ease-smooth);
 }
 
 @media (prefers-reduced-motion: reduce) {

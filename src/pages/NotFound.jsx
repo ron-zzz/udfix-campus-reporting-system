@@ -2,17 +2,29 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import ThemeToggle from '../components/ThemeToggle.jsx';
+import LanguageToggle from '../components/LanguageToggle.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useLanguage } from '../context/LanguageContext.jsx';
+import { homePathFor } from '../lib/roles';
 
 export default function NotFound() {
+  const { user } = useAuth();
+  const { t } = useLanguage();
   return (
-    <div className="relative min-h-screen bg-bg text-ink flex flex-col items-center justify-center text-center p-6">
-      <div className="absolute right-4 top-4"><ThemeToggle /></div>
-      <div className="w-16 h-16 rounded-full bg-brand-500/15 text-brand-400 flex items-center justify-center mb-4">
-        <ShieldAlert size={28} />
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-bg p-6 text-center text-ink">
+      <div className="absolute right-4 top-4 flex items-center gap-2">
+        <LanguageToggle />
+        <ThemeToggle />
       </div>
-      <h1 className="text-5xl font-extrabold mb-2">404</h1>
-      <p className="text-muted mb-6">The page you're looking for doesn't exist or has been moved.</p>
-      <Link to="/" className="bg-brand-600 hover:bg-brand-500 text-white px-5 py-2.5 rounded-xl font-medium">Back to Home</Link>
+      <span aria-hidden="true" className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-brand-500/15 text-accent">
+        <ShieldAlert size={28} />
+      </span>
+      <h1 className="mb-2 text-5xl font-extrabold">404</h1>
+      <p className="mb-6 max-w-md text-muted">{t('notFoundBody')}</p>
+      <div className="flex flex-wrap justify-center gap-3">
+        <Link to="/" className="btn btn-primary">{t('backToHome')}</Link>
+        {user && <Link to={homePathFor(user.role)} className="btn btn-secondary">{t('goToDashboard')}</Link>}
+      </div>
     </div>
   );
 }

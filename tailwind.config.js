@@ -30,6 +30,12 @@ export default {
           800: 'rgb(var(--brand-800-rgb) / <alpha-value>)',
         },
         muted: 'rgb(var(--muted-rgb) / <alpha-value>)',
+        // Theme-aware text tones. Each one meets 4.5:1 on cards in both light and dark mode.
+        accent: 'rgb(var(--accent-rgb) / <alpha-value>)',
+        info: 'rgb(var(--info-rgb) / <alpha-value>)',
+        success: 'rgb(var(--success-rgb) / <alpha-value>)',
+        warning: 'rgb(var(--warning-rgb) / <alpha-value>)',
+        danger: 'rgb(var(--danger-rgb) / <alpha-value>)',
       },
       boxShadow: {
         soft: 'var(--shadow-soft)',

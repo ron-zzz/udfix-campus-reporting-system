@@ -1,115 +1,132 @@
 import React from 'react';
-import { FileText, Clock, CheckCircle2, Eye } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { Send, Search, Wrench, CheckCircle2, FilePlus2, BellOff, HelpCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
+import { useLanguage } from '../context/LanguageContext.jsx';
 import DashboardCard from '../components/DashboardCard.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import ReportCard from '../components/ReportCard.jsx';
-import SubmitReport from './SubmitReport.jsx';
-import { useLanguage } from '../context/LanguageContext.jsx';
+import EmptyState from '../components/EmptyState.jsx';
+import NotificationItem, { useOpenNotification } from '../components/NotificationItem.jsx';
+import { PageLoader } from '../components/Spinner.jsx';
+import { reportsLink } from '../lib/roles';
 
 export default function StudentDashboard() {
   const { user } = useAuth();
-  const { reports, notifications, markNotificationRead, markAllNotificationsRead, deleteOpenReport } = useReports();
+  const { reports, notifications, markNotificationRead, markAllNotificationsRead, deleteOpenReport, isLoading } = useReports();
   const { t } = useLanguage();
-  const navigate = useNavigate();
+  const openNotification = useOpenNotification();
 
-  const mine = reports.filter((report) => {
-    const isCurrentUser = report.reporter === user?.name;
-    const isAnonymous = report.reporter === 'Anonymous' && user?.role !== 'admin';
-    return isCurrentUser || isAnonymous;
-  });
-
-  const total = mine.length;
-  const pending = mine.filter((report) => report.status !== 'Resolved').length;
-  const inProgress = mine.filter((report) => report.status === 'In Progress').length;
-  const resolved = mine.filter((report) => report.status === 'Resolved').length;
+  // Students only receive their own reports from the database; ownerId keeps the filter exact anyway.
+  const mine = reports.filter((report) => (report.ownerId ? report.ownerId === user?.id : report.reporter === user?.name));
+  const countByStatus = (status) => mine.filter((report) => report.status === status).length;
   const recentMine = mine.slice(0, 3);
-  const notificationsPreview = (notifications || []).filter((n) => !n.read).slice(0, 3);
+  const unreadNotifications = notifications.filter((notification) => !notification.read);
+  const firstName = user?.name?.trim().split(/\s+/)[0];
+
+  // One card per status, so the four numbers never overlap and each opens the matching list.
+  const statusCards = [
+    { status: 'Submitted', label: t('statusSubmitted'), icon: <Send size={18} />, iconBg: 'bg-slate-500/15', iconColor: 'text-slate-700 dark:text-slate-300' },
+    { status: 'Under Review', label: t('statusUnderReview'), icon: <Search size={18} />, iconBg: 'bg-violet-500/15', iconColor: 'text-violet-700 dark:text-violet-300' },
+    { status: 'In Progress', label: t('statusInProgress'), icon: <Wrench size={18} />, iconBg: 'bg-sky-500/15', iconColor: 'text-info' },
+    { status: 'Resolved', label: t('statusResolved'), icon: <CheckCircle2 size={18} />, iconBg: 'bg-emerald-500/15', iconColor: 'text-success' },
+  ];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`${t('welcomeBackName')}, ${user?.name?.split(' ')[0] || 'Maria'}`}
-        subtitle={t('submitReportDescription')}
+        eyebrow={t('overview')}
+        title={firstName ? `${t('welcomeBackName')}, ${firstName}` : t('welcomeBackName')}
+        subtitle={t('studentDashboardSubtitle')}
+        action={(
+          <Link to="/submit-report" className="btn btn-primary">
+            <FilePlus2 size={16} aria-hidden="true" /> {t('submitAReport')}
+          </Link>
+        )}
       />
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <DashboardCard label={t('totalReports')} value={total} icon={<FileText size={18} />} />
-        <DashboardCard label={t('pendingReports')} value={pending} icon={<Clock size={18} />} iconBg="bg-amber-500/15" iconColor="text-amber-400" />
-        <DashboardCard label={t('inProgress')} value={inProgress} icon={<Clock size={18} />} iconBg="bg-sky-500/15" iconColor="text-sky-400" />
-        <DashboardCard label={t('resolvedReports')} value={resolved} icon={<CheckCircle2 size={18} />} />
-      </div>
-<div className="flex flex-wrap gap-2">
-        <span className="px-3 py-1.5 rounded-full text-sm bg-sky-500/15 text-sky-400">Submitted: {mine.filter((r) => r.status === 'Submitted').length}</span>
-        <span className="px-3 py-1.5 rounded-full text-sm bg-brand-500/15 text-brand-400">In Progress: {inProgress}</span>
-        <span className="px-3 py-1.5 rounded-full text-sm bg-emerald-500/15 text-emerald-400">Resolved: {resolved}</span>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {statusCards.map((card) => (
+          <DashboardCard
+            key={card.status}
+            label={card.label}
+            value={countByStatus(card.status)}
+            icon={card.icon}
+            iconBg={card.iconBg}
+            iconColor={card.iconColor}
+            to={reportsLink('student', { status: card.status })}
+          />
+        ))}
       </div>
 
-      <div className="bg-bg-card border border-border rounded-2xl p-4 sm:p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-semibold">My Recent Reports</h2>
-          <button onClick={() => navigate('/report-tracking')} className="text-sm text-brand-400 hover:underline">View all</button>
+      <section aria-labelledby="recent-reports-heading" className="card p-4 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="recent-reports-heading" className="text-xl font-semibold">{t('myRecentReports')}</h2>
+          {mine.length > 0 && (
+            <Link to="/report-tracking" className="link text-sm">{t('viewAllCount', { count: mine.length })}</Link>
+          )}
         </div>
-        {recentMine.length === 0 ? (
-          <p className="text-muted text-sm">You haven’t submitted any reports yet.</p>
+        {isLoading && reports.length === 0 ? (
+          <PageLoader label={t('loadingReports')} />
+        ) : recentMine.length === 0 ? (
+          <EmptyState
+            icon={FilePlus2}
+            title={t('noReportsYetTitle')}
+            description={t('noReportsYetBody')}
+            action={<Link to="/submit-report" className="btn btn-primary">{t('submitFirstReport')}</Link>}
+          />
         ) : (
           <div className="space-y-4">
-            {recentMine.map((r) => (
+            {recentMine.map((report) => (
               <ReportCard
-                key={r.id}
-                report={r}
-                onDelete={r.ownerId === user?.id && r.status !== 'Resolved' ? deleteOpenReport : undefined}
+                key={report.id}
+                report={report}
+                onDelete={report.ownerId === user?.id && report.status !== 'Resolved' ? deleteOpenReport : undefined}
               />
             ))}
           </div>
         )}
-      </div>
+      </section>
 
-      <div className="bg-bg-card border border-border rounded-2xl p-4 sm:p-6">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-xl font-semibold">Notifications</h2>
-          <div className="flex gap-2">
-            <button onClick={markAllNotificationsRead} className="text-sm text-brand-400 hover:underline">Mark all read</button>
-            <button onClick={() => navigate('/notifications')} className="text-sm text-muted hover:underline">View all</button>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="dashboard-notifications-heading" className="card p-4 sm:p-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="dashboard-notifications-heading" className="text-xl font-semibold">{t('notifications')}</h2>
+            <div className="flex gap-3">
+              {unreadNotifications.length > 0 && (
+                <button type="button" onClick={markAllNotificationsRead} className="link text-sm">{t('markAllRead')}</button>
+              )}
+              <Link to="/notifications" className="text-sm font-medium text-muted hover:text-ink hover:underline">{t('viewAll')}</Link>
+            </div>
           </div>
-        </div>
-        {notificationsPreview.length === 0 ? (
-          <p className="text-muted text-sm">No unread notifications.</p>
-        ) : (
-          <div className="space-y-3">
-            {notificationsPreview.map((n) => (
-              <div key={n.id} className={`flex items-start gap-3 border rounded-2xl p-3 ${n.type === 'critical' || n.title?.toLowerCase().includes('anomaly') ? 'bg-red-500/5 border-red-500/40' : 'bg-bg-card border-border'}`}>
-                <div className="flex-1">
-                  <div className="font-medium text-sm">{n.title}</div>
-                  {n.author && <div className="text-muted text-xs mt-0.5">from {n.author}</div>}
-                  <div className="text-muted text-sm">{n.body}</div>
-                </div>
-                <button onClick={() => markNotificationRead(n.id)} className="text-brand-400 text-xs hover:underline shrink-0">
-                  Mark read
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+          {unreadNotifications.length === 0 ? (
+            <EmptyState compact icon={BellOff} title={t('noUnreadNotifications')} />
+          ) : (
+            <ul className="space-y-3">
+              {unreadNotifications.slice(0, 3).map((notification) => (
+                <NotificationItem
+                  key={notification.id}
+                  notification={notification}
+                  onOpen={openNotification}
+                  onMarkRead={markNotificationRead}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <div className="bg-bg-card border border-border rounded-2xl p-4 sm:p-6">
-        <h2 className="text-xl font-semibold mb-3">Tips & Help</h2>
-        <ul className="space-y-2 text-sm text-muted list-disc pl-5">
-          <li>{t('submitReportAnswer')}</li>
-          <li>{t('severityAnswer')}</li>
-          <li>{t('emergencyAnswer')}</li>
-        </ul>
-      </div>
-
-      <div className="bg-bg-card border border-border rounded-2xl p-4 sm:p-6">
-        <div className="mb-4">
-          <h2 className="text-xl font-semibold">{t('submitAReport')}</h2>
-          <p className="text-muted text-sm mt-1">{t('submitReportDescription')}</p>
-        </div>
-        <SubmitReport embedded />
+        <section aria-labelledby="tips-heading" className="card p-4 sm:p-6">
+          <h2 id="tips-heading" className="mb-3 text-xl font-semibold">{t('tipsAndHelp')}</h2>
+          <ul className="list-disc space-y-2 pl-5 text-sm text-muted">
+            <li>{t('submitReportAnswer')}</li>
+            <li>{t('severityAnswer')}</li>
+            <li>{t('emergencyAnswer')}</li>
+          </ul>
+          <Link to="/help" className="link mt-4 inline-flex items-center gap-1.5 text-sm">
+            <HelpCircle size={14} aria-hidden="true" /> {t('visitHelpCenter')}
+          </Link>
+        </section>
       </div>
     </div>
   );

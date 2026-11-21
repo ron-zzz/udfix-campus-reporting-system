@@ -1,115 +1,108 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { User, Mail, Lock, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import { AuthShell } from './Login.jsx';
+import { useLanguage } from '../context/LanguageContext.jsx';
+import AuthShell from '../components/AuthShell.jsx';
+import { Field, Input, PasswordInput, FormAlert } from '../components/Field.jsx';
+import { isValidEmail, MIN_PASSWORD_LENGTH } from '../lib/validation';
+import { homePathFor } from '../lib/roles';
 
 export default function Register() {
   const { register } = useAuth();
   const { addToast } = useToast();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' });
-  const [showPw, setShowPw] = useState(false);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const submit = async (e) => {
-    e.preventDefault();
-    const errs = {};
-    if (!form.name.trim()) errs.name = 'Full name is required.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = 'Enter a valid email address.';
-    if (form.password.length < 8) errs.password = 'Password must be at least 8 characters.';
-    if (form.password !== form.confirm) errs.confirm = 'Passwords do not match.';
-    setErrors(errs);
-    if (Object.keys(errs).length) return;
+  const submit = async (event) => {
+    event.preventDefault();
+    const nextErrors = {};
+    if (!form.name.trim()) nextErrors.name = t('nameRequired');
+    if (!isValidEmail(form.email)) nextErrors.email = t('emailInvalid');
+    if (form.password.length < MIN_PASSWORD_LENGTH) nextErrors.password = t('passwordTooShort', { min: MIN_PASSWORD_LENGTH });
+    if (form.password !== form.confirm) nextErrors.confirm = t('passwordsDoNotMatch');
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
 
     setIsSubmitting(true);
-    const res = await register(form.name.trim(), form.email.trim(), form.password);
+    const result = await register(form.name.trim(), form.email.trim(), form.password);
     setIsSubmitting(false);
-    if (res.ok) {
-      if (res.needsConfirmation) {
-        addToast('Account created. Check your email to confirm it, then sign in.', 'success');
-        navigate('/login');
-      } else {
-        addToast('Account created! Welcome to UD-Fix.', 'success');
-        navigate('/dashboard');
-      }
+    if (!result.ok) {
+      setErrors({ form: result.error });
+      return;
+    }
+    if (result.needsConfirmation) {
+      addToast(t('accountCreatedConfirm'), 'success');
+      navigate('/login');
     } else {
-      setErrors({ form: res.error });
+      addToast(t('accountCreatedWelcome'), 'success');
+      navigate(homePathFor(result.user?.role));
     }
   };
 
   return (
-    <AuthShell title="Create your account" subtitle="Register with your email address to start reporting concerns.">
-      <form onSubmit={submit} className="space-y-4">
-        {errors.form && <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-xl p-3">{errors.form}</div>}
-        <div>
-          <label className="text-sm font-medium">Full Name</label>
-          <div className="relative mt-1">
-            <User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input
+    <AuthShell
+      title={t('registerTitle')}
+      subtitle={t('registerSubtitle')}
+      footer={<>{t('haveAccount')} <Link to="/login" className="link">{t('login')}</Link></>}
+    >
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <FormAlert>{errors.form}</FormAlert>
+        <Field label={t('fullName')} error={errors.name}>
+          {(props) => (
+            <Input
+              {...props}
+              icon={User}
+              autoComplete="name"
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full bg-bg-soft border border-border rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-brand-500"
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
               placeholder="Juan Dela Cruz"
             />
-          </div>
-          {errors.name && <p className="text-red-400 text-xs mt-1">{errors.name}</p>}
-        </div>
-        <div>
-          <label className="text-sm font-medium">Email</label>
-          <div className="relative mt-1">
-            <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input
+          )}
+        </Field>
+        <Field label={t('emailAddress')} error={errors.email}>
+          {(props) => (
+            <Input
+              {...props}
+              icon={Mail}
               type="email"
+              autoComplete="email"
               value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full bg-bg-soft border border-border rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-brand-500"
-              placeholder="you@gmail.com"
+              onChange={(event) => setForm({ ...form, email: event.target.value })}
+              placeholder="name@example.com"
             />
-          </div>
-          {errors.email && <p className="text-red-400 text-xs mt-1">{errors.email}</p>}
-        </div>
-        <div>
-          <label className="text-sm font-medium">Password</label>
-          <div className="relative mt-1">
-            <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input
-              type={showPw ? 'text' : 'password'}
+          )}
+        </Field>
+        <Field label={t('password')} error={errors.password} hint={t('passwordHint', { min: MIN_PASSWORD_LENGTH })}>
+          {(props) => (
+            <PasswordInput
+              {...props}
+              icon={Lock}
               autoComplete="new-password"
               value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              className="w-full bg-bg-soft border border-border rounded-xl pl-9 pr-9 py-2.5 text-sm outline-none focus:border-brand-500"
-              placeholder="At least 8 characters"
+              onChange={(event) => setForm({ ...form, password: event.target.value })}
             />
-            <button type="button" onClick={() => setShowPw((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted">
-              {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
-          {errors.password && <p className="text-red-400 text-xs mt-1">{errors.password}</p>}
-        </div>
-        <div>
-          <label className="text-sm font-medium">Confirm Password</label>
-          <div className="relative mt-1">
-            <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input
-              type={showPw ? 'text' : 'password'}
+          )}
+        </Field>
+        <Field label={t('confirmPassword')} error={errors.confirm}>
+          {(props) => (
+            <PasswordInput
+              {...props}
+              icon={Lock}
+              autoComplete="new-password"
               value={form.confirm}
-              onChange={(e) => setForm({ ...form, confirm: e.target.value })}
-              className="w-full bg-bg-soft border border-border rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-brand-500"
-              placeholder="Re-enter password"
+              onChange={(event) => setForm({ ...form, confirm: event.target.value })}
             />
-          </div>
-          {errors.confirm && <p className="text-red-400 text-xs mt-1">{errors.confirm}</p>}
-        </div>
-        <button disabled={isSubmitting} type="submit" className="w-full bg-brand-600 hover:bg-brand-500 disabled:opacity-60 text-white py-2.5 rounded-xl font-medium flex items-center justify-center gap-2">
-          {isSubmitting ? 'Creating account…' : 'Create Account'} <ArrowRight size={16} />
+          )}
+        </Field>
+        <button disabled={isSubmitting} type="submit" className="btn btn-primary w-full">
+          {isSubmitting ? t('creatingAccount') : t('createAccount')} <ArrowRight size={16} aria-hidden="true" />
         </button>
       </form>
-      <p className="text-center text-sm text-muted mt-6">
-        Already have an account? <Link to="/login" className="text-brand-400 hover:underline">Login</Link>
-      </p>
     </AuthShell>
   );
 }

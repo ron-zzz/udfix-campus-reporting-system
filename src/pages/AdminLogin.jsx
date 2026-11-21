@@ -1,100 +1,80 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Mail, Lock, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import ThemeToggle from '../components/ThemeToggle.jsx';
+import { useLanguage } from '../context/LanguageContext.jsx';
+import AuthShell from '../components/AuthShell.jsx';
+import { Field, Input, PasswordInput, FormAlert } from '../components/Field.jsx';
+import { isValidEmail } from '../lib/validation';
 
 export default function AdminLogin() {
   const { adminLogin, authError } = useAuth();
   const { addToast } = useToast();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const submit = async (e) => {
-    e.preventDefault();
-
-    if (!form.email.trim() || !form.password) {
-      setError('Email and password are required.');
-      return;
-    }
+  const submit = async (event) => {
+    event.preventDefault();
+    const nextErrors = {};
+    if (!isValidEmail(form.email)) nextErrors.email = t('emailInvalid');
+    if (!form.password) nextErrors.password = t('passwordRequired');
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
 
     setIsSubmitting(true);
     const result = await adminLogin(form.email, form.password);
     setIsSubmitting(false);
 
     if (!result.ok) {
-      setError(result.error);
+      setErrors({ form: result.error });
       return;
     }
 
-    setError('');
-    addToast('Admin login successful.', 'success');
+    addToast(t('adminWelcomeToast'), 'success');
     navigate('/admin/dashboard');
   };
 
   return (
-    <div className="relative min-h-screen bg-bg text-ink flex items-center justify-center p-4">
-      <div className="absolute right-4 top-4"><ThemeToggle /></div>
-      <div className="w-full max-w-md">
-        <Link to="/login" className="flex items-center gap-2 justify-center mb-8">
-          <div className="w-9 h-9 rounded-lg bg-brand-500 text-black flex items-center justify-center">
-            <ShieldCheck size={20} />
-          </div>
-          <span className="font-bold text-lg">UD-Fix</span>
-        </Link>
-        <div className="bg-bg-card border border-border rounded-2xl p-6 sm:p-8">
-          <h1 className="text-2xl font-bold mb-1">Administrator Login</h1>
-          <p className="text-muted text-sm mb-6">Use your administrator account to continue.</p>
-
-          <form onSubmit={submit} className="space-y-4">
-            {(error || authError) && <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-xl p-3">{error || authError}</div>}
-
-            <div>
-              <label className="text-sm font-medium">Administrator Email</label>
-              <div className="relative mt-1">
-                <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <input
-                  type="email"
-                  autoComplete="username"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full bg-bg-soft border border-border rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-brand-500"
-                  placeholder="admin@school.edu"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="text-sm font-medium">Password</label>
-              <div className="relative mt-1">
-                <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  className="w-full bg-bg-soft border border-border rounded-xl pl-9 pr-9 py-2.5 text-sm outline-none focus:border-brand-500"
-                  placeholder="Enter password"
-                />
-                <button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted" aria-label="Toggle password visibility">
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
-
-            <button disabled={isSubmitting} type="submit" className="w-full bg-brand-600 hover:bg-brand-500 disabled:opacity-60 text-white py-2.5 rounded-xl font-medium flex items-center justify-center gap-2">
-              {isSubmitting ? 'Signing in…' : 'Log In'} <ArrowRight size={16} />
-            </button>
-          </form>
-
-          <p className="text-center text-sm text-muted mt-6">
-            Return to <Link to="/login" className="text-brand-400 hover:underline">Regular User Login</Link>
-          </p>
-        </div>
-      </div>
-    </div>
+    <AuthShell
+      title={t('adminLoginTitle')}
+      subtitle={t('adminLoginSubtitle')}
+      footer={<>{t('notAnAdmin')} <Link to="/login" className="link">{t('regularLogin')}</Link></>}
+    >
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <FormAlert>{errors.form || authError}</FormAlert>
+        <Field label={t('adminEmail')} error={errors.email}>
+          {(props) => (
+            <Input
+              {...props}
+              icon={Mail}
+              type="email"
+              autoComplete="username"
+              value={form.email}
+              onChange={(event) => setForm({ ...form, email: event.target.value })}
+              placeholder="admin@example.com"
+            />
+          )}
+        </Field>
+        <Field label={t('password')} error={errors.password}>
+          {(props) => (
+            <PasswordInput
+              {...props}
+              icon={Lock}
+              autoComplete="current-password"
+              value={form.password}
+              onChange={(event) => setForm({ ...form, password: event.target.value })}
+              placeholder={t('passwordPlaceholder')}
+            />
+          )}
+        </Field>
+        <button disabled={isSubmitting} type="submit" className="btn btn-primary w-full">
+          {isSubmitting ? t('signingIn') : t('signIn')} <ArrowRight size={16} aria-hidden="true" />
+        </button>
+      </form>
+    </AuthShell>
   );
 }

@@ -1,6 +1,7 @@
-import React from 'react';
-import { Sparkles, ShieldAlert, Copy, Languages, Loader2, ImageIcon } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { Sparkles, ShieldAlert, Copy, Languages, ImageIcon, ChevronDown, Info } from 'lucide-react';
 import SeverityBadge from './SeverityBadge.jsx';
+import { Spinner } from './Spinner.jsx';
 import { useLanguage, translateOption, describeReviewReason, describePhotoCheck, describeThreshold } from '../context/LanguageContext.jsx';
 
 // One classifier's calibrated confidence, its review threshold, and the runner-up label.
@@ -11,13 +12,13 @@ export function ConfidenceBlock({ label, value, threshold, runnerUp, children })
   const thresholdText = describeThreshold(threshold, t);
   return (
     <div>
-      <div className="text-muted text-xs mb-1">{label}</div>
-      <div className={`font-medium ${below ? 'text-amber-400' : 'text-brand-400'}`}>
+      <div className="mb-1 text-xs text-muted">{label}</div>
+      <div className={`font-medium ${below ? 'text-warning' : 'text-accent'}`}>
         {value != null ? `${value}%` : t('notAvailable')}
       </div>
-      {thresholdText && <div className="text-muted text-xs mt-0.5">{thresholdText}</div>}
+      {thresholdText && <div className="mt-0.5 text-xs text-muted">{thresholdText}</div>}
       {runnerUp && (
-        <div className="text-muted text-xs">
+        <div className="text-xs text-muted">
           {t('runnerUp')}: {translateOption(runnerUp.label, t)} {runnerUp.confidence}%
         </div>
       )}
@@ -26,18 +27,31 @@ export function ConfidenceBlock({ label, value, threshold, runnerUp, children })
   );
 }
 
+// Plain-language confidence for reporters: the weaker of the two model scores decides.
+function confidenceLevel(assessment) {
+  const values = [assessment.categoryConfidence, assessment.severityConfidence].filter((value) => value != null);
+  if (values.length === 0) return null;
+  const lowest = Math.min(...values);
+  if (lowest >= 80) return 'confidenceHigh';
+  if (lowest >= 60) return 'confidenceMedium';
+  return 'confidenceLow';
+}
+
 function DuplicateResult({ assessment, t }) {
-  if (assessment.duplicateCheckError) return t('duplicateCheckUnavailable');
+  if (assessment.duplicateCheckError) return <span className="text-warning">{t('duplicateCheckFailedShort')}</span>;
   if (assessment.possibleDuplicate == null) return '—';
-  return assessment.possibleDuplicate ? t('similarReportFound') : t('no');
+  return assessment.possibleDuplicate ? t('similarReportFound') : t('noSimilarReports');
 }
 
 export default function AIAssessmentCard({ assessment, loading }) {
   const { t } = useLanguage();
+  const [showDetails, setShowDetails] = useState(false);
+  const detailsId = useId();
+
   if (loading) {
     return (
-      <div className="bg-bg-card border border-border rounded-2xl p-5 flex items-center gap-3 text-muted text-sm">
-        <Loader2 size={18} className="animate-spin text-brand-400" />
+      <div role="status" className="card flex items-center gap-3 p-5 text-sm text-muted">
+        <Spinner className="text-accent" />
         {t('analyzingWithAI')}
       </div>
     );
@@ -47,10 +61,10 @@ export default function AIAssessmentCard({ assessment, loading }) {
 
   if (assessment.unavailable) {
     return (
-      <div className="bg-bg-card border border-dashed border-border rounded-2xl p-5 text-sm text-muted space-y-3">
+      <div className="card space-y-3 border-dashed p-5 text-sm text-muted">
         <p>{t('aiTemporarilyUnavailable')}</p>
         <div>
-          <div className="text-xs mb-1 flex items-center gap-1"><Copy size={12}/> {t('possibleDuplicate')}</div>
+          <div className="mb-1 flex items-center gap-1 text-xs"><Copy size={12} aria-hidden="true" /> {t('similarReports')}</div>
           <div className="font-medium text-ink"><DuplicateResult assessment={assessment} t={t} /></div>
         </div>
       </div>
@@ -64,81 +78,102 @@ export default function AIAssessmentCard({ assessment, loading }) {
   } = assessment;
   const langLabel = { en: 'English', fil: 'Filipino' }[detectedLanguage] || 'English';
   const reasonTexts = reviewReasons.map((reason) => describeReviewReason(reason, t)).filter(Boolean);
+  const level = confidenceLevel(assessment);
 
   return (
-    <div className="bg-bg-card border border-border rounded-2xl p-5">
-      <div className="flex items-center justify-between mb-3">
+    <div className="card p-5">
+      <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-brand-500/15 text-brand-400 flex items-center justify-center">
+          <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500/15 text-accent">
             <Sparkles size={16} />
-          </div>
-          <h3 className="font-semibold">{t('aiAssessmentNLP')}</h3>
+          </span>
+          <h3 className="font-semibold">{t('aiSuggestionTitle')}</h3>
         </div>
-        <span className="text-xs px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-400">
-          {t('nlpModel')}
-        </span>
+        <span className="rounded-full bg-brand-500/15 px-2 py-0.5 text-xs text-accent">{t('nlpModel')}</span>
       </div>
-      <p className="text-xs text-muted mb-4">
-        {t('generatedByNLP')}
-        {!calibrated && <span className="block mt-1 text-amber-400">{t('uncalibratedModel')}</span>}
-      </p>
-      <div className="grid grid-cols-2 gap-4 text-sm">
+      <p className="mb-4 text-sm text-muted">{t('aiSuggestionIntro')}</p>
+
+      <dl className="grid grid-cols-2 gap-4 text-sm">
         <div>
-          <div className="text-muted text-xs mb-1">{t('predictedCategory')}</div>
-          <div className="font-medium">{translateOption(category, t)}</div>
+          <dt className="mb-1 text-xs text-muted">{t('suggestedCategory')}</dt>
+          <dd className="font-medium">{translateOption(category, t)}</dd>
         </div>
         <div>
-          <div className="text-muted text-xs mb-1">{t('severity')}</div>
-          <SeverityBadge severity={severity} />
+          <dt className="mb-1 text-xs text-muted">{t('suggestedSeverity')}</dt>
+          <dd><SeverityBadge severity={severity} /></dd>
         </div>
-        <ConfidenceBlock
-          label={t('categoryConfidence')}
-          value={categoryConfidence}
-          threshold={categoryThreshold}
-          runnerUp={categoryRunnerUp}
-        />
-        <ConfidenceBlock
-          label={t('severityConfidence')}
-          value={severityConfidence}
-          threshold={severityThreshold}
-          runnerUp={severityRunnerUp}
-        >
-          {textSeverityConfidence != null && textSeverityConfidence !== severityConfidence && (
-            <div className="text-muted text-xs">{t('textModel')}: {textSeverityConfidence}%</div>
-          )}
-        </ConfidenceBlock>
         <div>
-          <div className="text-muted text-xs mb-1 flex items-center gap-1"><ImageIcon size={12}/> {t('photoCheck')}</div>
-          <div className="font-medium">{describePhotoCheck(assessment, t)}</div>
-          {photo?.observation && <div className="text-muted text-xs mt-0.5">{photo.observation}</div>}
+          <dt className="mb-1 text-xs text-muted">{t('confidence')}</dt>
+          <dd className="font-medium">{level ? t(level) : t('notAvailable')}</dd>
         </div>
-        {detectedLanguage && <div>
-          <div className="text-muted text-xs mb-1 flex items-center gap-1"><Languages size={12}/> {t('detectedLanguage')}</div>
-          <div className="font-medium">{langLabel}</div>
-        </div>}
         <div>
-          <div className="text-muted text-xs mb-1 flex items-center gap-1"><Copy size={12}/> {t('possibleDuplicate')}</div>
-          <div className="font-medium"><DuplicateResult assessment={assessment} t={t} /></div>
+          <dt className="mb-1 flex items-center gap-1 text-xs text-muted"><Copy size={12} aria-hidden="true" /> {t('similarReports')}</dt>
+          <dd className="font-medium"><DuplicateResult assessment={assessment} t={t} /></dd>
         </div>
-      </div>
+      </dl>
+
+      {assessment.possibleDuplicate && (
+        <p className="mt-4 flex items-start gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-sm text-info">
+          <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {t('similarReportExplain')}
+        </p>
+      )}
+
       {needsReview && (
-        <div className="mt-4 bg-amber-500/10 border border-amber-500/30 text-amber-400 rounded-xl p-3 text-sm">
-          <div className="flex items-center gap-2 font-medium">
-            <ShieldAlert size={16} /> {t('needsReviewWarning')}
+        <p className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-warning">
+          <ShieldAlert size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {t('aiNeedsReviewPlain')}
+        </p>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setShowDetails((value) => !value)}
+        aria-expanded={showDetails}
+        aria-controls={detailsId}
+        className="mt-4 inline-flex items-center gap-1 rounded-lg text-sm font-medium text-accent hover:underline"
+      >
+        {showDetails ? t('hideTechnicalDetails') : t('showTechnicalDetails')}
+        <ChevronDown size={16} aria-hidden="true" className={`transition-transform ${showDetails ? 'rotate-180' : ''}`} />
+      </button>
+
+      <div id={detailsId} hidden={!showDetails} className="mt-4 space-y-4 border-t border-border pt-4">
+        <p className="text-xs text-muted">
+          {t('generatedByNLP')}
+          {!calibrated && <span className="mt-1 block text-warning">{t('uncalibratedModel')}</span>}
+        </p>
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <ConfidenceBlock label={t('categoryConfidence')} value={categoryConfidence} threshold={categoryThreshold} runnerUp={categoryRunnerUp} />
+          <ConfidenceBlock label={t('severityConfidence')} value={severityConfidence} threshold={severityThreshold} runnerUp={severityRunnerUp}>
+            {textSeverityConfidence != null && textSeverityConfidence !== severityConfidence && (
+              <div className="text-xs text-muted">{t('textModel')}: {textSeverityConfidence}%</div>
+            )}
+          </ConfidenceBlock>
+          <div>
+            <div className="mb-1 flex items-center gap-1 text-xs text-muted"><ImageIcon size={12} aria-hidden="true" /> {t('photoCheck')}</div>
+            <div className="font-medium">{describePhotoCheck(assessment, t)}</div>
+            {photo?.observation && <div className="mt-0.5 text-xs text-muted">{photo.observation}</div>}
           </div>
-          {reasonTexts.length > 0 && (
-            <ul className="mt-1 ml-6 list-disc space-y-0.5">
+          {detectedLanguage && (
+            <div>
+              <div className="mb-1 flex items-center gap-1 text-xs text-muted"><Languages size={12} aria-hidden="true" /> {t('detectedLanguage')}</div>
+              <div className="font-medium">{langLabel}</div>
+            </div>
+          )}
+        </div>
+        {reasonTexts.length > 0 && (
+          <div className="text-sm">
+            <div className="mb-1 text-xs text-muted">{t('needsReviewWarning')}</div>
+            <ul className="ml-5 list-disc space-y-0.5 text-ink">
               {reasonTexts.map((text) => <li key={text}>{text}</li>)}
             </ul>
-          )}
-        </div>
-      )}
-      {reasoning && (
-        <div className="mt-4 text-sm">
-          <div className="text-muted text-xs mb-1">{t('aiReasoning')}</div>
-          <p className="text-ink">{reasoning}</p>
-        </div>
-      )}
+          </div>
+        )}
+        {reasoning && (
+          <div className="text-sm">
+            <div className="mb-1 text-xs text-muted">{t('aiReasoning')}</div>
+            <p className="text-ink">{reasoning}</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

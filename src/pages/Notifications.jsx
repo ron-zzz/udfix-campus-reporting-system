@@ -1,72 +1,82 @@
 import React, { useState } from 'react';
-import { Bell, CheckCircle2, AlertTriangle, Info, Copy } from 'lucide-react';
+import { BellOff, CheckCheck } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
+import EmptyState from '../components/EmptyState.jsx';
+import NotificationItem, { useOpenNotification } from '../components/NotificationItem.jsx';
+import { PageLoader } from '../components/Spinner.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
+import { useLanguage } from '../context/LanguageContext.jsx';
 
-const ICONS = {
-  info: <Info size={16} className="text-sky-400" />,
-  critical: <AlertTriangle size={16} className="text-red-400" />,
-  success: <CheckCircle2 size={16} className="text-brand-400" />,
-  warning: <Copy size={16} className="text-pink-400" />,
-};
-
-const FILTERS = ['All', 'Unread', 'info', 'critical', 'success', 'warning'];
+// Readable names for the stored notification types ("warning" is used for possible duplicates).
+const FILTERS = [
+  { key: 'All', label: 'filterAll' },
+  { key: 'Unread', label: 'filterUnread' },
+  { key: 'info', label: 'filterUpdates' },
+  { key: 'critical', label: 'filterUrgent' },
+  { key: 'success', label: 'filterResolved' },
+  { key: 'warning', label: 'filterDuplicates' },
+];
 
 export default function Notifications() {
-  const { notifications, markNotificationRead, markAllNotificationsRead } = useReports();
+  const { notifications, markNotificationRead, markAllNotificationsRead, isLoading } = useReports();
+  const { t } = useLanguage();
+  const openNotification = useOpenNotification();
   const [filter, setFilter] = useState('All');
 
-  const filtered = notifications.filter((n) => {
+  const unread = notifications.filter((notification) => !notification.read).length;
+  const filtered = notifications.filter((notification) => {
     if (filter === 'All') return true;
-    if (filter === 'Unread') return !n.read;
-    return n.type === filter;
+    if (filter === 'Unread') return !notification.read;
+    return notification.type === filter;
   });
 
   return (
     <div>
       <PageHeader
-        title="Notifications"
-        subtitle="Stay updated on your reports and campus activity."
-        action={
-          <button onClick={markAllNotificationsRead} className="border border-border hover:bg-bg-soft px-4 py-2.5 rounded-xl text-sm font-medium">
-            Mark all as read
+        title={t('notifications')}
+        subtitle={t('notificationsSubtitle')}
+        action={unread > 0 && (
+          <button type="button" onClick={markAllNotificationsRead} className="btn btn-secondary">
+            <CheckCheck size={16} aria-hidden="true" /> {t('markAllRead')}
           </button>
-        }
+        )}
       />
 
-      <div className="flex gap-2 mb-5 flex-wrap">
-        {FILTERS.map((f) => (
+      <div role="group" aria-label={t('filterNotifications')} className="mb-5 flex flex-wrap gap-2">
+        {FILTERS.map((item) => (
           <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`px-3 py-1.5 rounded-full text-sm capitalize ${filter === f ? 'bg-brand-600 text-white' : 'border border-border text-muted hover:bg-bg-soft'}`}
+            key={item.key}
+            type="button"
+            aria-pressed={filter === item.key}
+            onClick={() => setFilter(item.key)}
+            className={`rounded-full px-3 py-1.5 text-sm transition ${
+              filter === item.key ? 'bg-brand-600 text-white' : 'border border-border text-muted hover:bg-bg-soft hover:text-ink'
+            }`}
           >
-            {f}
+            {t(item.label)}
+            {item.key === 'Unread' && unread > 0 && <span className="ml-1 font-semibold">({unread})</span>}
           </button>
         ))}
       </div>
 
-      <div className="space-y-3">
-        {filtered.map((n) => (
-          <div key={n.id} className={`flex items-start gap-3 border rounded-2xl p-4 ${n.type === 'critical' || n.title?.toLowerCase().includes('anomaly') ? 'bg-red-500/5 border-red-500/40' : n.read ? 'bg-bg-card border-border' : 'bg-bg-card border-brand-600/50'}`}>
-            <div className="w-9 h-9 rounded-xl bg-bg-soft flex items-center justify-center shrink-0">
-              {ICONS[n.type] || <Bell size={16} />}
-            </div>
-            <div className="flex-1">
-              <div className="font-medium">{n.title}</div>
-              {n.author && <div className="text-muted text-xs mt-0.5">from {n.author}</div>}
-              <div className="text-muted text-sm">{n.body}</div>
-              <div className="text-muted text-xs mt-1">{n.date}</div>
-            </div>
-            {!n.read && (
-              <button onClick={() => markNotificationRead(n.id)} className="text-brand-400 text-xs hover:underline shrink-0">
-                Mark as read
-              </button>
-            )}
-          </div>
-        ))}
-        {filtered.length === 0 && <p className="text-muted text-center py-12">No notifications here.</p>}
-      </div>
+      {isLoading && notifications.length === 0 ? (
+        <PageLoader label={t('loadingNotifications')} />
+      ) : filtered.length === 0 ? (
+        <div className="card">
+          <EmptyState icon={BellOff} title={filter === 'Unread' ? t('noUnreadNotifications') : t('noNotificationsHere')} />
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {filtered.map((notification) => (
+            <NotificationItem
+              key={notification.id}
+              notification={notification}
+              onOpen={openNotification}
+              onMarkRead={markNotificationRead}
+            />
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
