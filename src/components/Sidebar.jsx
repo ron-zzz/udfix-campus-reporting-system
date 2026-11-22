@@ -49,7 +49,7 @@ export default function Sidebar({ onNavigate, onClose }) {
   return (
     <div className="surface-dark flex h-full flex-col bg-brand-800 text-white">
       <div className="flex h-20 items-center justify-between gap-3 border-b border-brand-700 px-5">
-        <Logo inverted subtitle={t('ictBuilding')} />
+        <Logo inverted />
         {onClose && (
           <button
             type="button"

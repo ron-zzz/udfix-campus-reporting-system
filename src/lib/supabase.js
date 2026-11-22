@@ -5,8 +5,48 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
+// "Remember me": the saved choice decides whether the session goes to localStorage
+// (survives closing the browser) or sessionStorage (gone when the tab closes).
+// No saved choice counts as remember, so invite and password-reset links keep working.
+const REMEMBER_KEY = 'udfix-remember-me';
+
+function safely(action, fallback = null) {
+  try {
+    return action();
+  } catch {
+    return fallback; // Storage blocked (private mode, site data disabled).
+  }
+}
+
+export function hasRememberChoice() {
+  return safely(() => window.localStorage.getItem(REMEMBER_KEY) !== null, false);
+}
+
+export function getRememberMe() {
+  return safely(() => window.localStorage.getItem(REMEMBER_KEY) !== '0', true);
+}
+
+export function setRememberMe(remember) {
+  safely(() => window.localStorage.setItem(REMEMBER_KEY, remember ? '1' : '0'));
+}
+
+const rememberStorage = {
+  getItem: (key) => safely(() => window.localStorage.getItem(key) ?? window.sessionStorage.getItem(key)),
+  setItem: (key, value) => safely(() => {
+    const [target, other] = getRememberMe()
+      ? [window.localStorage, window.sessionStorage]
+      : [window.sessionStorage, window.localStorage];
+    target.setItem(key, value);
+    other.removeItem(key);
+  }),
+  removeItem: (key) => safely(() => {
+    window.localStorage.removeItem(key);
+    window.sessionStorage.removeItem(key);
+  }),
+};
+
 export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey)
+  ? createClient(supabaseUrl, supabaseAnonKey, { auth: { storage: rememberStorage } })
   : null;
 
 // A short-lived client that never touches the signed-in session: used to check a

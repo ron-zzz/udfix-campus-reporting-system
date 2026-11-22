@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { createIsolatedClient, isSupabaseConfigured, supabase } from '../lib/supabase';
+import { createIsolatedClient, isSupabaseConfigured, setRememberMe, supabase } from '../lib/supabase';
 
 const AuthContext = createContext(null);
 const NOT_CONFIGURED = { ok: false, error: 'Supabase is not configured. Add its URL and publishable key to .env.local.' };
@@ -146,7 +146,9 @@ export function AuthProvider({ children }) {
     };
   }, [applySession]);
 
-  const signInWithPassword = async (email, password) => {
+  const signInWithPassword = async (email, password, remember) => {
+    // Set first, so the new session is saved to the right storage (see lib/supabase.js).
+    setRememberMe(remember);
     const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) return { ok: false, error: error.message };
     return { ok: true, signedInUser: data.user };
@@ -163,10 +165,10 @@ export function AuthProvider({ children }) {
   };
 
   // Returns needsSecondFactor when the user still has to enter a code (the /verify page).
-  const login = async (email, password) => {
+  const login = async (email, password, remember = true) => {
     if (!supabase) return NOT_CONFIGURED;
     try {
-      const result = await signInWithPassword(email, password);
+      const result = await signInWithPassword(email, password, remember);
       if (!result.ok) return result;
       return finishSignIn(result.signedInUser);
     } catch (error) {
@@ -176,10 +178,10 @@ export function AuthProvider({ children }) {
 
   // Checks the role right after the password (current_app_role works before the second
   // step), so a non-admin is turned away without being asked for a code.
-  const adminLogin = async (email, password) => {
+  const adminLogin = async (email, password, remember = true) => {
     if (!supabase) return NOT_CONFIGURED;
     try {
-      const result = await signInWithPassword(email, password);
+      const result = await signInWithPassword(email, password, remember);
       if (!result.ok) return result;
       const { data: role, error } = await supabase.rpc('current_app_role');
       if (error || role !== 'admin') {

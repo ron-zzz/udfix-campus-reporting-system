@@ -6,6 +6,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import AuthShell from '../components/AuthShell.jsx';
 import { Field, Input, PasswordInput, FormAlert } from '../components/Field.jsx';
+import RememberMe, { initialRememberMe } from '../components/RememberMe.jsx';
 import { isDlsudEmail } from '../lib/validation';
 
 export default function AdminLogin() {
@@ -13,7 +14,7 @@ export default function AdminLogin() {
   const { addToast } = useToast();
   const { t } = useLanguage();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [form, setForm] = useState(() => ({ email: '', password: '', remember: initialRememberMe() }));
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -26,7 +27,7 @@ export default function AdminLogin() {
     if (Object.keys(nextErrors).length) return;
 
     setIsSubmitting(true);
-    const result = await adminLogin(form.email, form.password);
+    const result = await adminLogin(form.email, form.password, form.remember);
     setIsSubmitting(false);
 
     if (!result.ok) {
@@ -76,6 +77,7 @@ export default function AdminLogin() {
             />
           )}
         </Field>
+        <RememberMe checked={form.remember} onChange={(remember) => setForm({ ...form, remember })} />
         <button disabled={isSubmitting} type="submit" className="btn btn-primary w-full">
           {isSubmitting ? t('signingIn') : t('signIn')} <ArrowRight size={16} aria-hidden="true" />
         </button>

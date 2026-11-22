@@ -6,6 +6,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import AuthShell from '../components/AuthShell.jsx';
 import { Field, Input, PasswordInput, FormAlert } from '../components/Field.jsx';
+import RememberMe, { initialRememberMe } from '../components/RememberMe.jsx';
 import { isDlsudEmail } from '../lib/validation';
 import { homePathFor } from '../lib/roles';
 
@@ -14,7 +15,7 @@ export default function Login() {
   const { addToast } = useToast();
   const { t } = useLanguage();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [form, setForm] = useState(() => ({ email: '', password: '', remember: initialRememberMe() }));
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -28,7 +29,7 @@ export default function Login() {
     if (Object.keys(nextErrors).length) return;
 
     setIsSubmitting(true);
-    const result = await login(email, form.password);
+    const result = await login(email, form.password, form.remember);
     setIsSubmitting(false);
     if (!result.ok) {
       setErrors({ form: result.error });
@@ -77,8 +78,9 @@ export default function Login() {
             />
           )}
         </Field>
-        <div className="flex justify-end">
-          <Link to="/forgot-password" className="link text-sm">{t('forgotPassword')}</Link>
+        <div className="flex items-start justify-between gap-4">
+          <RememberMe checked={form.remember} onChange={(remember) => setForm({ ...form, remember })} />
+          <Link to="/forgot-password" className="link shrink-0 text-sm">{t('forgotPassword')}</Link>
         </div>
         <button disabled={isSubmitting} type="submit" className="btn btn-primary w-full">
           {isSubmitting ? t('signingIn') : t('signIn')} <ArrowRight size={16} aria-hidden="true" />

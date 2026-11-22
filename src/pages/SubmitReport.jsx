@@ -46,7 +46,7 @@ const buildInitialForm = () => ({
   // No preset: the reporter must choose, because the AI compares its severity
   // with this choice and flags disagreements for staff review.
   severity: '',
-  building: 'ICT Building',
+  building: 'ICTC Building',
   zone: '',
   floor: '',
   room: '',

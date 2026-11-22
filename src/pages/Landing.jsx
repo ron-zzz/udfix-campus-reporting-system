@@ -76,7 +76,7 @@ export default function Landing() {
     <div className="min-h-screen bg-bg text-ink">
       <header ref={headerRef} className="surface-dark sticky top-0 z-30 border-b border-brand-700 bg-brand-800 text-white shadow-soft">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Logo href="#home" inverted size="sm" subtitle={t('ictBuilding')} label={t('logoHome')} />
+          <Logo href="#home" inverted size="sm" label={t('logoHome')} />
           <nav aria-label={t('mainNavigation')} className="hidden items-center gap-6 text-sm text-brand-100 dark:text-brand-400 md:flex">
             {NAV.map((item) => (
               <a key={item.href} href={item.href} className="rounded transition hover:text-white">{t(item.label)}</a>
@@ -260,7 +260,7 @@ export default function Landing() {
       <footer className="surface-dark border-t border-brand-700 bg-brand-800 py-10 text-white">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 md:grid-cols-3">
           <div>
-            <Logo inverted size="sm" subtitle={t('ictBuilding')} />
+            <Logo inverted size="sm" />
             <p className="mt-3 max-w-xs text-sm text-brand-100 dark:text-brand-400">{t('footerTagline')}</p>
           </div>
           <nav aria-label={t('footerNavigation')}>

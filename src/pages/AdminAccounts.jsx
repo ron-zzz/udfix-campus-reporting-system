@@ -111,16 +111,19 @@ export default function AdminAccounts() {
                   onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Juan Dela Cruz" />
               )}
             </Field>
-            <fieldset>
+            {/* An FMO admin isn't a student, faculty or staff reporter, so the label doesn't apply. */}
+            <fieldset disabled={form.admin} className={form.admin ? 'opacity-50' : ''}>
               <legend className="field-label">{t('accountLabel')}</legend>
               <div className="mt-1 grid grid-cols-3 gap-2">
                 {AFFILIATIONS.map((option) => (
                   <label
                     key={option}
-                    className={`cursor-pointer rounded-xl border px-3 py-2 text-center text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
-                      form.affiliation === option
-                        ? 'border-brand-500 bg-brand-500/10 font-medium text-accent'
-                        : 'border-border text-muted hover:bg-bg-soft hover:text-ink'
+                    className={`rounded-xl border px-3 py-2 text-center text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
+                      form.admin
+                        ? 'cursor-not-allowed border-border text-muted'
+                        : form.affiliation === option
+                          ? 'cursor-pointer border-brand-500 bg-brand-500/10 font-medium text-accent'
+                          : 'cursor-pointer border-border text-muted hover:bg-bg-soft hover:text-ink'
                     }`}
                   >
                     <input type="radio" name="affiliation" value={option} checked={form.affiliation === option}

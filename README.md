@@ -70,11 +70,15 @@ those emails, and the database refuses any other domain.
 Signing in takes two steps: the password, then a 6-digit code. The code is
 emailed to the account's DLSU-D inbox, or comes from an authenticator app
 (Microsoft Authenticator, Google Authenticator…) if the person set one up under
-**Profile → Two-step verification**. Receiving the code proves the address is
+**Profile → Two-step verification**. Microsoft Authenticator works: in the app, tap **+ → Other account (Google, Facebook, etc.)** and scan the QR code shown on the Profile page. Don't choose "Work or school account"; that's only for Microsoft sign-ins. Receiving the code proves the address is
 real. The database enforces the second step: until it's done, a session sees no
 reports, profiles or photos (`public.second_factor_ok()`, migration
 `second_sign_in_step`), so it can't be skipped by calling Supabase directly. Each
 device asks again after 30 days.
+
+**Remember me** (on both sign-in pages) keeps you signed in after the browser closes.
+Left unchecked, the sign-in is kept only for that tab (sessionStorage) and ends when it
+closes, so use that on shared computers. The last choice is remembered.
 
 ### Adding accounts
 

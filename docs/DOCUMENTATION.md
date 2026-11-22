@@ -377,7 +377,7 @@ admins who open a student page are sent to `/admin/dashboard`. Older paths such 
 
 - **Zones:** Hallway, Front Stair, Back Stair, Restroom, Classrooms, Faculty Rooms, Help Desk Room, Admin Rooms.
   A room number can only be entered for Classrooms, Faculty Rooms, Help Desk Room and Admin Rooms.
-- **Building:** currently always "ICT Building"; the form has no building choice.
+- **Building:** currently always "ICTC Building"; the form has no building choice.
 - **What gets saved:** when the AI assessment is available, the report is saved with the AI's category and
   severity. Otherwise it keeps the reporter's own choices.
 - **Checks run twice:** the duplicate and reused-photo checks run again at submit time, in case someone filed a
@@ -691,10 +691,15 @@ app.
 - **Keys:** the browser uses only the publishable (anon) key. Never put the `service_role` key in the browser
   or in a `VITE_` variable.
 - **Photos** are in a private bucket and are only shown through signed links that expire.
+- **Authenticator app:** Microsoft Authenticator works: in the app, tap **+ → Other account (Google, Facebook, etc.)** and scan the QR code shown on the Profile page. Don't choose "Work or school account"; that's only for Microsoft sign-ins.
 - **Two-step sign-in:** every table and the photo bucket have a restrictive policy requiring
   `second_factor_ok()`, and the functions the app calls check it too, so a session with only the password sees
   nothing. Email codes are stored hashed, expire after 10 minutes and allow 5 tries; `second_factor_codes` and
   `verified_sessions` are only reachable with the service role (the API).
+- **Remember me:** the Supabase client uses a custom storage (`src/lib/supabase.js`). Checked, the session is
+  saved in localStorage; unchecked, in sessionStorage, so it ends when the tab closes (a new tab asks to sign
+  in again). The choice is kept under the localStorage key `udfix-remember-me`; with no saved choice (e.g.
+  invite and password-reset links) the session is remembered.
 - **Anonymous reports** hide the reporter's name in the app, but the report is still linked to their account so
   they can track it. Anyone with direct database access can see who submitted it.
 
@@ -781,7 +786,7 @@ loading a `.joblib` file can run code.
 - Photo fingerprints are computed in the browser, so they could be faked. They only flag reports for review,
   never block them.
 - Photos uploaded before the photo-fingerprint migration aren't compared.
-- The report form is fixed to the ICT Building.
+- The report form is fixed to the ICTC Building.
 - Anonymous reports are only anonymous inside the app (see [Security and permissions](#12-security-and-permissions)).
 - The production build has one large JavaScript file (over 500 KB), which Vite warns about.
 - The use-case diagrams still show a separate Facilities Staff role (see [Diagrams](#18-diagrams)).

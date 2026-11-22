@@ -136,6 +136,7 @@ export default function TwoStepSettings() {
           <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">
             <li>{t('authenticatorStep1')}</li>
             <li>{t('authenticatorStep2')}</li>
+            <li>{t('authenticatorStep3')}</li>
           </ol>
           {/* White background so the QR code scans in dark mode too. */}
           <img src={setup.qrCode} alt={t('authenticatorQrAlt')} className="h-44 w-44 rounded-xl bg-white p-2" />
