@@ -2,7 +2,7 @@ import React from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import {
   LayoutGrid, FilePlus2, ListChecks, BarChart3, ArrowLeftCircle, ClipboardList, Bell, Settings,
-  HelpCircle, LogOut, X, ChevronRight,
+  HelpCircle, LogOut, X, ChevronRight, Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
@@ -25,6 +25,7 @@ const linksByRole = {
     { to: '/admin/analytics', label: 'analytics', icon: BarChart3 },
     { to: '/admin/cases', label: 'caseManagement', icon: ClipboardList, showReview: true },
     { to: '/admin/notifications', label: 'notifications', icon: Bell, showUnread: true },
+    { to: '/admin/accounts', label: 'accounts', icon: Users },
   ],
 };
 

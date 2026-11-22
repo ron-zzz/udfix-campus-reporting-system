@@ -52,15 +52,69 @@ npm run preview
    CLI doesn't run it a second time.
 4. In Supabase **Authentication → URL Configuration**, set the local Site URL to
    `http://localhost:5173` and add `http://localhost:5173/**` to the allowed
-   redirect URLs. Users must confirm their email first if email confirmation is
-   enabled in the Supabase Auth settings.
-5. Restart the Vite dev server. The app uses Supabase Auth for sign-in and
-   registration, Postgres for app records, and the private `report-evidence`
-   bucket for uploaded images.
+   redirect URLs.
+5. In **Authentication → Sign In / Providers**, turn **Allow new users to sign up**
+   off and keep the **Email** provider on. There's no registration: admins invite
+   accounts (see [Adding accounts](#adding-accounts)).
+6. Set up email sending (see [Email (Gmail)](#email-gmail)). Invites, sign-in codes
+   and password resets all need it.
+7. Restart `npm run dev`. The app uses Supabase Auth for email + password sign-in
+   with a second step, Postgres for app records, and the private
+   `report-evidence` bucket for uploaded images.
 
-New accounts receive the `student` role. To grant staff access, first register
-the account, then assign its role in the Supabase SQL Editor using the account's
-email:
+### Sign-in and two-step verification
+
+Only DLSU-D accounts (`@dlsud.edu.ph`) can exist: the sign-in forms accept only
+those emails, and the database refuses any other domain.
+
+Signing in takes two steps: the password, then a 6-digit code. The code is
+emailed to the account's DLSU-D inbox, or comes from an authenticator app
+(Microsoft Authenticator, Google Authenticator…) if the person set one up under
+**Profile → Two-step verification**. Receiving the code proves the address is
+real. The database enforces the second step: until it's done, a session sees no
+reports, profiles or photos (`public.second_factor_ok()`, migration
+`second_sign_in_step`), so it can't be skipped by calling Supabase directly. Each
+device asks again after 30 days.
+
+### Adding accounts
+
+Admins invite people on the **Accounts** page (`/admin/accounts`): DLSU-D email,
+name, Student / Faculty / Staff, and optionally FMO admin. Supabase emails them a
+link to `/set-password`, where they choose their own password; opening the link
+also confirms the address. The page lists every account with its status
+(**Invited** until the invite is accepted, then **Active**), last sign-in and
+whether it uses an authenticator app, and can resend an invite. That's also how to
+check whether an account exists.
+
+The Accounts page runs through the API (`server/accounts.js`) with the
+`SUPABASE_SERVICE_ROLE_KEY`, so it only works where that is set (see
+[Environment](#email-gmail)).
+
+### Email (Gmail)
+
+Invites and password resets are sent by Supabase, and sign-in codes by the API.
+Both use one Gmail account with an app password. (Supabase's built-in sender only
+delivers to members of your Supabase team, so DLSU-D inboxes need this.)
+
+1. On the Gmail account, turn on **2-Step Verification**, then create an **App
+   password** (Google Account → Security → App passwords). Copy the 16 letters.
+2. **API:** add to `.env` (and to Vercel's Environment Variables when deploying):
+
+   ```
+   SMTP_USER=yourname@gmail.com
+   SMTP_PASS=the16letterapppassword
+   SUPABASE_SERVICE_ROLE_KEY=...   # Supabase → Project Settings → API Keys
+   ```
+
+3. **Supabase:** Authentication → Emails → **SMTP Settings** → enable custom SMTP:
+   host `smtp.gmail.com`, port `465`, username = the Gmail address, password =
+   the app password, sender email = the Gmail address, sender name `UD-Fix`.
+
+Gmail allows about 500 emails a day. If a code doesn't arrive, check the Junk
+folder, and the API terminal for `Could not email a sign-in code`.
+
+To make an existing account an admin (or use the Accounts page's checkbox when
+inviting), run this in the Supabase SQL Editor:
 
 ```sql
 update public.profiles
@@ -72,8 +126,8 @@ There are two roles: `student` and `admin`. Admins are the Facilities Management
 Office (FMO) staff, shown as "FMO Admin", so they both triage reports and carry
 out repairs; there is no separate facilities role.
 
-Everyone else picks a **Student**, **Faculty**, or **Staff** label when they
-register (`profiles.affiliation`). It is only a label: all three have the
+Everyone else has a **Student**, **Faculty**, or **Staff** label
+(`profiles.affiliation`), set when the account is added. It is only a label: all three have the
 `student` role and the same access. Admins see it next to the reporter on Report
 Details and Case Management (never for anonymous reports). To correct a label:
 
@@ -81,8 +135,9 @@ Details and Case Management (never for anonymous reports). To correct a label:
 update public.profiles
 set affiliation = 'faculty' -- or 'student' or 'staff'
 where id = (select id from auth.users where email = 'name@your-school.edu');
-``` Roles cannot be changed from the browser. Only
-promote accounts you control. The database policies limit students to their own
+```
+
+Roles cannot be changed from the browser. Only promote accounts you control. The database policies limit students to their own
 reports and let admin accounts view and manage all reports. Evidence is stored in a private bucket and served with short-lived
 signed URLs. The auth role hardening migration restricts report updates to
 status and severity; users cannot change ownership, IDs, timestamps,
@@ -101,11 +156,16 @@ Before production:
 - Apply all migrations (`npx supabase db push --remote`) and test with separate
   student and admin accounts. Verify a student cannot read another student's
   reports and cannot update report status, ownership, or role.
-- In Supabase Auth, require email confirmation, configure SMTP, set the exact
-  production Site URL and redirect allowlist, and configure appropriate password
-  length, CAPTCHA, and authentication rate limits.
-- Add and test an MFA enrollment/challenge flow for administrator accounts
-  before enforcing an MFA assurance level in database policies.
+- In Supabase Auth, keep **Allow new users to sign up** off, set up the Gmail SMTP
+  (see [Email (Gmail)](#email-gmail)), set the exact production Site URL and
+  redirect allowlist, and configure appropriate password length and
+  authentication rate limits.
+- Replace simple starting passwords: ask each person to change theirs on the
+  Profile page after their first sign-in, especially admins.
+- Microsoft sign-in for DLSU-D accounts is ready on the `microsoft-sign-in` branch,
+  waiting for DLSU-D's IT to register or approve the app.
+- Encourage admins to set up an authenticator app (Profile → Two-step
+  verification), which doesn't depend on email.
 - Keep account role changes restricted to trusted project administrators. Never
   expose a service-role/secret key in the browser or a `VITE_` variable.
 
@@ -203,6 +263,8 @@ already hosted.
    | `NLP_API_KEY` | The same secret as on Render |
    | `NLP_TIMEOUT_MS` | `45000` |
    | `GEMINI_API_KEY` | Optional, turns on the photo check |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys (server only) |
+   | `SMTP_USER`, `SMTP_PASS` | The Gmail address and its app password |
 
 3. Deploy. `vercel.json` sends `/api/*` to the Express app (`api/index.js` → `server.js`) and every other
    path to `index.html`, so page refreshes work.
@@ -226,7 +288,8 @@ classified). Stored evidence photos are unaffected.
 
 ## Completed pages
 1. Landing Page (hero, features, how it works, security/privacy, FAQ, footer)
-2. Login, Register, Forgot Password (show/hide password, validation, Supabase Auth)
+2. Login, Admin login and Forgot Password (DLSU-D emails only, show/hide password, Supabase Auth); no self-registration
+   - Two-step sign-in (`/verify`): emailed code or authenticator app; invite links set a password at `/set-password`
 3. Student Dashboard
 4. Submit Report (4-step form: details → location/options → AI preview → review & submit)
 5. AI Assessment Preview (NLP category, severity, confidence, optional photo check, duplicate & needs-review flags)
@@ -237,8 +300,9 @@ classified). Stored evidence photos are unaffected.
 10. Case Management (table view, filters, manage modal: update status or severity, resolve)
 11. Analytics (top reported zones and categories, severity distribution, and monthly/category trends calculated from saved reports)
 12. Notifications (filter, mark as read / mark all as read)
-13. Profile & Settings (info, language, theme, notification toggles, change password, logout)
-14. Help page and 404 page
+13. Profile & Settings (info, language, theme, notification toggles, change password, two-step verification, logout)
+14. Accounts (admin: invite DLSU-D accounts, see status, resend invites)
+15. Help page and 404 page
 
 ## Notes
 - `server.js` is a standalone Express app (not part of the Vite build). It connects the frontend to the NLP service and the optional Gemini photo check.

@@ -1,0 +1,204 @@
+import React, { useEffect, useState } from 'react';
+import { Mail, Send, ShieldCheck, User, UserPlus, Users } from 'lucide-react';
+import PageHeader from '../components/PageHeader.jsx';
+import EmptyState from '../components/EmptyState.jsx';
+import { Field, Input, FormAlert } from '../components/Field.jsx';
+import { TableSkeleton } from '../components/Skeleton.jsx';
+import TimeAgo from '../components/TimeAgo.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
+import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
+import { AFFILIATIONS, accountLabel } from '../lib/roles';
+import { isDlsudEmail } from '../lib/validation';
+
+const EMPTY_FORM = { email: '', name: '', affiliation: 'student', admin: false };
+
+function StatusBadge({ status }) {
+  const { t } = useLanguage();
+  const active = status === 'active';
+  return (
+    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+      active ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-warning'
+    }`}
+    >
+      {active ? t('accountActive') : t('accountInvited')}
+    </span>
+  );
+}
+
+// Admin page: invite DLSU-D accounts (Supabase emails them a link to set their own
+// password) and see every account, including whether it exists and has been accepted.
+// Talks to server/accounts.js, which uses the service role key.
+export default function AdminAccounts() {
+  const { apiFetch } = useAuth();
+  const { addToast } = useToast();
+  const { t } = useLanguage();
+  const [accounts, setAccounts] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [errors, setErrors] = useState({});
+  const [isInviting, setIsInviting] = useState(false);
+  const [resendingEmail, setResendingEmail] = useState(null);
+
+  const loadAccounts = async () => {
+    const result = await apiFetch('/api/admin/accounts');
+    if (result.ok) {
+      setAccounts(result.accounts);
+      setLoadError('');
+    } else {
+      setLoadError(result.error);
+      setAccounts((current) => current || []);
+    }
+  };
+
+  useEffect(() => {
+    void loadAccounts();
+    // Loads once; apiFetch is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const invite = async (event) => {
+    event.preventDefault();
+    const nextErrors = {};
+    if (!isDlsudEmail(form.email)) nextErrors.email = t('dlsudEmailOnly');
+    if (!form.name.trim()) nextErrors.name = t('nameRequired');
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+
+    setIsInviting(true);
+    const result = await apiFetch('/api/admin/accounts', {
+      method: 'POST',
+      body: JSON.stringify({ ...form, email: form.email.trim(), name: form.name.trim() }),
+    });
+    setIsInviting(false);
+    if (!result.ok) {
+      setErrors({ form: result.error });
+      return;
+    }
+    addToast(t('inviteSent', { email: form.email.trim().toLowerCase() }), 'success');
+    setForm(EMPTY_FORM);
+    void loadAccounts();
+  };
+
+  const resend = async (email) => {
+    setResendingEmail(email);
+    const result = await apiFetch('/api/admin/accounts/resend', { method: 'POST', body: JSON.stringify({ email }) });
+    setResendingEmail(null);
+    addToast(result.ok ? t('inviteSent', { email }) : result.error, result.ok ? 'success' : 'error');
+  };
+
+  return (
+    <div>
+      <PageHeader title={t('accounts')} subtitle={t('accountsSubtitle')} />
+
+      <div className="grid gap-6 xl:grid-cols-3">
+        <section className="card h-fit p-5" aria-labelledby="invite-heading">
+          <h2 id="invite-heading" className="mb-1 flex items-center gap-2 font-semibold">
+            <UserPlus size={16} className="text-accent" aria-hidden="true" /> {t('inviteAccount')}
+          </h2>
+          <p className="mb-4 text-sm text-muted">{t('inviteAccountHint')}</p>
+          <form onSubmit={invite} noValidate className="space-y-4">
+            <FormAlert>{errors.form}</FormAlert>
+            <Field label={t('emailAddress')} error={errors.email}>
+              {(props) => (
+                <Input {...props} icon={Mail} type="email" autoComplete="off" value={form.email}
+                  onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="abc1234@dlsud.edu.ph" />
+              )}
+            </Field>
+            <Field label={t('fullName')} error={errors.name}>
+              {(props) => (
+                <Input {...props} icon={User} autoComplete="off" value={form.name}
+                  onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Juan Dela Cruz" />
+              )}
+            </Field>
+            <fieldset>
+              <legend className="field-label">{t('accountLabel')}</legend>
+              <div className="mt-1 grid grid-cols-3 gap-2">
+                {AFFILIATIONS.map((option) => (
+                  <label
+                    key={option}
+                    className={`cursor-pointer rounded-xl border px-3 py-2 text-center text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
+                      form.affiliation === option
+                        ? 'border-brand-500 bg-brand-500/10 font-medium text-accent'
+                        : 'border-border text-muted hover:bg-bg-soft hover:text-ink'
+                    }`}
+                  >
+                    <input type="radio" name="affiliation" value={option} checked={form.affiliation === option}
+                      onChange={() => setForm({ ...form, affiliation: option })} className="sr-only" />
+                    {translateOption(option, t)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label className="flex cursor-pointer items-start gap-2 text-sm">
+              <input type="checkbox" checked={form.admin} onChange={(event) => setForm({ ...form, admin: event.target.checked })}
+                className="mt-0.5 h-4 w-4 rounded border-border accent-brand-600" />
+              <span>
+                <span className="font-medium">{t('makeAdmin')}</span>
+                <span className="block text-xs text-muted">{t('makeAdminHint')}</span>
+              </span>
+            </label>
+            <button type="submit" disabled={isInviting} className="btn btn-primary w-full">
+              <Send size={16} aria-hidden="true" /> {isInviting ? t('sendingInvite') : t('sendInvite')}
+            </button>
+          </form>
+        </section>
+
+        <section className="xl:col-span-2" aria-labelledby="accounts-heading">
+          <h2 id="accounts-heading" className="sr-only">{t('allAccounts')}</h2>
+          {loadError && <div className="mb-4"><FormAlert>{loadError}</FormAlert></div>}
+          {accounts === null ? (
+            <TableSkeleton rows={4} label={t('loading')} />
+          ) : accounts.length === 0 ? (
+            <div className="card"><EmptyState icon={Users} title={t('noAccounts')} /></div>
+          ) : (
+            <div className="card overflow-x-auto">
+              <table className="w-full text-sm">
+                <caption className="sr-only">{t('allAccounts')}</caption>
+                <thead>
+                  <tr className="border-b border-border text-left text-muted">
+                    <th scope="col" className="p-4 font-medium">{t('account')}</th>
+                    <th scope="col" className="p-4 font-medium">{t('role')}</th>
+                    <th scope="col" className="p-4 font-medium">{t('status')}</th>
+                    <th scope="col" className="hidden p-4 font-medium md:table-cell">{t('lastSignIn')}</th>
+                    <th scope="col" className="p-4 text-right font-medium"><span className="sr-only">{t('actions')}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {accounts.map((account) => (
+                    <tr key={account.id} className="border-b border-border last:border-0">
+                      <td className="p-4">
+                        <span className="block font-medium text-ink">{account.name || '—'}</span>
+                        <span className="block break-all text-xs text-muted">{account.email}</span>
+                      </td>
+                      <td className="whitespace-nowrap p-4">
+                        {translateOption(accountLabel(account), t)}
+                        {account.hasAuthenticator && (
+                          <span title={t('usesAuthenticator')} className="ml-1.5 inline-flex align-middle text-emerald-600 dark:text-emerald-400">
+                            <ShieldCheck size={14} aria-hidden="true" /><span className="sr-only">{t('usesAuthenticator')}</span>
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-4"><StatusBadge status={account.status} /></td>
+                      <td className="hidden whitespace-nowrap p-4 text-muted md:table-cell">
+                        {account.lastSignInAt ? <TimeAgo value={account.lastSignInAt} /> : t('never')}
+                      </td>
+                      <td className="p-4 text-right">
+                        {account.status === 'invited' && (
+                          <button type="button" onClick={() => resend(account.email)} disabled={resendingEmail === account.email}
+                            className="btn btn-sm btn-secondary whitespace-nowrap">
+                            {resendingEmail === account.email ? t('sendingInvite') : t('resendInvite')}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

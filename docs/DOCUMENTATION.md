@@ -37,13 +37,14 @@ start with `SS-` (for example `SS-2026-000123`). The repository is `sumbong-kita
 There are two roles: **student** and **admin**. Admins are the FMO staff (shown as "FMO Admin"), so they
 both review reports and carry out repairs.
 
-Everyone else picks a label when they register: **Student**, **Faculty** or **Staff**. The label is only shown
+Everyone else has a label, **Student**, **Faculty** or **Staff**, set when an admin adds the account. The label is only shown
 (on their profile, and to admins next to their reports, unless the report is anonymous). All three have the
 `student` role and exactly the same access. "Students" below means any of them.
 
 ### Students
 
-- Register, sign in, and reset a forgotten password by email.
+- Sign in with their DLSU-D email (`@dlsud.edu.ph`) and password, and reset a forgotten password by email.
+  There's no self-registration: an admin adds each account (see [Adding accounts](#adding-accounts)).
 - Submit a report in four steps: details → location and options → AI preview → review and submit.
 - Attach up to 4 photos (JPG or PNG). Photos of any size are accepted; they are resized automatically.
 - Report anonymously, which hides their name in the app.
@@ -176,7 +177,7 @@ sumbong-kita/
 
 | File | Responsibility |
 |---|---|
-| `AuthContext.jsx` | Session, profile and role; sign-in, registration, password reset and change; notification settings |
+| `AuthContext.jsx` | Session, profile and role; sign-in, password reset and change; notification settings |
 | `ReportsContext.jsx` | Loads reports and notifications; submits reports, uploads photos, runs the duplicate and reused-photo checks, updates status and severity, comments, deletes |
 | `LanguageContext.jsx` | English and Filipino text (`STRINGS`), plus the wording of review reasons and photo-check results |
 | `ThemeContext.jsx` | Light and dark theme |
@@ -255,7 +256,7 @@ doesn't, it warns and falls back to the system Python, which usually lacks the m
 
 ### 7. Create an admin account
 
-Register normally in the app, then run this in the Supabase SQL Editor:
+Add the account (see [Adding accounts](#adding-accounts)), then run this in the Supabase SQL Editor:
 
 ```sql
 update public.profiles
@@ -274,6 +275,26 @@ where id = (select id from auth.users where email = 'name@your-school.edu');
 ```
 
 Reports already submitted keep the label the reporter had at the time.
+
+### Adding accounts
+
+Only DLSU-D accounts (`@dlsud.edu.ph`) can exist: the sign-in forms accept only those emails, and the database
+refuses any other domain. Sign-ups are off (**Authentication → Sign In / Providers → Allow new users to sign up**),
+so admins invite people on the **Accounts** page (`/admin/accounts`): email, name, label, and optionally FMO admin.
+Supabase emails them a link to `/set-password`, where they choose their own password; opening it confirms the
+address. The page lists every account (Invited / Active, last sign-in, authenticator app) and can resend invites.
+
+### 8. Set up email (Gmail)
+
+Invites and password resets are sent by Supabase; sign-in codes are sent by the API. Both use one Gmail account
+with an app password. Supabase's built-in sender only delivers to members of your Supabase team.
+
+1. On the Gmail account, turn on **2-Step Verification** and create an **App password** (Google Account →
+   Security → App passwords).
+2. In `.env`: `SMTP_USER` (the Gmail address), `SMTP_PASS` (the app password) and `SUPABASE_SERVICE_ROLE_KEY`
+   (Supabase → Project Settings → API Keys).
+3. In Supabase: Authentication → Emails → **SMTP Settings**: host `smtp.gmail.com`, port `465`, the same username
+   and password, sender email = the Gmail address, sender name `UD-Fix`.
 
 ### npm scripts
 
@@ -301,6 +322,8 @@ Reports already submitted keep the label the reporter had at the time.
 | `NLP_PORT` | Terminal environment | `ml-service/app.py` | No | NLP service port. Default `8000`. |
 | `NLP_API_KEY` | Vercel and Render (deployment only) | `server.js`, `ml-service/app.py` | No | Shared secret. When set on the NLP service, `/predict` requires the same value in the `X-NLP-Key` header, which `server.js` sends. Leave unset locally. |
 | `NLP_TIMEOUT_MS` | Vercel (deployment only) | `server.js` | No | How long the API waits for the NLP service. Default `5000`; use `45000` with Render's free tier. |
+| `SUPABASE_SERVICE_ROLE_KEY` | `.env` and Vercel | `server/` | Yes, for sign-in codes and Accounts | Server-only key that bypasses access rules. Never in a `VITE_` variable. |
+| `SMTP_USER`, `SMTP_PASS` | `.env` and Vercel | `server/mailer.js` | Yes, for sign-in codes | Gmail address and its app password. Optional: `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_NAME`. |
 
 - `server.js` reads `.env`. Vite reads `.env` and `.env.local`, but only passes variables that start with
   `VITE_` to the browser.
@@ -316,8 +339,10 @@ Reports already submitted keep the label the reporter had at the time.
 | Path | Page | Who can open it |
 |---|---|---|
 | `/` | Landing page | Everyone |
-| `/login`, `/register` | Sign in, create an account | Everyone |
+| `/login` | Sign in (DLSU-D email + password); `/register` redirects here | Everyone |
 | `/forgot-password`, `/reset-password` | Request a reset email, set a new password | Everyone |
+| `/set-password` | Choose a password from an invite link | Invited users |
+| `/verify` | Second sign-in step (emailed code or authenticator app) | Signed in with a password |
 | `/admin/login` | Admin sign-in (rejects non-admin accounts) | Everyone |
 | `/dashboard` | Student dashboard | Students |
 | `/submit-report` | Four-step report form | Students |
@@ -328,6 +353,7 @@ Reports already submitted keep the label the reporter had at the time.
 | `/admin/reports` | All reports | Admins |
 | `/admin/cases` | Case Management (`?view=active`, `completed` or `all`) | Admins |
 | `/admin/analytics` | Analytics | Admins |
+| `/admin/accounts` | Invite accounts, see every account's status | Admins |
 | `/admin/notifications`, `/admin/profile`, `/admin/help` | Notifications, profile and settings, help | Admins |
 | anything else | Not found page | Everyone |
 
@@ -547,6 +573,16 @@ unavailable.
 
 **`GET /api/health`** returns `{ ok, nlpModelLoaded, nlpCalibrated, photoAnalysisConfigured }`.
 
+The account endpoints need `Authorization: Bearer <Supabase access token>` (the app sends it):
+
+| Endpoint | Who | What it does |
+|---|---|---|
+| `POST /api/2fa/email/send` | Signed in | Emails a 6-digit code for this session (once a minute; 5 sessions per 15 minutes per account). Returns the masked address. |
+| `POST /api/2fa/email/verify` `{ code }` | Signed in | Checks the code (10-minute expiry, 5 tries) and marks the session as verified. |
+| `GET /api/admin/accounts` | Verified admin | Every account: email, name, role, label, Invited/Active, last sign-in, authenticator app. |
+| `POST /api/admin/accounts` `{ email, name, affiliation, admin }` | Verified admin | Invites a DLSU-D account by email (link to `/set-password`). |
+| `POST /api/admin/accounts/resend` `{ email }` | Verified admin | Sends the invite again if it wasn't accepted. |
+
 ### NLP service (`ml-service/app.py`, port 8000)
 
 **`POST /predict`** takes `{ "title", "description", "zone" }` (title up to 200 characters, description up to
@@ -594,13 +630,14 @@ photos and staff repair photos are told apart by who uploaded them.
 | `find_reused_report_photos(hashes)` | Report form | Reused-photo check; returns only the positions of matching photos |
 | `delete_own_open_report(public_id)` | Students | Deletes the caller's own unresolved report and returns photo paths to remove |
 | `admin_delete_report(public_id, reason)` | Admins | Deletes an Under Review report, notifies the reporter, returns photo paths |
-| `current_app_role()` | Permission rules | The signed-in user's role |
+| `current_app_role()` | Permission rules, admin login | The signed-in user's role (works before the second sign-in step) |
+| `second_factor_ok()` | Permission rules, sign-in | Whether this session passed the second step: `aal2` (authenticator app) or an email code verified in the last 30 days |
 
 ### Automatic actions (triggers)
 
 | When | What the database does |
 |---|---|
-| An account is created | Creates its profile with the `student` role and the affiliation picked at sign-up |
+| An account is added | Refuses emails outside `@dlsud.edu.ph`; creates the profile with the `student` role, the given name and label |
 | A report is created | Copies the reporter's affiliation onto it, unless it's anonymous |
 | A report is created or its status changes | Records a status history entry and notifies the reporter |
 | A report is created as, or changed to, Severe | Notifies admins |
@@ -626,6 +663,8 @@ photos and staff repair photos are told apart by who uploaded them.
 | `20261122090000_photo_hash_duplicates` | Photo fingerprints and the reused-photo check |
 | `20261123090000_notification_preferences` | Notification settings and Severe-report alerts for admins |
 | `20261124090000_account_affiliation` | Student / Faculty / Staff labels on profiles and reports |
+| `20261125090000_microsoft_sign_in` | Only `@dlsud.edu.ph` accounts; label confirmation for the upcoming Microsoft sign-in |
+| `20261126090000_second_sign_in_step` | Second sign-in step: code tables, `second_factor_ok()`, restrictive policies, guarded functions |
 
 ---
 
@@ -644,7 +683,7 @@ app.
 | Delete a report | Their own, before it's resolved | Any, while Under Review |
 | See profiles | Their own | All |
 | Change their role | No | No |
-| Change their Student / Faculty / Staff label | No (picked at sign-up) | No |
+| Change their Student / Faculty / Staff label | No (set by an admin) | No |
 | Change notification settings | Their own | Their own |
 
 - **Roles** and **affiliation labels** can only be changed in the Supabase SQL Editor by a project
@@ -652,6 +691,10 @@ app.
 - **Keys:** the browser uses only the publishable (anon) key. Never put the `service_role` key in the browser
   or in a `VITE_` variable.
 - **Photos** are in a private bucket and are only shown through signed links that expire.
+- **Two-step sign-in:** every table and the photo bucket have a restrictive policy requiring
+  `second_factor_ok()`, and the functions the app calls check it too, so a session with only the password sees
+  nothing. Email codes are stored hashed, expire after 10 minutes and allow 5 tries; `second_factor_codes` and
+  `verified_sessions` are only reachable with the service role (the API).
 - **Anonymous reports** hide the reporter's name in the app, but the report is still linked to their account so
   they can track it. Anyone with direct database access can see who submitted it.
 
@@ -659,8 +702,13 @@ app.
 
 - Apply all migrations and test with separate student and admin accounts. Check that a student can't read
   another student's reports or change a report's status, ownership or their own role.
-- In Supabase Auth, require email confirmation, set up SMTP for emails, set the production Site URL and
-  redirect URLs, and set password rules, CAPTCHA and sign-in rate limits.
+- In Supabase Auth, keep **Allow new users to sign up** off, set up the Gmail SMTP (see
+  [Set up email](#8-set-up-email-gmail)), set the production Site URL and redirect URLs, and set password rules and
+  sign-in rate limits.
+- Set `SUPABASE_SERVICE_ROLE_KEY`, `SMTP_USER` and `SMTP_PASS` in Vercel, or nobody can finish signing in.
+- Have everyone replace simple starting passwords on the Profile page, especially admins.
+- Microsoft sign-in for DLSU-D accounts is ready on the `microsoft-sign-in` branch, waiting for DLSU-D's IT to
+  register or approve the app.
 - Add two-factor sign-in (MFA) for admin accounts before requiring it in the database rules.
 
 ---
@@ -709,6 +757,10 @@ loading a `.joblib` file can run code.
 
 | Problem | Likely cause and fix |
 |---|---|
+| The sign-in code never arrives | Check Junk/Spam. If the API terminal shows `Could not email a sign-in code`, `SMTP_USER`/`SMTP_PASS` are wrong (use an app password, not the Gmail password). A 503 "Email codes are not set up" means they're missing. |
+| Invites or password-reset emails never arrive | Supabase's SMTP Settings aren't set up; its built-in sender only reaches your Supabase team. |
+| Accounts page says "Account features are not set up on the server" | `SUPABASE_SERVICE_ROLE_KEY` is missing from `.env` (or from Vercel). |
+| After signing in, every page is empty or "Could not load your account profile" | The second step wasn't finished, or the app version is older than the `second_sign_in_step` migration. Deploy the current version. |
 | AI preview says suggestions are unavailable | The API or NLP service isn't running, or the model file is missing. Open <http://localhost:3001/api/health>. If `nlpModelLoaded` is false, check that `ml-service/models/sumbong_nlp_model.joblib` exists and that `ml-service/.venv` exists with the requirements installed. The NLP terminal prints a warning when it can't find the environment. |
 | Photo check always says "Not analyzed" | `GEMINI_API_KEY` is missing from `.env`, or Gemini returned an error. Look for `Photo severity check unavailable` in the API terminal. "High demand" (503) errors are temporary. |
 | "Supabase is not configured" | `.env.local` is missing `VITE_SUPABASE_URL` or `VITE_SUPABASE_ANON_KEY`. Fix it and restart `npm run dev`. |

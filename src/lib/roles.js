@@ -4,7 +4,8 @@
 export const isStaff = (role) => role === 'admin';
 
 // Labels for non-admin accounts. They only change what's displayed: every one of them has
-// the 'student' role and the same access. Picked at sign-up (profiles.affiliation).
+// the 'student' role and the same access. Set by an admin when adding the account
+// (profiles.affiliation).
 export const AFFILIATIONS = ['student', 'faculty', 'staff'];
 
 // The label to show for an account (translate it with translateOption): admins are FMO.

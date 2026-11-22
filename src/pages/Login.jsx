@@ -6,7 +6,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import AuthShell from '../components/AuthShell.jsx';
 import { Field, Input, PasswordInput, FormAlert } from '../components/Field.jsx';
-import { isValidEmail } from '../lib/validation';
+import { isDlsudEmail } from '../lib/validation';
 import { homePathFor } from '../lib/roles';
 
 export default function Login() {
@@ -22,7 +22,7 @@ export default function Login() {
     event.preventDefault();
     const email = form.email.trim();
     const nextErrors = {};
-    if (!isValidEmail(email)) nextErrors.email = t('emailInvalid');
+    if (!isDlsudEmail(email)) nextErrors.email = t('dlsudEmailOnly');
     if (!form.password) nextErrors.password = t('passwordRequired');
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
@@ -34,6 +34,11 @@ export default function Login() {
       setErrors({ form: result.error });
       return;
     }
+    // Second sign-in step: a code by email or from an authenticator app.
+    if (result.needsSecondFactor) {
+      navigate('/verify');
+      return;
+    }
     addToast(t('welcomeToast'), 'success');
     navigate(homePathFor(result.user.role));
   };
@@ -42,7 +47,8 @@ export default function Login() {
     <AuthShell
       title={t('loginTitle')}
       subtitle={t('loginSubtitle')}
-      footer={<>{t('needAccount')} <Link to="/register" className="link">{t('createOne')}</Link></>}
+      // No registration: admins add accounts in Supabase (DLSU-D emails only).
+      footer={t('accountsAddedByFmo')}
     >
       <form onSubmit={submit} noValidate className="space-y-4">
         <FormAlert>{errors.form || authError}</FormAlert>
@@ -55,7 +61,7 @@ export default function Login() {
               autoComplete="email"
               value={form.email}
               onChange={(event) => setForm({ ...form, email: event.target.value })}
-              placeholder="name@example.com"
+              placeholder="abc1234@dlsud.edu.ph"
             />
           )}
         </Field>

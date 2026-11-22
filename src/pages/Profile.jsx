@@ -10,6 +10,7 @@ import { LANGUAGES } from '../lib/mockData';
 import { MIN_PASSWORD_LENGTH } from '../lib/validation';
 import useSignOut from '../lib/useSignOut';
 import { accountLabel } from '../lib/roles';
+import TwoStepSettings from '../components/TwoStepSettings.jsx';
 
 // Students get notifications about their own reports; admins get alerts about Severe reports.
 const NOTIFICATION_OPTIONS = [
@@ -162,6 +163,8 @@ export default function Profile() {
               </button>
             </form>
           </section>
+
+          <TwoStepSettings />
         </div>
       </div>
     </div>

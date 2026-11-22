@@ -10,7 +10,7 @@ import { PageLoader } from './Spinner.jsx';
 import { base, spring } from '../lib/transitions';
 
 export default function ProtectedLayout() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, secondFactor } = useAuth();
   const { t } = useLanguage();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -34,6 +34,8 @@ export default function ProtectedLayout() {
   }, [drawerOpen]);
 
   if (isLoading) return <PageLoader fullScreen label={t('checkingSignIn')} />;
+  // Signed in with the password, but the code step isn't done yet.
+  if (secondFactor) return <Navigate to="/verify" replace />;
   if (!user) return <Navigate to="/login" replace />;
   const isStudent = user.role === 'student';
 

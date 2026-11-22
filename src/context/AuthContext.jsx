@@ -1,7 +1,8 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createIsolatedClient, isSupabaseConfigured, supabase } from '../lib/supabase';
 
 const AuthContext = createContext(null);
+const NOT_CONFIGURED = { ok: false, error: 'Supabase is not configured. Add its URL and publishable key to .env.local.' };
 
 // Notification preference keys used by the app, mapped to their profiles columns.
 const NOTIFICATION_PREF_COLUMNS = {
@@ -27,29 +28,39 @@ function initialsFor(name) {
     .toUpperCase();
 }
 
+// The user's authenticator-app (TOTP) factor, if they finished setting one up.
+async function findTotpFactor() {
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  if (error) throw error;
+  return data?.totp?.find((factor) => factor.status === 'verified') || null;
+}
+
+// Signing in takes two steps: the password, then either a code emailed to the DLSU-D
+// inbox or a code from an authenticator app. Until the second step is done the database
+// shows the session nothing (public.second_factor_ok()), so `user` (the profile) stays
+// empty and `secondFactor` says what's pending; `authUser` is the signed-in session.
 export function AuthProvider({ children }) {
+  const [authUser, setAuthUser] = useState(null);
   const [user, setUser] = useState(null);
+  const [secondFactor, setSecondFactor] = useState(null); // { email, totpFactorId } while pending
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState('');
+  const requestIdRef = useRef(0);
+  const mountedRef = useRef(true);
 
-  const loadProfile = useCallback(async (authUser) => {
-    if (!authUser) {
-      setUser(null);
-      return null;
-    }
-
+  const loadProfile = useCallback(async (signedInUser) => {
     const { data: profile, error } = await supabase
       .from('profiles')
       .select('*')
-      .eq('id', authUser.id)
+      .eq('id', signedInUser.id)
       .single();
 
     if (error) throw error;
 
-    const name = profile.display_name || authUser.user_metadata?.full_name || authUser.email || 'User';
-    const mappedUser = {
-      id: authUser.id,
-      email: authUser.email,
+    const name = profile.display_name || signedInUser.user_metadata?.full_name || signedInUser.email || 'User';
+    return {
+      id: signedInUser.id,
+      email: signedInUser.email,
       name,
       role: profile.role,
       // Display label only (student, faculty or staff); access comes from role.
@@ -57,117 +68,127 @@ export function AuthProvider({ children }) {
       initials: initialsFor(name),
       notificationPrefs: readNotificationPrefs(profile),
     };
-    return mappedUser;
   }, []);
 
+  // Works out where a session stands: signed out, waiting for the second step, or signed in.
+  const resolveSession = useCallback(async (signedInUser) => {
+    if (!signedInUser) return { authUser: null, user: null, secondFactor: null };
+    const { data: verified, error } = await supabase.rpc('second_factor_ok');
+    if (error) throw error;
+    if (!verified) {
+      const totp = await findTotpFactor();
+      return { authUser: signedInUser, user: null, secondFactor: { email: signedInUser.email, totpFactorId: totp?.id || null } };
+    }
+    return { authUser: signedInUser, user: await loadProfile(signedInUser), secondFactor: null };
+  }, [loadProfile]);
+
+  // Resolves and stores the session's state. Only the newest call wins, so overlapping
+  // updates (e.g. sign-in plus the auth listener) can't leave stale state behind.
+  const applySession = useCallback(async (signedInUser) => {
+    const requestId = ++requestIdRef.current;
+    const isCurrent = () => mountedRef.current && requestId === requestIdRef.current;
+    try {
+      const state = await resolveSession(signedInUser);
+      if (isCurrent()) {
+        setAuthUser(state.authUser);
+        setUser(state.user);
+        setSecondFactor(state.secondFactor);
+        setAuthError('');
+        setIsLoading(false);
+      }
+      return state;
+    } catch (error) {
+      if (isCurrent()) {
+        console.error('Unable to load the signed-in account:', error);
+        setAuthUser(signedInUser);
+        setUser(null);
+        setSecondFactor(null);
+        setAuthError('Could not load your account profile. Check the Supabase database setup and try again.');
+        setIsLoading(false);
+      }
+      throw error;
+    }
+  }, [resolveSession]);
+
   useEffect(() => {
+    mountedRef.current = true;
     if (!isSupabaseConfigured) {
       setAuthError('Supabase is not configured. Add the project URL and publishable key to .env.local, then restart the app.');
       setIsLoading(false);
       return undefined;
     }
 
-    let active = true;
-    let requestId = 0;
-    const syncAuthUser = async (authUser) => {
-      const currentRequest = ++requestId;
-      try {
-        const mappedUser = await loadProfile(authUser);
-        if (active && currentRequest === requestId) {
-          setUser(mappedUser);
-          setAuthError('');
-          setIsLoading(false);
-        }
-      } catch (error) {
-        if (active && currentRequest === requestId) {
-          console.error('Unable to load the signed-in user profile:', error);
-          setUser(null);
-          setAuthError('Could not load your account profile. Check the Supabase database setup and try again.');
-          setIsLoading(false);
-        }
-      }
-    };
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      void syncAuthUser(session?.user || null);
+    // supabase-js warns against calling Supabase from inside this callback (it can
+    // deadlock), so the work runs right after it. Token refreshes don't change anything
+    // that's shown, so they're skipped.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'TOKEN_REFRESHED') return;
+      setTimeout(() => { applySession(session?.user || null).catch(() => {}); }, 0);
     });
 
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (error) throw error;
-      return syncAuthUser(data.session?.user || null);
-    }).catch((error) => {
-      if (active) {
-        console.error('Unable to restore the Supabase session:', error);
-        setAuthError('Could not restore your sign-in session. Please try signing in again.');
-        setIsLoading(false);
-      }
-    });
+    supabase.auth.getSession()
+      .then(({ data, error }) => {
+        if (error) throw error;
+        // applySession shows its own errors.
+        return applySession(data.session?.user || null).catch(() => {});
+      })
+      .catch((error) => {
+        if (mountedRef.current) {
+          console.error('Unable to restore the Supabase session:', error);
+          setAuthError('Could not restore your sign-in session. Please try signing in again.');
+          setIsLoading(false);
+        }
+      });
 
     return () => {
-      active = false;
+      mountedRef.current = false;
       subscription.unsubscribe();
     };
-  }, [loadProfile]);
+  }, [applySession]);
 
-  const login = async (email, password) => {
-    if (!supabase) return { ok: false, error: 'Supabase is not configured. Add its URL and publishable key to .env.local.' };
-    let data;
+  const signInWithPassword = async (email, password) => {
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, signedInUser: data.user };
+  };
+
+  const finishSignIn = async (signedInUser) => {
     try {
-      const result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (result.error) return { ok: false, error: result.error.message };
-      data = result.data;
+      const state = await applySession(signedInUser);
+      return { ok: true, user: state.user, needsSecondFactor: Boolean(state.secondFactor) };
+    } catch (error) {
+      await supabase.auth.signOut().catch(() => {});
+      return { ok: false, error: `Signed in, but could not load your account: ${error.message}` };
+    }
+  };
+
+  // Returns needsSecondFactor when the user still has to enter a code (the /verify page).
+  const login = async (email, password) => {
+    if (!supabase) return NOT_CONFIGURED;
+    try {
+      const result = await signInWithPassword(email, password);
+      if (!result.ok) return result;
+      return finishSignIn(result.signedInUser);
     } catch (error) {
       return { ok: false, error: error.message || 'Unable to sign in.' };
     }
-
-    try {
-      const signedInUser = await loadProfile(data.user);
-      setUser(signedInUser);
-      setAuthError('');
-      return { ok: true, user: signedInUser };
-    } catch (error) {
-      const { error: signOutError } = await supabase.auth.signOut();
-      if (signOutError) console.error('Unable to close a session with an invalid profile:', signOutError);
-      return { ok: false, error: `Signed in, but could not load your profile: ${error.message}` };
-    }
   };
 
+  // Checks the role right after the password (current_app_role works before the second
+  // step), so a non-admin is turned away without being asked for a code.
   const adminLogin = async (email, password) => {
-    const result = await login(email, password);
-    if (!result.ok) return result;
-    if (result.user.role !== 'admin') {
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        console.error('Unable to close a non-admin session from the admin login page:', error);
-        return { ok: false, error: `This account has no administrator access, and sign-out failed: ${error.message}` };
-      }
-      return { ok: false, error: 'This account does not have administrator access.' };
-    }
-    return result;
-  };
-
-  const register = async (name, email, password, affiliation = 'student') => {
-    if (!supabase) return { ok: false, error: 'Supabase is not configured. Add its URL and publishable key to .env.local.' };
+    if (!supabase) return NOT_CONFIGURED;
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          // handle_new_user copies affiliation into the profile (unknown values become student).
-          data: { full_name: name.trim(), affiliation },
-          emailRedirectTo: `${window.location.origin}/login`,
-        },
-      });
-      if (error) return { ok: false, error: error.message };
-
-      if (data.session && data.user) {
-        const signedInUser = await loadProfile(data.user);
-        setUser(signedInUser);
-        return { ok: true, user: signedInUser, needsConfirmation: false };
+      const result = await signInWithPassword(email, password);
+      if (!result.ok) return result;
+      const { data: role, error } = await supabase.rpc('current_app_role');
+      if (error || role !== 'admin') {
+        await supabase.auth.signOut().catch(() => {});
+        return { ok: false, error: error ? `Could not check this account: ${error.message}` : 'This account does not have administrator access.' };
       }
-      return { ok: true, needsConfirmation: true };
+      return finishSignIn(result.signedInUser);
     } catch (error) {
-      return { ok: false, error: error.message || 'Unable to create the account.' };
+      return { ok: false, error: error.message || 'Unable to sign in.' };
     }
   };
 
@@ -177,8 +198,90 @@ export function AuthProvider({ children }) {
     if (error) throw error;
   };
 
+  // Calls this app's API (server.js) as the signed-in user.
+  const apiFetch = useCallback(async (path, options = {}) => {
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      const response = await fetch(path, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(options.headers || {}),
+        },
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) return { ...body, ok: false, status: response.status, error: body.error || `Request failed (${response.status}).` };
+      return { ...body, ok: true };
+    } catch (error) {
+      return { ok: false, error: error.message || 'Could not reach the server.' };
+    }
+  }, []);
+
+  // Second step, option 1: a 6-digit code emailed to the account's DLSU-D inbox.
+  const sendEmailCode = () => apiFetch('/api/2fa/email/send', { method: 'POST' });
+
+  const verifyEmailCode = async (code) => {
+    const result = await apiFetch('/api/2fa/email/verify', { method: 'POST', body: JSON.stringify({ code }) });
+    if (!result.ok) return result;
+    return finishSignIn(authUser);
+  };
+
+  // Second step, option 2: a code from the authenticator app (makes the session aal2).
+  const verifyTotp = async (code) => {
+    if (!secondFactor?.totpFactorId) return { ok: false, error: 'No authenticator app is set up for this account.' };
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: secondFactor.totpFactorId, code });
+    if (error) return { ok: false, error: error.message };
+    return finishSignIn(authUser);
+  };
+
+  // Authenticator app setup (Profile page).
+  const getTotpFactor = async () => {
+    try {
+      return { ok: true, factor: await findTotpFactor() };
+    } catch (error) {
+      return { ok: false, error: error.message };
+    }
+  };
+
+  // Starts setup: returns a QR code to scan and the secret for typing in by hand.
+  const enrollTotp = async () => {
+    try {
+      // A setup that was started and abandoned would block a new one.
+      const { data: factors, error: listError } = await supabase.auth.mfa.listFactors();
+      if (listError) throw listError;
+      await Promise.all((factors?.all || [])
+        .filter((factor) => factor.factor_type === 'totp' && factor.status !== 'verified')
+        .map((factor) => supabase.auth.mfa.unenroll({ factorId: factor.id })));
+
+      const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator app' });
+      if (error) throw error;
+      return { ok: true, factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
+    } catch (error) {
+      return { ok: false, error: error.message || 'Unable to start the setup.' };
+    }
+  };
+
+  const confirmTotp = async (factorId, code) => {
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+    return error ? { ok: false, error: error.message } : { ok: true };
+  };
+
+  const cancelTotpSetup = async (factorId) => {
+    await supabase.auth.mfa.unenroll({ factorId }).catch(() => {});
+  };
+
+  // Removing a working authenticator needs a current code from it.
+  const removeTotp = async (factorId, code) => {
+    const { error: verifyError } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+    if (verifyError) return { ok: false, error: verifyError.message };
+    const { error } = await supabase.auth.mfa.unenroll({ factorId });
+    return error ? { ok: false, error: error.message } : { ok: true };
+  };
+
   const requestPasswordReset = async (email) => {
-    if (!supabase) return { ok: false, error: 'Supabase is not configured. Add its URL and publishable key to .env.local.' };
+    if (!supabase) return NOT_CONFIGURED;
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/reset-password`,
@@ -189,14 +292,16 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // The current password is checked on a separate, throwaway session, so the signed-in
+  // session (and its finished second step) stays as it is.
   const changePassword = async (currentPassword, password) => {
     if (!supabase) return { ok: false, error: 'Supabase is not configured.' };
     try {
-      const { error: reauthError } = await supabase.auth.signInWithPassword({
-        email: user.email,
-        password: currentPassword,
-      });
+      const checker = createIsolatedClient();
+      const { error: reauthError } = await checker.auth.signInWithPassword({ email: user.email, password: currentPassword });
       if (reauthError) return { ok: false, error: 'Your current password is incorrect.' };
+      await checker.auth.signOut({ scope: 'local' }).catch(() => {});
+
       const { error } = await supabase.auth.updateUser({ password });
       return error ? { ok: false, error: error.message } : { ok: true };
     } catch (error) {
@@ -204,6 +309,7 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Sets the password from a reset or invite link (the session the link created).
   const updatePassword = async (password) => {
     if (!supabase) return { ok: false, error: 'Supabase is not configured.' };
     try {
@@ -242,12 +348,22 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{
         user,
+        authUser,
+        secondFactor,
         isLoading,
         authError,
         login,
         adminLogin,
-        register,
         logout,
+        apiFetch,
+        sendEmailCode,
+        verifyEmailCode,
+        verifyTotp,
+        getTotpFactor,
+        enrollTotp,
+        confirmTotp,
+        cancelTotpSetup,
+        removeTotp,
         requestPasswordReset,
         changePassword,
         updatePassword,

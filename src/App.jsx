@@ -6,9 +6,10 @@ import { useAuth } from './context/AuthContext.jsx';
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
 import AdminLogin from './pages/AdminLogin.jsx';
-import Register from './pages/Register.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import PasswordReset from './pages/PasswordReset.jsx';
+import VerifySignIn from './pages/VerifySignIn.jsx';
+import AdminAccounts from './pages/AdminAccounts.jsx';
 import StudentDashboard from './pages/StudentDashboard.jsx';
 import SubmitReport from './pages/SubmitReport.jsx';
 import ReportTracking from './pages/ReportTracking.jsx';
@@ -57,9 +58,14 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin-login" element={<AdminLogin />} />
-        <Route path="/register" element={<Register />} />
+        {/* No registration: admins invite accounts from the Accounts page. Old links land on sign-in. */}
+        <Route path="/register" element={<Navigate to="/login" replace />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<PasswordReset />} />
+        {/* Invite links from the Accounts page land here to choose a password. */}
+        <Route path="/set-password" element={<PasswordReset mode="invite" />} />
+        {/* Second sign-in step: a code by email or from an authenticator app. */}
+        <Route path="/verify" element={<VerifySignIn />} />
 
         <Route element={<ProtectedLayout />}>
           <Route element={<StudentRoute />}>
@@ -77,6 +83,7 @@ export default function App() {
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
             <Route path="/admin/reports" element={<ReportTracking />} />
             <Route path="/admin/analytics" element={<Analytics />} />
+            <Route path="/admin/accounts" element={<AdminAccounts />} />
             <Route path="/admin/cases" element={<CaseManagement />} />
             <Route path="/admin/case-management" element={<CaseManagement />} />
             {/* The Repair Queue was merged into Case Management; old links still work. */}

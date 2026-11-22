@@ -19,8 +19,13 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { GoogleGenAI, Type } from '@google/genai';
 import { SEVERITIES, normalizeSeverity } from './src/lib/mockData.js';
+import { twoFactorRouter } from './server/twoFactor.js';
+import { accountsRouter } from './server/accounts.js';
 
 dotenv.config();
+// .env.local has VITE_SUPABASE_URL, which the account features (server/) also need.
+// Values already set (from .env or the host, e.g. Vercel) are not overridden.
+dotenv.config({ path: '.env.local' });
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -334,6 +339,17 @@ app.get('/api/health', async (req, res) => {
     nlpCalibrated,
     photoAnalysisConfigured: Boolean(process.env.GEMINI_API_KEY),
   });
+});
+
+// Second sign-in step (email codes) and the admin Accounts page. See server/.
+app.use('/api/2fa', twoFactorRouter);
+app.use('/api/admin/accounts', accountsRouter);
+
+// Errors from the routes above come back as JSON the app can show.
+// eslint-disable-next-line no-unused-vars
+app.use((error, req, res, next) => {
+  console.error(`${req.method} ${req.path} failed:`, error);
+  res.status(500).json({ error: 'Something went wrong on the server. Try again.' });
 });
 
 // Vercel calls the exported app for each request; everywhere else this starts a server.

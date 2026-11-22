@@ -6,7 +6,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import AuthShell from '../components/AuthShell.jsx';
 import { Field, Input, PasswordInput, FormAlert } from '../components/Field.jsx';
-import { isValidEmail } from '../lib/validation';
+import { isDlsudEmail } from '../lib/validation';
 
 export default function AdminLogin() {
   const { adminLogin, authError } = useAuth();
@@ -20,7 +20,7 @@ export default function AdminLogin() {
   const submit = async (event) => {
     event.preventDefault();
     const nextErrors = {};
-    if (!isValidEmail(form.email)) nextErrors.email = t('emailInvalid');
+    if (!isDlsudEmail(form.email)) nextErrors.email = t('dlsudEmailOnly');
     if (!form.password) nextErrors.password = t('passwordRequired');
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
@@ -31,6 +31,11 @@ export default function AdminLogin() {
 
     if (!result.ok) {
       setErrors({ form: result.error });
+      return;
+    }
+    // Second sign-in step: a code by email or from an authenticator app.
+    if (result.needsSecondFactor) {
+      navigate('/verify');
       return;
     }
 
@@ -55,7 +60,7 @@ export default function AdminLogin() {
               autoComplete="username"
               value={form.email}
               onChange={(event) => setForm({ ...form, email: event.target.value })}
-              placeholder="admin@example.com"
+              placeholder="abc1234@dlsud.edu.ph"
             />
           )}
         </Field>
