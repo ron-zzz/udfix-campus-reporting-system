@@ -1,13 +1,11 @@
 import React, { useId, useState } from 'react';
-import { User, Lock, Bell, Globe, LogOut } from 'lucide-react';
+import { User, Bell, Globe, LogOut } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Switch from '../components/Switch.jsx';
-import { Field, PasswordInput, FormAlert } from '../components/Field.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { LANGUAGES } from '../lib/mockData';
-import { MIN_PASSWORD_LENGTH } from '../lib/validation';
 import useSignOut from '../lib/useSignOut';
 import { accountLabel } from '../lib/roles';
 
@@ -19,7 +17,7 @@ const NOTIFICATION_OPTIONS = [
 ];
 
 export default function Profile() {
-  const { user, changePassword, updateNotificationPreference } = useAuth();
+  const { user, updateNotificationPreference } = useAuth();
   const { lang, setLang, t } = useLanguage();
   const { addToast } = useToast();
   const signOut = useSignOut();
@@ -32,30 +30,6 @@ export default function Profile() {
     const result = await updateNotificationPreference(key, value);
     setSavingPref(null);
     if (!result.ok) addToast(t('notificationPreferenceFailed', { error: result.error }), 'error');
-  };
-
-  const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
-  const [pwErrors, setPwErrors] = useState({});
-  const [savingPassword, setSavingPassword] = useState(false);
-
-  const submitPasswordChange = async (event) => {
-    event.preventDefault();
-    const nextErrors = {};
-    if (!pw.current) nextErrors.current = t('currentPasswordRequired');
-    if (pw.next.length < MIN_PASSWORD_LENGTH) nextErrors.next = t('passwordTooShort', { min: MIN_PASSWORD_LENGTH });
-    if (pw.next !== pw.confirm) nextErrors.confirm = t('passwordsDoNotMatch');
-    setPwErrors(nextErrors);
-    if (Object.keys(nextErrors).length) return;
-
-    setSavingPassword(true);
-    const result = await changePassword(pw.current, pw.next);
-    setSavingPassword(false);
-    if (!result.ok) {
-      setPwErrors({ form: result.error });
-      return;
-    }
-    addToast(t('passwordUpdated'), 'success');
-    setPw({ current: '', next: '', confirm: '' });
   };
 
   return (
@@ -88,6 +62,7 @@ export default function Profile() {
               <div><dt className="mb-1 text-xs text-muted">{t('fullName')}</dt><dd>{user?.name}</dd></div>
               <div><dt className="mb-1 text-xs text-muted">{t('email')}</dt><dd className="break-all">{user?.email}</dd></div>
               <div><dt className="mb-1 text-xs text-muted">{t('role')}</dt><dd>{translateOption(accountLabel(user), t)}</dd></div>
+              <div><dt className="mb-1 text-xs text-muted">{t('signInMethod')}</dt><dd>{t('signedInWithMicrosoft')}</dd></div>
             </dl>
           </section>
 
@@ -137,31 +112,6 @@ export default function Profile() {
               </ul>
             </section>
           )}
-
-          <section className="card p-5">
-            <h2 className="mb-4 flex items-center gap-2 font-semibold"><Lock size={16} className="text-accent" aria-hidden="true" /> {t('changePassword')}</h2>
-            <form onSubmit={submitPasswordChange} noValidate className="max-w-md space-y-4">
-              <FormAlert>{pwErrors.form}</FormAlert>
-              <Field label={t('currentPassword')} error={pwErrors.current}>
-                {(props) => (
-                  <PasswordInput {...props} autoComplete="current-password" value={pw.current} onChange={(event) => setPw({ ...pw, current: event.target.value })} />
-                )}
-              </Field>
-              <Field label={t('newPassword')} error={pwErrors.next} hint={t('passwordHint', { min: MIN_PASSWORD_LENGTH })}>
-                {(props) => (
-                  <PasswordInput {...props} autoComplete="new-password" value={pw.next} onChange={(event) => setPw({ ...pw, next: event.target.value })} />
-                )}
-              </Field>
-              <Field label={t('confirmNewPassword')} error={pwErrors.confirm}>
-                {(props) => (
-                  <PasswordInput {...props} autoComplete="new-password" value={pw.confirm} onChange={(event) => setPw({ ...pw, confirm: event.target.value })} />
-                )}
-              </Field>
-              <button type="submit" disabled={savingPassword} className="btn btn-primary">
-                {savingPassword ? t('updating') : t('updatePassword')}
-              </button>
-            </form>
-          </section>
         </div>
       </div>
     </div>

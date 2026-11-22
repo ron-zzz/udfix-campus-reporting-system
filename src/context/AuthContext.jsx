@@ -1,7 +1,17 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { loadSession, removeSession, saveSession } from '../lib/storage';
 
 const AuthContext = createContext(null);
+
+// Remembers, across the trip to Microsoft and back, that sign-in started on the admin
+// login page, so /auth/callback can refuse accounts without administrator access.
+const AUTH_INTENT_KEY = 'authIntent';
+
+// Whether the sign-in that just came back from Microsoft started on the admin login page.
+// Reading has no side effects (safe in StrictMode); clear it separately once handled.
+export const isAdminSignIn = () => loadSession(AUTH_INTENT_KEY, null) === 'admin';
+export const clearSignInIntent = () => removeSession(AUTH_INTENT_KEY);
 
 // Notification preference keys used by the app, mapped to their profiles columns.
 const NOTIFICATION_PREF_COLUMNS = {
@@ -46,7 +56,8 @@ export function AuthProvider({ children }) {
 
     if (error) throw error;
 
-    const name = profile.display_name || authUser.user_metadata?.full_name || authUser.email || 'User';
+    const name = profile.display_name || authUser.user_metadata?.full_name || authUser.user_metadata?.name
+      || authUser.email || 'User';
     const mappedUser = {
       id: authUser.id,
       email: authUser.email,
@@ -54,6 +65,8 @@ export function AuthProvider({ children }) {
       role: profile.role,
       // Display label only (student, faculty or staff); access comes from role.
       affiliation: profile.affiliation || 'student',
+      // False only for Microsoft sign-ups that haven't picked Student / Faculty / Staff yet.
+      affiliationConfirmed: profile.affiliation_confirmed !== false,
       initials: initialsFor(name),
       notificationPrefs: readNotificationPrefs(profile),
     };
@@ -109,65 +122,29 @@ export function AuthProvider({ children }) {
     };
   }, [loadProfile]);
 
-  const login = async (email, password) => {
+  // Sends the browser to Microsoft. Supabase brings it back to /auth/callback, where
+  // supabase-js reads the session from the URL and AuthCallback finishes signing in.
+  // There's no sign-up: sign-ups are off in Supabase, so only accounts an admin added
+  // (with the same @dlsud.edu.ph email) can sign in.
+  const signInWithMicrosoft = async ({ admin = false } = {}) => {
     if (!supabase) return { ok: false, error: 'Supabase is not configured. Add its URL and publishable key to .env.local.' };
-    let data;
+    if (admin) saveSession(AUTH_INTENT_KEY, 'admin');
+    else removeSession(AUTH_INTENT_KEY);
     try {
-      const result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (result.error) return { ok: false, error: result.error.message };
-      data = result.data;
-    } catch (error) {
-      return { ok: false, error: error.message || 'Unable to sign in.' };
-    }
-
-    try {
-      const signedInUser = await loadProfile(data.user);
-      setUser(signedInUser);
-      setAuthError('');
-      return { ok: true, user: signedInUser };
-    } catch (error) {
-      const { error: signOutError } = await supabase.auth.signOut();
-      if (signOutError) console.error('Unable to close a session with an invalid profile:', signOutError);
-      return { ok: false, error: `Signed in, but could not load your profile: ${error.message}` };
-    }
-  };
-
-  const adminLogin = async (email, password) => {
-    const result = await login(email, password);
-    if (!result.ok) return result;
-    if (result.user.role !== 'admin') {
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        console.error('Unable to close a non-admin session from the admin login page:', error);
-        return { ok: false, error: `This account has no administrator access, and sign-out failed: ${error.message}` };
-      }
-      return { ok: false, error: 'This account does not have administrator access.' };
-    }
-    return result;
-  };
-
-  const register = async (name, email, password, affiliation = 'student') => {
-    if (!supabase) return { ok: false, error: 'Supabase is not configured. Add its URL and publishable key to .env.local.' };
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'azure',
         options: {
-          // handle_new_user copies affiliation into the profile (unknown values become student).
-          data: { full_name: name.trim(), affiliation },
-          emailRedirectTo: `${window.location.origin}/login`,
+          // Supabase needs the account's email address to match the user.
+          scopes: 'email',
+          redirectTo: `${window.location.origin}/auth/callback`,
+          // Skips Microsoft's "which organization?" lookup and opens DLSU-D's sign-in page.
+          queryParams: { domain_hint: 'dlsud.edu.ph' },
         },
       });
       if (error) return { ok: false, error: error.message };
-
-      if (data.session && data.user) {
-        const signedInUser = await loadProfile(data.user);
-        setUser(signedInUser);
-        return { ok: true, user: signedInUser, needsConfirmation: false };
-      }
-      return { ok: true, needsConfirmation: true };
+      return { ok: true };
     } catch (error) {
-      return { ok: false, error: error.message || 'Unable to create the account.' };
+      return { ok: false, error: error.message || 'Unable to start Microsoft sign-in.' };
     }
   };
 
@@ -177,40 +154,17 @@ export function AuthProvider({ children }) {
     if (error) throw error;
   };
 
-  const requestPasswordReset = async (email) => {
-    if (!supabase) return { ok: false, error: 'Supabase is not configured. Add its URL and publishable key to .env.local.' };
+  // The one-time Student / Faculty / Staff choice for accounts created through Microsoft
+  // (confirm_own_affiliation refuses once a label is set).
+  const confirmAffiliation = async (affiliation) => {
+    if (!supabase || !user) return { ok: false, error: 'Unable to save your choice.' };
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-      return error ? { ok: false, error: error.message } : { ok: true };
+      const { error } = await supabase.rpc('confirm_own_affiliation', { p_affiliation: affiliation });
+      if (error) throw error;
+      setUser((current) => (current ? { ...current, affiliation, affiliationConfirmed: true } : current));
+      return { ok: true };
     } catch (error) {
-      return { ok: false, error: error.message || 'Unable to request a password reset.' };
-    }
-  };
-
-  const changePassword = async (currentPassword, password) => {
-    if (!supabase) return { ok: false, error: 'Supabase is not configured.' };
-    try {
-      const { error: reauthError } = await supabase.auth.signInWithPassword({
-        email: user.email,
-        password: currentPassword,
-      });
-      if (reauthError) return { ok: false, error: 'Your current password is incorrect.' };
-      const { error } = await supabase.auth.updateUser({ password });
-      return error ? { ok: false, error: error.message } : { ok: true };
-    } catch (error) {
-      return { ok: false, error: error.message || 'Unable to update your password.' };
-    }
-  };
-
-  const updatePassword = async (password) => {
-    if (!supabase) return { ok: false, error: 'Supabase is not configured.' };
-    try {
-      const { error } = await supabase.auth.updateUser({ password });
-      return error ? { ok: false, error: error.message } : { ok: true };
-    } catch (error) {
-      return { ok: false, error: error.message || 'Unable to update your password.' };
+      return { ok: false, error: error.message || 'Unable to save your choice.' };
     }
   };
 
@@ -244,13 +198,9 @@ export function AuthProvider({ children }) {
         user,
         isLoading,
         authError,
-        login,
-        adminLogin,
-        register,
+        signInWithMicrosoft,
         logout,
-        requestPasswordReset,
-        changePassword,
-        updatePassword,
+        confirmAffiliation,
         updateNotificationPreference,
       }}
     >

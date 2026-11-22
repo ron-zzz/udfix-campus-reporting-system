@@ -7,6 +7,7 @@ import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
 import MobileTabBar from './MobileTabBar.jsx';
 import { PageLoader } from './Spinner.jsx';
+import ChooseAffiliation from '../pages/ChooseAffiliation.jsx';
 import { base, spring } from '../lib/transitions';
 
 export default function ProtectedLayout() {
@@ -36,6 +37,8 @@ export default function ProtectedLayout() {
   if (isLoading) return <PageLoader fullScreen label={t('checkingSignIn')} />;
   if (!user) return <Navigate to="/login" replace />;
   const isStudent = user.role === 'student';
+  // Accounts created through Microsoft pick their Student / Faculty / Staff label first.
+  if (isStudent && !user.affiliationConfirmed) return <ChooseAffiliation />;
 
   return (
     <div className="min-h-screen bg-bg text-ink">

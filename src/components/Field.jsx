@@ -1,6 +1,5 @@
-import React, { useId, useState } from 'react';
-import { AlertTriangle, Eye, EyeOff } from 'lucide-react';
-import { useLanguage } from '../context/LanguageContext.jsx';
+import React, { useId } from 'react';
+import { AlertTriangle } from 'lucide-react';
 
 // Label + control + hint + error, wired together for screen readers.
 // `children` is a render function that receives the props the control needs:
@@ -30,39 +29,7 @@ export function Field({ label, error, hint, required = false, className = '', ch
   );
 }
 
-// Text input with an optional leading icon.
-export function Input({ icon: Icon, className = '', ...props }) {
-  if (!Icon) return <input {...props} className={`input ${className}`} />;
-  return (
-    <div className="relative">
-      <Icon size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-      <input {...props} className={`input pl-9 ${className}`} />
-    </div>
-  );
-}
-
-// Password input with a show/hide toggle.
-export function PasswordInput({ icon: Icon, className = '', ...props }) {
-  const { t } = useLanguage();
-  const [visible, setVisible] = useState(false);
-  return (
-    <div className="relative">
-      {Icon && <Icon size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />}
-      <input {...props} type={visible ? 'text' : 'password'} className={`input pr-11 ${Icon ? 'pl-9' : ''} ${className}`} />
-      <button
-        type="button"
-        onClick={() => setVisible((value) => !value)}
-        aria-label={t('showPassword')}
-        aria-pressed={visible}
-        className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted transition hover:bg-bg-soft hover:text-ink"
-      >
-        {visible ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
-      </button>
-    </div>
-  );
-}
-
-// Form-level error message (e.g. "Invalid login credentials").
+// Form-level error message (e.g. a failed sign-in).
 export function FormAlert({ children }) {
   if (!children) return null;
   return (

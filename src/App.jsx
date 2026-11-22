@@ -6,9 +6,7 @@ import { useAuth } from './context/AuthContext.jsx';
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
 import AdminLogin from './pages/AdminLogin.jsx';
-import Register from './pages/Register.jsx';
-import ForgotPassword from './pages/ForgotPassword.jsx';
-import PasswordReset from './pages/PasswordReset.jsx';
+import AuthCallback from './pages/AuthCallback.jsx';
 import StudentDashboard from './pages/StudentDashboard.jsx';
 import SubmitReport from './pages/SubmitReport.jsx';
 import ReportTracking from './pages/ReportTracking.jsx';
@@ -57,9 +55,12 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin-login" element={<AdminLogin />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<PasswordReset />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
+        {/* Sign-in is DLSU-D Microsoft accounts only: no registration (admins add accounts)
+            and no passwords to reset. Old links and emails land on the sign-in page. */}
+        <Route path="/register" element={<Navigate to="/login" replace />} />
+        <Route path="/forgot-password" element={<Navigate to="/login" replace />} />
+        <Route path="/reset-password" element={<Navigate to="/login" replace />} />
 
         <Route element={<ProtectedLayout />}>
           <Route element={<StudentRoute />}>

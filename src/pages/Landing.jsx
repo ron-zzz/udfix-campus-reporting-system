@@ -62,7 +62,7 @@ export default function Landing() {
   useDismiss(headerRef, menuOpen, () => setMenuOpen(false));
 
   const dashboardPath = user ? homePathFor(user.role) : null;
-  const reportHref = !user ? '/register' : user.role === 'admin' ? dashboardPath : '/submit-report';
+  const reportHref = !user ? '/login' : user.role === 'admin' ? dashboardPath : '/submit-report';
 
   // Facts about the product itself (not placeholder statistics).
   const facts = [
@@ -90,14 +90,10 @@ export default function Landing() {
                 {t('dashboard')}
               </Link>
             ) : (
-              <>
-                <Link to="/login" className="hidden rounded-xl px-3 py-2 text-sm text-brand-100 transition hover:text-white dark:text-brand-400 sm:block">
-                  {t('login')}
-                </Link>
-                <Link to="/register" className="btn hidden bg-white text-brand-800 hover:bg-white/90 sm:inline-flex">
-                  {t('register')}
-                </Link>
-              </>
+              // There's no registration (admins add accounts), so sign-in is the only button.
+              <Link to="/login" className="btn hidden bg-white text-brand-800 hover:bg-white/90 sm:inline-flex">
+                {t('signIn')}
+              </Link>
             )}
             <button
               type="button"
@@ -128,10 +124,7 @@ export default function Landing() {
             {user ? (
               <Link to={dashboardPath} className="btn col-span-2 bg-white text-brand-800 hover:bg-white/90">{t('dashboard')}</Link>
             ) : (
-              <>
-                <Link to="/login" className="btn border border-white/25 text-white hover:bg-white/10">{t('login')}</Link>
-                <Link to="/register" className="btn bg-white text-brand-800 hover:bg-white/90">{t('register')}</Link>
-              </>
+              <Link to="/login" className="btn col-span-2 bg-white text-brand-800 hover:bg-white/90">{t('signIn')}</Link>
             )}
           </div>
         </Collapse>

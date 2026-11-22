@@ -37,13 +37,15 @@ start with `SS-` (for example `SS-2026-000123`). The repository is `sumbong-kita
 There are two roles: **student** and **admin**. Admins are the FMO staff (shown as "FMO Admin"), so they
 both review reports and carry out repairs.
 
-Everyone else picks a label when they register: **Student**, **Faculty** or **Staff**. The label is only shown
+Everyone else has a label, **Student**, **Faculty** or **Staff**, set when an admin adds the account or
+picked once at first sign-in. The label is only shown
 (on their profile, and to admins next to their reports, unless the report is anonymous). All three have the
 `student` role and exactly the same access. "Students" below means any of them.
 
 ### Students
 
-- Register, sign in, and reset a forgotten password by email.
+- Sign in with their DLSU-D Microsoft account (`@dlsud.edu.ph`). There are no passwords and no
+  registration: an admin adds each account (see [Microsoft sign-in](#microsoft-sign-in)).
 - Submit a report in four steps: details → location and options → AI preview → review and submit.
 - Attach up to 4 photos (JPG or PNG). Photos of any size are accepted; they are resized automatically.
 - Report anonymously, which hides their name in the app.
@@ -57,7 +59,7 @@ Everyone else picks a label when they register: **Student**, **Faculty** or **St
 - Receive notifications and choose which kinds they get.
 - See a **"Being verified"** badge and notice when staff will double-check the AI's suggestion for one of
   their reports, with a shortcut to add details in the comments.
-- Change language (English or Filipino), theme (light or dark) and password on the Profile page.
+- Change language (English or Filipino) and theme (light or dark) on the Profile page.
 
 ### Admins (FMO staff)
 
@@ -176,7 +178,7 @@ sumbong-kita/
 
 | File | Responsibility |
 |---|---|
-| `AuthContext.jsx` | Session, profile and role; sign-in, registration, password reset and change; notification settings |
+| `AuthContext.jsx` | Session, profile and role; Microsoft sign-in, sign-out and the one-time label choice; notification settings |
 | `ReportsContext.jsx` | Loads reports and notifications; submits reports, uploads photos, runs the duplicate and reused-photo checks, updates status and severity, comments, deletes |
 | `LanguageContext.jsx` | English and Filipino text (`STRINGS`), plus the wording of review reasons and photo-check results |
 | `ThemeContext.jsx` | Light and dark theme |
@@ -194,7 +196,7 @@ sumbong-kita/
 | `reportFilters.js`, `reportStats.js` | Filtering for report lists; counts and trends for charts |
 | `storage.js` | Saves theme, language and unfinished report drafts in the browser |
 | `transitions.js`, `gsap.js` | Animation presets (Motion) and GSAP setup |
-| `validation.js`, `format.js`, `useDismiss.js`, `useSignOut.js` | Small helpers |
+| `format.js`, `useDismiss.js`, `useSignOut.js` | Small helpers |
 
 ---
 
@@ -239,7 +241,10 @@ npx supabase db push --remote
 migrations. To see what's applied, run `npx supabase migration list --remote`.
 
 In the Supabase dashboard, go to **Authentication → URL Configuration**. Set the Site URL to
-`http://localhost:5173` and add `http://localhost:5173/**` to the allowed redirect URLs.
+`http://localhost:5173` and add `http://localhost:5173/**` to the allowed redirect URLs. Microsoft sign-in
+returns to `/auth/callback`, which this covers.
+
+Then set up Microsoft sign-in, the only way to sign in (see [Microsoft sign-in](#microsoft-sign-in)).
 
 ### 6. Run the app
 
@@ -255,7 +260,7 @@ doesn't, it warns and falls back to the system Python, which usually lacks the m
 
 ### 7. Create an admin account
 
-Register normally in the app, then run this in the Supabase SQL Editor:
+Add the account (see [Adding accounts](#adding-accounts)), then run this in the Supabase SQL Editor:
 
 ```sql
 update public.profiles
@@ -316,9 +321,9 @@ Reports already submitted keep the label the reporter had at the time.
 | Path | Page | Who can open it |
 |---|---|---|
 | `/` | Landing page | Everyone |
-| `/login`, `/register` | Sign in, create an account | Everyone |
-| `/forgot-password`, `/reset-password` | Request a reset email, set a new password | Everyone |
-| `/admin/login` | Admin sign-in (rejects non-admin accounts) | Everyone |
+| `/login` | Continue with Microsoft (DLSU-D accounts an admin has added) | Everyone |
+| `/admin/login` | Same, for admins (non-admin accounts are signed out again) | Everyone |
+| `/auth/callback` | Where Microsoft sign-in returns; finishes signing in or shows what went wrong | Everyone |
 | `/dashboard` | Student dashboard | Students |
 | `/submit-report` | Four-step report form | Students |
 | `/report-tracking` | The student's own reports | Students |
@@ -331,7 +336,9 @@ Reports already submitted keep the label the reporter had at the time.
 | `/admin/notifications`, `/admin/profile`, `/admin/help` | Notifications, profile and settings, help | Admins |
 | anything else | Not found page | Everyone |
 
-Signed-out users are sent to the sign-in page. Students who open an admin page are sent to `/dashboard`, and
+Signed-out users are sent to the sign-in page. A new account sees the one-time Student / Faculty / Staff
+step before any other signed-in page. `/register`, `/forgot-password` and `/reset-password` (from before
+Microsoft sign-in) redirect to `/login`. Students who open an admin page are sent to `/dashboard`, and
 admins who open a student page are sent to `/admin/dashboard`. Older paths such as `/admin-login`,
 `/case-management`, `/admin/repair-queue` and `/admin/facilities-staff` redirect to their current pages. All routes are defined in
 [`src/App.jsx`](../src/App.jsx).
@@ -567,7 +574,7 @@ that has already been applied; add a new file instead.
 
 | Table | Holds | Key columns |
 |---|---|---|
-| `profiles` | One row per account | `display_name`, `role` (`student` or `admin`), `affiliation` (`student`, `faculty` or `staff`; display only), `notify_status_updates`, `notify_comments`, `notify_severe_reports` |
+| `profiles` | One row per account | `display_name`, `role` (`student` or `admin`), `affiliation` (`student`, `faculty` or `staff`; display only), `affiliation_confirmed` (false until a new Microsoft account picks its label), `notify_status_updates`, `notify_comments`, `notify_severe_reports` |
 | `reports` | Reports | `public_id` (`SS-YYYY-000001`), `owner_id`, `title`, `description`, `category`, `building`, `zone`, `floor`, `room`, `location_details`, `severity`, `status`, `anonymous`, `reporter_name`, `reporter_affiliation` (set by the database; empty for anonymous reports), `ai_confidence`, `needs_review`, `is_duplicate`, `ai_assessment` (JSON), `created_at`, `updated_at` |
 | `report_comments` | Comments | `report_id`, `author_id`, `author_name` (filled in by the database), `content` |
 | `report_events` | Status history | `report_id`, `from_status`, `to_status`, `actor_id`, `created_at` |
@@ -595,12 +602,13 @@ photos and staff repair photos are told apart by who uploaded them.
 | `delete_own_open_report(public_id)` | Students | Deletes the caller's own unresolved report and returns photo paths to remove |
 | `admin_delete_report(public_id, reason)` | Admins | Deletes an Under Review report, notifies the reporter, returns photo paths |
 | `current_app_role()` | Permission rules | The signed-in user's role |
+| `confirm_own_affiliation(affiliation)` | New accounts | Sets the caller's label once; refused after that |
 
 ### Automatic actions (triggers)
 
 | When | What the database does |
 |---|---|
-| An account is created | Creates its profile with the `student` role and the affiliation picked at sign-up |
+| An account is added | Refuses emails outside `@dlsud.edu.ph`; creates the profile with the `student` role, the given name, and the given label (or an unconfirmed `student` label) |
 | A report is created | Copies the reporter's affiliation onto it, unless it's anonymous |
 | A report is created or its status changes | Records a status history entry and notifies the reporter |
 | A report is created as, or changed to, Severe | Notifies admins |
@@ -626,6 +634,7 @@ photos and staff repair photos are told apart by who uploaded them.
 | `20261122090000_photo_hash_duplicates` | Photo fingerprints and the reused-photo check |
 | `20261123090000_notification_preferences` | Notification settings and Severe-report alerts for admins |
 | `20261124090000_account_affiliation` | Student / Faculty / Staff labels on profiles and reports |
+| `20261125090000_microsoft_sign_in` | One-time label choice for Microsoft accounts, and the name Microsoft sends |
 
 ---
 
@@ -644,7 +653,7 @@ app.
 | Delete a report | Their own, before it's resolved | Any, while Under Review |
 | See profiles | Their own | All |
 | Change their role | No | No |
-| Change their Student / Faculty / Staff label | No (picked at sign-up) | No |
+| Change their Student / Faculty / Staff label | Once, on first sign-in | No |
 | Change notification settings | Their own | Their own |
 
 - **Roles** and **affiliation labels** can only be changed in the Supabase SQL Editor by a project
@@ -655,13 +664,86 @@ app.
 - **Anonymous reports** hide the reporter's name in the app, but the report is still linked to their account so
   they can track it. Anyone with direct database access can see who submitted it.
 
+### Microsoft sign-in
+
+Sign-in is Microsoft only, through Supabase's **Azure** provider, and limited to DLSU-D accounts
+(`@dlsud.edu.ph`, which run on Microsoft 365). The app has no passwords and no registration: sign-ups are off,
+so only accounts an admin has added can sign in, and `handle_new_user` refuses any other email domain.
+
+**Register the app with Microsoft** (free, one time):
+
+1. Sign in at [portal.azure.com](https://portal.azure.com) and open **Microsoft Entra ID → App registrations →
+   New registration**.
+2. Name it (e.g. `UD-Fix`). **Supported account types:** *Accounts in any organizational directory*
+   (multitenant; personal accounts aren't needed).
+3. **Redirect URI:** platform **Web**, value `https://<project-ref>.supabase.co/auth/v1/callback` (your
+   `VITE_SUPABASE_URL` plus `/auth/v1/callback`). Click **Register**.
+4. Copy the **Application (client) ID**.
+5. **Certificates & secrets → Client secrets → New client secret.** Copy the **Value** column (not the Secret
+   ID) straight away; it's shown only once. Note the expiry date: sign-in stops working when it expires, so
+   create a new one before then and paste it into Supabase.
+6. **Manifest:** replace the value of `"optionalClaims"` with the block below and save. It makes Microsoft
+   say whether the email address is verified, which Supabase needs before it matches a Microsoft sign-in to
+   an existing account with the same email.
+
+   ```json
+   "optionalClaims": {
+       "idToken": [
+           { "name": "xms_edov", "source": null, "essential": false, "additionalProperties": [] },
+           { "name": "email", "source": null, "essential": false, "additionalProperties": [] }
+       ],
+       "accessToken": [
+           { "name": "xms_edov", "source": null, "essential": false, "additionalProperties": [] }
+       ],
+       "saml2Token": []
+   },
+   ```
+
+**Turn it on in Supabase** (Authentication → Sign In / Providers):
+
+- **Azure:** enable it, paste the Client ID and the secret Value, and set **Azure Tenant URL** to DLSU-D's
+  tenant: `https://login.microsoftonline.com/08195d68-0190-47b8-8344-b172f23ce9c5`.
+- **User Signups:** turn **Allow new users to sign up** off.
+- **Email:** turn the provider off.
+
+If Microsoft shows **Need admin approval** at the first sign-in, DLSU-D's IT has to approve (consent to) the app
+before anyone can sign in.
+
+#### Adding accounts
+
+1. **Authentication → Users → Add user → Create new user:** their `@dlsud.edu.ph` email, any long random password
+   (never used), **Auto Confirm User** on.
+2. In the SQL Editor, set the name and, optionally, the label (until then the name is the email's first part):
+
+   ```sql
+   update public.profiles
+   set display_name = 'Juan Dela Cruz',
+       affiliation = 'faculty', affiliation_confirmed = true -- or leave these out to let them pick
+   where id = (select id from auth.users where email = 'jdc1234@dlsud.edu.ph');
+   ```
+
+3. For an admin, also run the SQL in [Getting started](#7-create-an-admin-account).
+
+When they click Continue with Microsoft, Supabase matches their school email to the account. A DLSU-D account
+nobody added is refused, and `/auth/callback` tells them to ask the FMO to add them.
+
+**How it works in the app:** "Continue with Microsoft" calls `signInWithOAuth({ provider: 'azure' })` with
+`redirectTo` set to `/auth/callback` and `domain_hint=dlsud.edu.ph`, which opens DLSU-D's sign-in page
+directly. supabase-js restores the session from the returned URL, and `AuthCallback.jsx` sends the user to their
+home page, or explains the error (cancelled, or no account added). Sign-ins started on `/admin/login` are signed
+out again if the account isn't an admin. An account added without a label has `affiliation_confirmed = false`,
+so `ProtectedLayout` shows `ChooseAffiliation.jsx` until the user picks one.
+
+Changing the site's address needs no change in Azure, only in Supabase's URL Configuration.
+
 ### Before production
 
 - Apply all migrations and test with separate student and admin accounts. Check that a student can't read
   another student's reports or change a report's status, ownership or their own role.
-- In Supabase Auth, require email confirmation, set up SMTP for emails, set the production Site URL and
-  redirect URLs, and set password rules, CAPTCHA and sign-in rate limits.
-- Add two-factor sign-in (MFA) for admin accounts before requiring it in the database rules.
+- In Supabase Auth, set the production Site URL and redirect URLs, turn off the Email provider (see
+  [Microsoft sign-in](#microsoft-sign-in)), and set sign-in rate limits.
+- Turn on two-step verification for the admins' Microsoft accounts.
+- Put the Microsoft client secret's expiry date in a calendar and replace it before then.
 
 ---
 
@@ -713,6 +795,14 @@ loading a `.joblib` file can run code.
 | Photo check always says "Not analyzed" | `GEMINI_API_KEY` is missing from `.env`, or Gemini returned an error. Look for `Photo severity check unavailable` in the API terminal. "High demand" (503) errors are temporary. |
 | "Supabase is not configured" | `.env.local` is missing `VITE_SUPABASE_URL` or `VITE_SUPABASE_ANON_KEY`. Fix it and restart `npm run dev`. |
 | "Could not load your account profile" | The database migrations haven't been applied. Run `npx supabase db push --remote`. |
+| Microsoft sign-in: "Unsupported provider: provider is not enabled" | The Azure provider is off in Supabase. Turn it on (see [Microsoft sign-in](#microsoft-sign-in)). |
+| Microsoft shows error AADSTS50011 (redirect URI mismatch) | The app registration's Redirect URI must be exactly `https://<project-ref>.supabase.co/auth/v1/callback`. |
+| "Error getting user email from external provider" | Microsoft didn't send an email address. Add the `email` optional claim from [Microsoft sign-in](#microsoft-sign-in). |
+| After Microsoft sign-in, the browser lands on localhost or another wrong address | That address isn't in Supabase's redirect URLs. Add `https://<your-site>/**` under Authentication → URL Configuration. |
+| "There's no UD-Fix account for this Microsoft account yet" | Nobody has added that DLSU-D account, or it was added with a different email. Add it (see [Adding accounts](#adding-accounts)). |
+| Microsoft says "Need admin approval" | DLSU-D's IT hasn't approved (consented to) the app yet. Ask them to approve its Application (client) ID. |
+| Adding a user in Supabase fails with "Database error creating new user" | The email isn't `@dlsud.edu.ph`; the database refuses other domains. |
+| The one-time label step says "This account's label is already set" | The label was saved in another tab. Reload the page. |
 | Reused-photo check never finds matches | The photo-fingerprint migration isn't applied (the browser console shows a warning), or the matching photos were uploaded before it was. |
 | `npx supabase` commands don't know the project | The project link (`supabase/.temp/`) is missing. Run `npx supabase link --project-ref <your-project-ref>`. |
 | Port 3001, 8000 or 5173 already in use | Another `npm run dev` is still running. Close it first. |

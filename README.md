@@ -2,7 +2,7 @@
 
 **SafeSumbong** is a campus concern reporting and case-triage app built with React, Vite, and Supabase.
 
-Supabase Auth handles accounts, Postgres stores reports/comments/status history/notifications, and a private Supabase Storage bucket stores evidence photos. Theme and language preferences remain local to the browser. The AI assessment uses the Express API (`server.js`): a trained NLP model (`ml-service/`) classifies the report text, and Google's Gemini API can optionally check attached photos as supporting evidence. If the NLP model is unavailable, the report is submitted with the reporter's own category and severity.
+Supabase Auth handles accounts (sign-in with Microsoft only), Postgres stores reports/comments/status history/notifications, and a private Supabase Storage bucket stores evidence photos. Theme and language preferences remain local to the browser. The AI assessment uses the Express API (`server.js`): a trained NLP model (`ml-service/`) classifies the report text, and Google's Gemini API can optionally check attached photos as supporting evidence. If the NLP model is unavailable, the report is submitted with the reporter's own category and severity.
 
 ## Tech stack
 - React 18 + Vite
@@ -10,7 +10,7 @@ Supabase Auth handles accounts, Postgres stores reports/comments/status history/
 - React Router DOM
 - lucide-react (icons)
 - Recharts (charts)
-- Supabase Auth, Postgres, and private Storage
+- Supabase Auth (Microsoft sign-in through its Azure provider), Postgres, and private Storage
 - Browser localStorage (theme and language preferences only)
 - Express AI assessment API, Python/Flask NLP service, and `@google/genai` (optional photo check)
 
@@ -52,15 +52,15 @@ npm run preview
    CLI doesn't run it a second time.
 4. In Supabase **Authentication → URL Configuration**, set the local Site URL to
    `http://localhost:5173` and add `http://localhost:5173/**` to the allowed
-   redirect URLs. Users must confirm their email first if email confirmation is
-   enabled in the Supabase Auth settings.
-5. Restart the Vite dev server. The app uses Supabase Auth for sign-in and
-   registration, Postgres for app records, and the private `report-evidence`
-   bucket for uploaded images.
+   redirect URLs. Microsoft sign-in comes back to `/auth/callback`, which this covers.
+5. Set up Microsoft sign-in (see [Microsoft sign-in](#microsoft-sign-in) below).
+6. Restart the Vite dev server. The app uses Supabase Auth for Microsoft sign-in,
+   Postgres for app records, and the private `report-evidence` bucket for uploaded
+   images.
 
-New accounts receive the `student` role. To grant staff access, first register
-the account, then assign its role in the Supabase SQL Editor using the account's
-email:
+Accounts are added by an admin (see [Adding accounts](#adding-accounts)) and get
+the `student` role. To grant staff access, assign the role in the Supabase SQL
+Editor using the account's email:
 
 ```sql
 update public.profiles
@@ -72,8 +72,9 @@ There are two roles: `student` and `admin`. Admins are the Facilities Management
 Office (FMO) staff, shown as "FMO Admin", so they both triage reports and carry
 out repairs; there is no separate facilities role.
 
-Everyone else picks a **Student**, **Faculty**, or **Staff** label when they
-register (`profiles.affiliation`). It is only a label: all three have the
+Everyone else has a **Student**, **Faculty**, or **Staff** label
+(`profiles.affiliation`), set when the account is added or, if it wasn't, picked
+once at first sign-in. It is only a label: all three have the
 `student` role and the same access. Admins see it next to the reporter on Report
 Details and Case Management (never for anonymous reports). To correct a label:
 
@@ -81,8 +82,9 @@ Details and Case Management (never for anonymous reports). To correct a label:
 update public.profiles
 set affiliation = 'faculty' -- or 'student' or 'staff'
 where id = (select id from auth.users where email = 'name@your-school.edu');
-``` Roles cannot be changed from the browser. Only
-promote accounts you control. The database policies limit students to their own
+```
+
+Roles cannot be changed from the browser. Only promote accounts you control. The database policies limit students to their own
 reports and let admin accounts view and manage all reports. Evidence is stored in a private bucket and served with short-lived
 signed URLs. The auth role hardening migration restricts report updates to
 status and severity; users cannot change ownership, IDs, timestamps,
@@ -101,13 +103,90 @@ Before production:
 - Apply all migrations (`npx supabase db push --remote`) and test with separate
   student and admin accounts. Verify a student cannot read another student's
   reports and cannot update report status, ownership, or role.
-- In Supabase Auth, require email confirmation, configure SMTP, set the exact
-  production Site URL and redirect allowlist, and configure appropriate password
-  length, CAPTCHA, and authentication rate limits.
-- Add and test an MFA enrollment/challenge flow for administrator accounts
-  before enforcing an MFA assurance level in database policies.
+- In Supabase Auth, set the exact production Site URL and redirect allowlist,
+  keep **Allow new users to sign up** off and the **Email** provider off (see
+  [Microsoft sign-in](#microsoft-sign-in)), and configure authentication rate limits.
+- Turn on two-step verification for the administrators' Microsoft accounts.
+- Note the Microsoft client secret's expiry date and replace it before then
+  (Azure portal → your app → Certificates & secrets, then paste the new value in
+  Supabase), or sign-in stops working.
 - Keep account role changes restricted to trusted project administrators. Never
   expose a service-role/secret key in the browser or a `VITE_` variable.
+
+### Microsoft sign-in
+
+Accounts sign in with their **DLSU-D Microsoft account** (`@dlsud.edu.ph`) only;
+there are no passwords and no registration. DLSU-D's email runs on Microsoft 365,
+so every school account is a Microsoft account. Only accounts an admin has added
+can sign in, and the database refuses any email outside `@dlsud.edu.ph`.
+
+**1. Register the app with Microsoft** (free; one time):
+
+1. Sign in at [portal.azure.com](https://portal.azure.com) and open **Microsoft
+   Entra ID → App registrations → New registration**.
+2. **Name:** anything, e.g. `UD-Fix`. **Supported account types:** *Accounts in
+   any organizational directory* (multitenant; personal accounts aren't needed).
+3. **Redirect URI:** platform **Web**, value
+   `https://<project-ref>.supabase.co/auth/v1/callback`. That's your
+   `VITE_SUPABASE_URL` followed by `/auth/v1/callback`. Click **Register**.
+4. Copy the **Application (client) ID** from the overview page.
+5. **Certificates & secrets → Client secrets → New client secret.** Copy the
+   **Value** column (not the Secret ID) right away; it's shown only once. Note the
+   expiry date.
+6. **Manifest:** find `"optionalClaims"` and replace its value with the block
+   below, then **Save**. This makes Microsoft confirm the email address is
+   verified, which Supabase needs to match a Microsoft sign-in to an existing
+   account with the same email.
+
+   ```json
+   "optionalClaims": {
+       "idToken": [
+           { "name": "xms_edov", "source": null, "essential": false, "additionalProperties": [] },
+           { "name": "email", "source": null, "essential": false, "additionalProperties": [] }
+       ],
+       "accessToken": [
+           { "name": "xms_edov", "source": null, "essential": false, "additionalProperties": [] }
+       ],
+       "saml2Token": []
+   },
+   ```
+
+**2. Turn it on in Supabase** (Authentication → Sign In / Providers):
+
+- **Azure:** enable it, paste the **Client ID** and the secret **Value**, and set
+  **Azure Tenant URL** to DLSU-D's Microsoft tenant, so no other organization's
+  accounts can sign in:
+  `https://login.microsoftonline.com/08195d68-0190-47b8-8344-b172f23ce9c5`
+- **User Signups:** turn **Allow new users to sign up** off. Microsoft sign-in then
+  only works for accounts an admin has added; anyone else sees "There's no UD-Fix
+  account for this Microsoft account yet."
+- **Email:** turn the provider off; the app doesn't use passwords.
+
+The first time someone signs in, Microsoft may show **Need admin approval**. If
+so, DLSU-D's IT has to approve the app (an "admin consent" for the app's Client
+ID) before anyone can sign in. Changing the site's address (e.g. a new Vercel
+domain) needs no change in Azure, only in Supabase's URL Configuration.
+
+#### Adding accounts
+
+1. In Supabase, go to **Authentication → Users → Add user → Create new user**.
+   Enter their `@dlsud.edu.ph` email, any long random password (it's never used),
+   and keep **Auto Confirm User** on.
+2. Set their name, and optionally their label, in the SQL Editor (accounts added
+   this way are named after their email until then):
+
+   ```sql
+   update public.profiles
+   set display_name = 'Juan Dela Cruz',
+       affiliation = 'faculty', affiliation_confirmed = true -- or leave these out to let them pick
+   where id = (select id from auth.users where email = 'jdc1234@dlsud.edu.ph');
+   ```
+
+3. For an admin, also run the `set role = 'admin'` SQL above.
+
+When they click **Continue with Microsoft** with that school account, Supabase
+matches the email to the account you added. An account without a label asks for
+it once at first sign-in.
 
 ### How the AI assessment works
 
@@ -226,7 +305,7 @@ classified). Stored evidence photos are unaffected.
 
 ## Completed pages
 1. Landing Page (hero, features, how it works, security/privacy, FAQ, footer)
-2. Login, Register, Forgot Password (show/hide password, validation, Supabase Auth)
+2. Login and Admin login (Continue with Microsoft), plus a one-time Student / Faculty / Staff step for new accounts
 3. Student Dashboard
 4. Submit Report (4-step form: details → location/options → AI preview → review & submit)
 5. AI Assessment Preview (NLP category, severity, confidence, optional photo check, duplicate & needs-review flags)
@@ -237,7 +316,7 @@ classified). Stored evidence photos are unaffected.
 10. Case Management (table view, filters, manage modal: update status or severity, resolve)
 11. Analytics (top reported zones and categories, severity distribution, and monthly/category trends calculated from saved reports)
 12. Notifications (filter, mark as read / mark all as read)
-13. Profile & Settings (info, language, theme, notification toggles, change password, logout)
+13. Profile & Settings (info, sign-in method, language, theme, notification toggles, logout)
 14. Help page and 404 page
 
 ## Notes
