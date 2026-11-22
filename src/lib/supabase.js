@@ -5,6 +5,15 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
+// Reset and invite links arrive as #access_token=…&type=recovery|invite. Read the type
+// before supabase-js reads and clears the hash, so the app can open the right page even
+// when Supabase sends the link to the Site URL instead of /reset-password or /set-password.
+export const authLinkType = (() => {
+  if (typeof window === 'undefined') return null;
+  const type = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('type');
+  return type === 'recovery' || type === 'invite' ? type : null;
+})();
+
 // "Remember me": the saved choice decides whether the session goes to localStorage
 // (survives closing the browser) or sessionStorage (gone when the tab closes).
 // No saved choice counts as remember, so invite and password-reset links keep working.

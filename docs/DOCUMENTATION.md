@@ -582,6 +582,7 @@ The account endpoints need `Authorization: Bearer <Supabase access token>` (the 
 | `GET /api/admin/accounts` | Verified admin | Every account: email, name, role, label, Invited/Active, last sign-in, authenticator app. |
 | `POST /api/admin/accounts` `{ email, name, affiliation, admin }` | Verified admin | Invites a DLSU-D account by email (link to `/set-password`). |
 | `POST /api/admin/accounts/resend` `{ email }` | Verified admin | Sends the invite again if it wasn't accepted. |
+| `POST /api/admin/accounts/remove-authenticator` `{ userId }` | Verified admin | Removes the account's authenticator app (lost phone); it then uses the emailed code. |
 
 ### NLP service (`ml-service/app.py`, port 8000)
 
@@ -700,6 +701,13 @@ app.
   saved in localStorage; unchecked, in sessionStorage, so it ends when the tab closes (a new tab asks to sign
   in again). The choice is kept under the localStorage key `udfix-remember-me`; with no saved choice (e.g.
   invite and password-reset links) the session is remembered.
+- **Reset and invite links:** `authLinkType` (`src/lib/supabase.js`) reads `type=recovery|invite` from the URL
+  hash before supabase-js clears it, and `AuthLinkRedirect` (`src/App.jsx`) then opens `/reset-password` or `/set-password` wherever
+  the link landed (e.g. the Site URL, when the page isn't in Supabase's Redirect URLs).
+- **Password changes with an authenticator:** Supabase refuses to change the password of an account with an
+  authenticator unless the session is aal2 (`insufficient_aal`). The reset page and Profile → Change password
+  check `mfa.getAuthenticatorAssuranceLevel()` and ask for the app's code first (`confirmAppCode`). Admins can
+  remove a lost authenticator from the Accounts page.
 - **Anonymous reports** hide the reporter's name in the app, but the report is still linked to their account so
   they can track it. Anyone with direct database access can see who submitted it.
 

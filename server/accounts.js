@@ -95,3 +95,28 @@ accountsRouter.post('/resend', asyncHandler(async (req, res) => {
   if (error) return res.status(400).json({ error: error.message });
   return res.json({ ok: true });
 }));
+
+// For someone who lost the phone with their authenticator app: removes it, so they can
+// sign in (and reset their password) with the emailed code, then set the app up again.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+accountsRouter.post('/remove-authenticator', asyncHandler(async (req, res) => {
+  const userId = String(req.body?.userId || '');
+  if (!UUID.test(userId)) return res.status(400).json({ error: 'Choose an account.' });
+
+  const db = getSupabaseAdmin();
+  const { data, error } = await db.auth.admin.mfa.listFactors({ userId });
+  if (error) {
+    const missing = error.status === 404 || /not found/i.test(error.message);
+    return res.status(missing ? 404 : 400).json({ error: missing ? 'There is no account with this ID.' : error.message });
+  }
+  const factors = (data?.factors || []).filter((factor) => factor.factor_type === 'totp');
+  if (!factors.length) return res.status(404).json({ error: 'This account has no authenticator app.' });
+
+  for (const factor of factors) {
+    const { error: deleteError } = await db.auth.admin.mfa.deleteFactor({ userId, id: factor.id });
+    if (deleteError) throw deleteError;
+  }
+  console.info(`[accounts] ${new Date().toISOString()} admin ${req.authUser.id} removed the authenticator from ${userId}`);
+  return res.json({ ok: true });
+}));

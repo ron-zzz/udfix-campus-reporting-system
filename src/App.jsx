@@ -1,7 +1,8 @@
-import React, { useLayoutEffect } from 'react';
-import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
+import React, { useEffect, useLayoutEffect } from 'react';
+import { Routes, Route, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import ProtectedLayout from './components/ProtectedLayout.jsx';
 import { useAuth } from './context/AuthContext.jsx';
+import { authLinkType } from './lib/supabase';
 
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
@@ -31,6 +32,26 @@ function ScrollToTop() {
   return null;
 }
 
+// A reset or invite link that Supabase sent somewhere else (e.g. the home page, when the
+// page isn't in its Redirect URLs list) still opens the "choose a password" page. Waits
+// until the session is loaded, so supabase-js has already read the tokens from the URL,
+// and runs once per page load.
+const AUTH_LINK_PAGES = { recovery: '/reset-password', invite: '/set-password' };
+let pendingAuthLink = authLinkType;
+
+function AuthLinkRedirect() {
+  const { isLoading, authUser } = useAuth();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (isLoading || !pendingAuthLink) return;
+    const page = AUTH_LINK_PAGES[pendingAuthLink];
+    pendingAuthLink = null;
+    if (authUser && pathname !== page) navigate(page, { replace: true });
+  }, [isLoading, authUser, pathname, navigate]);
+  return null;
+}
+
 // Admins are the FMO staff and use the /admin pages. Every other account has the 'student'
 // role, whether it's labelled Student, Faculty or Staff, and all of them share these pages.
 function StudentRoute() {
@@ -53,6 +74,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <AuthLinkRedirect />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />

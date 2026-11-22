@@ -282,6 +282,30 @@ export function AuthProvider({ children }) {
     return error ? { ok: false, error: error.message } : { ok: true };
   };
 
+  // Supabase won't change the password of an account with an authenticator app until the
+  // session has used it (aal2). Signing in with the emailed code, or with a reset link,
+  // leaves the session at aal1, so the app's code has to be entered first.
+  const passwordChangeNeedsAppCode = async () => {
+    try {
+      const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (error) throw error;
+      if (data.nextLevel !== 'aal2' || data.currentLevel === 'aal2') return { ok: true, needed: false, factorId: null };
+      const factor = await findTotpFactor();
+      return { ok: true, needed: Boolean(factor), factorId: factor?.id || null };
+    } catch (error) {
+      return { ok: false, needed: false, factorId: null, error: error.message };
+    }
+  };
+
+  // Enters the authenticator code for this session (it becomes aal2, which also completes
+  // the second sign-in step). Returns the signed-in profile as `user`.
+  const confirmAppCode = async (factorId, code) => {
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+    if (error) return { ok: false, error: error.message };
+    const { data } = await supabase.auth.getUser();
+    return finishSignIn(data.user || authUser);
+  };
+
   const requestPasswordReset = async (email) => {
     if (!supabase) return NOT_CONFIGURED;
     try {
@@ -366,6 +390,8 @@ export function AuthProvider({ children }) {
         confirmTotp,
         cancelTotpSetup,
         removeTotp,
+        passwordChangeNeedsAppCode,
+        confirmAppCode,
         requestPasswordReset,
         changePassword,
         updatePassword,

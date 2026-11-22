@@ -1,29 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, Mail, ShieldCheck, Smartphone } from 'lucide-react';
-import { Field, Input, FormAlert } from './Field.jsx';
+import { Mail, ShieldCheck, Smartphone } from 'lucide-react';
+import { FormAlert } from './Field.jsx';
+import CodeInput from './CodeInput.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-
-function CodeInput({ label, value, onChange }) {
-  return (
-    <Field label={label}>
-      {(props) => (
-        <Input
-          {...props}
-          icon={KeyRound}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          value={value}
-          onChange={(event) => onChange(event.target.value.replace(/\D/g, '').slice(0, 6))}
-          placeholder="123456"
-          className="tracking-[0.3em]"
-        />
-      )}
-    </Field>
-  );
-}
 
 // Profile section for the second sign-in step. The email code always works; an
 // authenticator app (Supabase TOTP) can be set up as the alternative.

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Mail, Send, ShieldCheck, User, UserPlus, Users } from 'lucide-react';
+import { Mail, Send, ShieldCheck, ShieldOff, User, UserPlus, Users } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import EmptyState from '../components/EmptyState.jsx';
+import Modal from '../components/Modal.jsx';
 import { Field, Input, FormAlert } from '../components/Field.jsx';
 import { TableSkeleton } from '../components/Skeleton.jsx';
 import TimeAgo from '../components/TimeAgo.jsx';
@@ -39,6 +40,10 @@ export default function AdminAccounts() {
   const [errors, setErrors] = useState({});
   const [isInviting, setIsInviting] = useState(false);
   const [resendingEmail, setResendingEmail] = useState(null);
+  // The account whose authenticator app is about to be removed (lost phone).
+  const [removing, setRemoving] = useState(null);
+  const [removeError, setRemoveError] = useState('');
+  const [isRemoving, setIsRemoving] = useState(false);
 
   const loadAccounts = async () => {
     const result = await apiFetch('/api/admin/accounts');
@@ -85,6 +90,29 @@ export default function AdminAccounts() {
     const result = await apiFetch('/api/admin/accounts/resend', { method: 'POST', body: JSON.stringify({ email }) });
     setResendingEmail(null);
     addToast(result.ok ? t('inviteSent', { email }) : result.error, result.ok ? 'success' : 'error');
+  };
+
+  const openRemove = (account) => {
+    setRemoveError('');
+    setRemoving(account);
+  };
+
+  const removeAuthenticator = async () => {
+    if (!removing || isRemoving) return;
+    setIsRemoving(true);
+    setRemoveError('');
+    const result = await apiFetch('/api/admin/accounts/remove-authenticator', {
+      method: 'POST',
+      body: JSON.stringify({ userId: removing.id }),
+    });
+    setIsRemoving(false);
+    if (!result.ok) {
+      setRemoveError(result.error);
+      return;
+    }
+    addToast(t('authenticatorRemovedFor', { email: removing.email }), 'success');
+    setRemoving(null);
+    void loadAccounts();
   };
 
   return (
@@ -186,7 +214,12 @@ export default function AdminAccounts() {
                       <td className="hidden whitespace-nowrap p-4 text-muted md:table-cell">
                         {account.lastSignInAt ? <TimeAgo value={account.lastSignInAt} /> : t('never')}
                       </td>
-                      <td className="p-4 text-right">
+                      <td className="space-x-2 whitespace-nowrap p-4 text-right">
+                        {account.hasAuthenticator && (
+                          <button type="button" onClick={() => openRemove(account)} className="btn btn-sm btn-ghost text-danger whitespace-nowrap">
+                            <ShieldOff size={14} aria-hidden="true" /> {t('removeAuthenticatorButton')}
+                          </button>
+                        )}
                         {account.status === 'invited' && (
                           <button type="button" onClick={() => resend(account.email)} disabled={resendingEmail === account.email}
                             className="btn btn-sm btn-secondary whitespace-nowrap">
@@ -202,6 +235,25 @@ export default function AdminAccounts() {
           )}
         </section>
       </div>
+
+      <Modal
+        open={Boolean(removing)}
+        onClose={() => { if (!isRemoving) setRemoving(null); }}
+        title={t('removeAuthenticatorFor', { name: removing?.name || removing?.email || '' })}
+        footer={(
+          <>
+            <button type="button" onClick={() => setRemoving(null)} disabled={isRemoving} className="btn btn-secondary">{t('cancel')}</button>
+            <button type="button" onClick={removeAuthenticator} disabled={isRemoving} className="btn btn-danger">
+              <ShieldOff size={16} aria-hidden="true" /> {isRemoving ? t('removing') : t('removeAuthenticatorButton')}
+            </button>
+          </>
+        )}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-muted">{t('removeAuthenticatorConfirm', { name: removing?.name || removing?.email || '' })}</p>
+          <FormAlert>{removeError}</FormAlert>
+        </div>
+      </Modal>
     </div>
   );
 }

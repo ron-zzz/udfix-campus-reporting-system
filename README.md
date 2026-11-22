@@ -80,6 +80,13 @@ device asks again after 30 days.
 Left unchecked, the sign-in is kept only for that tab (sessionStorage) and ends when it
 closes, so use that on shared computers. The last choice is remembered.
 
+**Forgot password** emails a reset link. It opens the "choose a new password" page
+even if Supabase sends it to the home page (same for invite links). Accounts with an
+authenticator app also enter its code there, and on **Profile → Change password**
+when they signed in with the emailed code: Supabase only lets the password change
+after the app's code. If someone loses the phone, an admin removes the authenticator
+on the **Accounts** page; they then sign in with the emailed code and can set it up again.
+
 ### Adding accounts
 
 Admins invite people on the **Accounts** page (`/admin/accounts`): DLSU-D email,

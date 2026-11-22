@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { User, Lock, Bell, Globe, LogOut } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import Switch from '../components/Switch.jsx';
@@ -11,6 +11,7 @@ import { MIN_PASSWORD_LENGTH } from '../lib/validation';
 import useSignOut from '../lib/useSignOut';
 import { accountLabel } from '../lib/roles';
 import TwoStepSettings from '../components/TwoStepSettings.jsx';
+import CodeInput from '../components/CodeInput.jsx';
 
 // Students get notifications about their own reports; admins get alerts about Severe reports.
 const NOTIFICATION_OPTIONS = [
@@ -20,7 +21,7 @@ const NOTIFICATION_OPTIONS = [
 ];
 
 export default function Profile() {
-  const { user, changePassword, updateNotificationPreference } = useAuth();
+  const { user, changePassword, updateNotificationPreference, passwordChangeNeedsAppCode, confirmAppCode } = useAuth();
   const { lang, setLang, t } = useLanguage();
   const { addToast } = useToast();
   const signOut = useSignOut();
@@ -35,9 +36,21 @@ export default function Profile() {
     if (!result.ok) addToast(t('notificationPreferenceFailed', { error: result.error }), 'error');
   };
 
-  const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
+  const [pw, setPw] = useState({ current: '', next: '', confirm: '', code: '' });
   const [pwErrors, setPwErrors] = useState({});
   const [savingPassword, setSavingPassword] = useState(false);
+  // Accounts with an authenticator app need its code to change the password, unless this
+  // sign-in already used it. Checked on load, and again on submit (the app can be set up
+  // or removed further down this page).
+  const [needsAppCode, setNeedsAppCode] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    passwordChangeNeedsAppCode().then((result) => { if (active) setNeedsAppCode(result.needed); });
+    return () => { active = false; };
+    // Runs once; passwordChangeNeedsAppCode only reads from Supabase.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const submitPasswordChange = async (event) => {
     event.preventDefault();
@@ -45,10 +58,28 @@ export default function Profile() {
     if (!pw.current) nextErrors.current = t('currentPasswordRequired');
     if (pw.next.length < MIN_PASSWORD_LENGTH) nextErrors.next = t('passwordTooShort', { min: MIN_PASSWORD_LENGTH });
     if (pw.next !== pw.confirm) nextErrors.confirm = t('passwordsDoNotMatch');
+    if (needsAppCode && pw.code.length !== 6) nextErrors.code = t('enterSixDigitCode');
     setPwErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
 
     setSavingPassword(true);
+    const check = await passwordChangeNeedsAppCode();
+    if (check.needed) {
+      if (!needsAppCode) {
+        // The authenticator was set up after this page loaded: ask for its code now.
+        setSavingPassword(false);
+        setNeedsAppCode(true);
+        setPwErrors({ code: t('enterSixDigitCode') });
+        return;
+      }
+      const confirmed = await confirmAppCode(check.factorId, pw.code);
+      if (!confirmed.ok) {
+        setSavingPassword(false);
+        setPwErrors({ code: confirmed.error });
+        return;
+      }
+    }
+    setNeedsAppCode(false);
     const result = await changePassword(pw.current, pw.next);
     setSavingPassword(false);
     if (!result.ok) {
@@ -56,7 +87,7 @@ export default function Profile() {
       return;
     }
     addToast(t('passwordUpdated'), 'success');
-    setPw({ current: '', next: '', confirm: '' });
+    setPw({ current: '', next: '', confirm: '', code: '' });
   };
 
   return (
@@ -158,6 +189,15 @@ export default function Profile() {
                   <PasswordInput {...props} autoComplete="new-password" value={pw.confirm} onChange={(event) => setPw({ ...pw, confirm: event.target.value })} />
                 )}
               </Field>
+              {needsAppCode && (
+                <CodeInput
+                  label={t('authenticatorCodeForPassword')}
+                  value={pw.code}
+                  onChange={(code) => setPw({ ...pw, code })}
+                  error={pwErrors.code}
+                  hint={t('lostPhoneHint')}
+                />
+              )}
               <button type="submit" disabled={savingPassword} className="btn btn-primary">
                 {savingPassword ? t('updating') : t('updatePassword')}
               </button>
