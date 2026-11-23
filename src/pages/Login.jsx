@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Mail, Lock, ArrowRight, Smartphone } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -7,9 +8,11 @@ import { useLanguage } from '../context/LanguageContext.jsx';
 import AuthShell from '../components/AuthShell.jsx';
 import { Field, Input, PasswordInput, FormAlert } from '../components/Field.jsx';
 import CodeInput from '../components/CodeInput.jsx';
+import Collapse from '../components/Collapse.jsx';
 import RememberMe, { initialRememberMe } from '../components/RememberMe.jsx';
 import { isDlsudEmail } from '../lib/validation';
 import { homePathFor } from '../lib/roles';
+import { fade, spring } from '../lib/transitions';
 
 // The ways to sign in, as tabs above the form.
 const METHODS = [
@@ -28,6 +31,8 @@ export default function Login() {
   const { addToast } = useToast();
   const { t } = useLanguage();
   const navigate = useNavigate();
+  // The tab pill slides between methods unless the person prefers reduced motion.
+  const reduceMotion = useReducedMotion();
   const [form, setForm] = useState(() => ({ email: '', password: '', remember: initialRememberMe() }));
   const [mode, setMode] = useState('password'); // 'password' | 'code' | 'app'
   const [codeSent, setCodeSent] = useState(false);
@@ -162,6 +167,9 @@ export default function Login() {
   }
 
   const showCodeInput = codeSent || mode === 'app';
+  // While it slides closed, the alert keeps showing its last message (Collapse keeps the
+  // last rendered content until it has closed).
+  const alertText = errors.form || authError;
 
   // One sign-in page for everyone: admins land on the admin dashboard, everyone else on theirs.
   return (
@@ -179,19 +187,35 @@ export default function Login() {
             type="button"
             aria-pressed={mode === key}
             onClick={() => { if (key !== mode) switchTo(key); }}
-            className={`flex min-h-[2.5rem] items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-center text-xs font-medium leading-tight sm:text-sm ${
-              mode === key ? 'bg-bg-card text-ink shadow-soft ring-1 ring-border' : 'text-muted hover:text-ink'
+            className={`relative min-h-[2.5rem] rounded-lg px-2 py-1.5 text-center text-xs font-medium leading-tight transition-colors sm:text-sm ${
+              mode === key ? 'text-ink' : 'text-muted hover:text-ink'
             }`}
           >
-            <Icon size={15} aria-hidden="true" className="hidden shrink-0 min-[380px]:block" />
-            {t(label)}
+            {/* One white pill that glides to the selected tab. */}
+            {mode === key && (
+              <motion.span
+                layoutId="login-method-pill"
+                aria-hidden="true"
+                transition={reduceMotion ? { duration: 0 } : spring}
+                className="absolute inset-0 rounded-lg bg-bg-card shadow-soft ring-1 ring-border"
+              />
+            )}
+            <span className="relative flex items-center justify-center gap-1.5">
+              <Icon size={15} aria-hidden="true" className="hidden shrink-0 min-[380px]:block" />
+              {t(label)}
+            </span>
           </button>
         ))}
       </div>
 
-      <form onSubmit={submit} noValidate className="space-y-4">
-        <FormAlert>{errors.form || authError}</FormAlert>
-        {!codeSent && (
+      {/* Each block that comes and goes with the method is a Collapse, with its spacing inside
+          (pb-4), so fields grow and shrink smoothly and the card's height eases instead of
+          snapping. */}
+      <form onSubmit={submit} noValidate>
+        <Collapse open={Boolean(alertText)} className="pb-4">
+          <FormAlert>{alertText}</FormAlert>
+        </Collapse>
+        <Collapse open={!codeSent} className="pb-4">
           <Field label={t('emailAddress')} error={errors.email}>
             {(props) => (
               <Input
@@ -205,8 +229,8 @@ export default function Login() {
               />
             )}
           </Field>
-        )}
-        {mode === 'password' && (
+        </Collapse>
+        <Collapse open={mode === 'password'} className="pb-4">
           <Field label={t('password')} error={errors.password}>
             {(props) => (
               <PasswordInput
@@ -219,8 +243,8 @@ export default function Login() {
               />
             )}
           </Field>
-        )}
-        {showCodeInput && (
+        </Collapse>
+        <Collapse open={showCodeInput} className="pb-4">
           <CodeInput
             key={`${mode}-${codeRound}`}
             label={t(mode === 'app' ? 'authenticatorCode' : 'emailCode')}
@@ -229,20 +253,26 @@ export default function Login() {
             error={errors.code}
             autoFocus={codeSent || codeRound > 0}
           />
-        )}
-        {!codeSent && (
+        </Collapse>
+        <Collapse open={!codeSent} className="pb-4">
           <div className="flex items-start justify-between gap-4">
             <RememberMe checked={form.remember} onChange={(remember) => setForm({ ...form, remember })} />
-            {mode === 'password' && <Link to="/forgot-password" className="link shrink-0 text-sm">{t('forgotPassword')}</Link>}
+            <AnimatePresence initial={false}>
+              {mode === 'password' && (
+                <motion.span key="forgot" {...fade} className="shrink-0">
+                  <Link to="/forgot-password" className="link text-sm">{t('forgotPassword')}</Link>
+                </motion.span>
+              )}
+            </AnimatePresence>
           </div>
-        )}
+        </Collapse>
         <button disabled={isSubmitting || isSending} type="submit" className="btn btn-primary w-full">
           {buttonLabel} <ArrowRight size={16} aria-hidden="true" />
         </button>
       </form>
 
-      {codeSent && (
-        <div className="mt-5 space-y-2 border-t border-border pt-4 text-center text-sm">
+      <Collapse open={codeSent} className="pt-5">
+        <div className="space-y-2 border-t border-border pt-4 text-center text-sm">
           <div>
             <button type="button" onClick={requestCode} disabled={isSending || cooldown > 0} className="link disabled:cursor-not-allowed disabled:opacity-50">
               {isSending ? t('sendingCode') : cooldown > 0 ? t('resendCodeIn', { seconds: cooldown }) : t('resendCode')}
@@ -253,7 +283,7 @@ export default function Login() {
           </div>
           <p className="text-xs text-muted">{t('checkSpamHint')}</p>
         </div>
-      )}
+      </Collapse>
     </AuthShell>
   );
 }

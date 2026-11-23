@@ -61,7 +61,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={t('overview')} title={t('adminDashboard')} subtitle={t('campusOverview')} />
+      <PageHeader banner eyebrow={t('overview')} title={t('adminDashboard')} subtitle={t('campusOverview')} />
 
       {needsReview.length > 0 && (
         <section aria-labelledby="needs-review-heading" className="rounded-2xl border border-amber-500/40 border-l-4 border-l-amber-500 bg-amber-500/10 p-4 sm:p-5">

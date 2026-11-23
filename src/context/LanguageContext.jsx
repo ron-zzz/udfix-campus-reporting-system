@@ -161,11 +161,12 @@ const STRINGS = {
 
     // Landing page
     navHome: 'Home', navHow: 'How it Works', navAbout: 'About', navFeatures: 'Features',
-    heroBadge: 'Campus Safety, Reimagined', heroTitleLead: 'Report Campus Facility Issues', heroTitleAccent: 'Quickly and Safely',
+    heroBadge: 'Campus safety, reimagined', heroTitleLead: 'Report campus facility issues', heroTitleAccent: 'quickly and safely',
     heroBody: 'UD-Fix helps students, faculty, and staff report damaged facilities and unsafe conditions in seconds with clear updates and faster follow-through.',
-    heroPointAnonymous: 'Anonymous reporting', heroPointAI: 'AI assessment',
-    mockAlt: 'Example report showing a severe safety concern and its AI suggestion',
-    mockRecentReport: 'Recent report', mockReportTitle: 'Loose handrail on the back stairs — ICTC Building',
+    heroPointAnonymous: 'Anonymous reporting', heroPointAI: 'AI assessment', heroPointUpdates: "Updates until it's fixed",
+    mockAlt: 'Example report: a loose handrail in the ICTC Building, rated a severe safety concern by the AI and now being repaired',
+    mockRecentReport: 'Recent report', mockReportTitle: 'Loose handrail on the back stairs', mockReportPlace: 'ICTC Building · 2 min ago',
+    mockPeek: 'A peek at your report tracker', mockNote: "The FMO repair crew is on it. You'll get a notice when it's fixed.",
     howTitle: 'Four simple steps to a safer campus', howBody: 'From the first report to the final confirmation, you can see what is happening and who is taking action.',
     stepLabel: 'Step {number}',
     stepReportTitle: 'Report', stepReportDesc: 'Describe the issue, add its location, and attach a photo. Submit anonymously if you prefer.',
@@ -488,11 +489,12 @@ const STRINGS = {
 
     // Landing page
     navHome: 'Home', navHow: 'Paano Ito Gumagana', navAbout: 'Tungkol', navFeatures: 'Mga Tampok',
-    heroBadge: 'Mas Ligtas na Kampus', heroTitleLead: 'Iulat ang mga Problema sa Pasilidad ng Kampus', heroTitleAccent: 'nang Mabilis at Ligtas',
+    heroBadge: 'Mas ligtas na kampus', heroTitleLead: 'Iulat ang mga problema sa pasilidad ng kampus', heroTitleAccent: 'nang mabilis at ligtas',
     heroBody: 'Tinutulungan ng UD-Fix ang mga mag-aaral, guro, at kawani na iulat ang sirang pasilidad at hindi ligtas na kondisyon sa ilang segundo, may malinaw na update at mas mabilis na aksyon.',
-    heroPointAnonymous: 'Anonymous na pag-uulat', heroPointAI: 'Pagsusuri ng AI',
-    mockAlt: 'Halimbawa ng ulat na may malubhang alalahanin sa kaligtasan at mungkahi ng AI',
-    mockRecentReport: 'Kamakailang ulat', mockReportTitle: 'Maluwag na hawakan sa likurang hagdan — ICTC Building',
+    heroPointAnonymous: 'Anonymous na pag-uulat', heroPointAI: 'Pagsusuri ng AI', heroPointUpdates: 'May update hanggang maayos',
+    mockAlt: 'Halimbawa ng ulat: maluwag na hawakan sa ICTC Building, malubhang alalahanin sa kaligtasan ayon sa AI, at kasalukuyang inaayos',
+    mockRecentReport: 'Kamakailang ulat', mockReportTitle: 'Maluwag na hawakan sa likurang hagdan', mockReportPlace: 'ICTC Building · 2 minuto ang nakalipas',
+    mockPeek: 'Silip sa iyong report tracker', mockNote: 'Inaayos na ito ng repair crew ng FMO. Aabisuhan ka kapag naayos na.',
     howTitle: 'Apat na simpleng hakbang tungo sa mas ligtas na kampus',
     howBody: 'Mula sa unang ulat hanggang sa huling kumpirmasyon, makikita mo kung ano ang nangyayari at sino ang kumikilos.',
     stepLabel: 'Hakbang {number}',

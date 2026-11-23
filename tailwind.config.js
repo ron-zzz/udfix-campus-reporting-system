@@ -50,6 +50,8 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        // Landing page headings only; the app itself stays in Inter.
+        display: ['Fraunces', 'ui-serif', 'Georgia', 'serif'],
       },
     },
   },

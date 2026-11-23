@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
-  ShieldCheck, Send, MapPin, CheckCircle2, FilePlus2, ListChecks, Wrench, Sparkles, BarChart3, Bell, EyeOff, Menu, X,
+  Send, MapPin, Check, CheckCircle2, FilePlus2, ListChecks, Wrench, Sparkles, BarChart3, Bell, EyeOff, Menu, X, ArrowRight, ArrowUpRight,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
@@ -10,7 +10,11 @@ import ThemeToggle from '../components/ThemeToggle.jsx';
 import LanguageToggle from '../components/LanguageToggle.jsx';
 import Logo from '../components/Logo.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
+import ProgressSteps from '../components/ProgressSteps.jsx';
 import Collapse from '../components/Collapse.jsx';
+// Hero background: the De La Salle statue on campus (960 px for phones, 1920 px for laptops).
+import heroSmall from '../assets/campus-hero-960.jpg';
+import heroLarge from '../assets/campus-hero-1920.jpg';
 import useDismiss from '../lib/useDismiss';
 import { homePathFor } from '../lib/roles';
 import { CATEGORIES, LANGUAGES } from '../lib/mockData';
@@ -54,6 +58,8 @@ const FEATURES = [
 
 const ABOUT_POINTS = ['aboutPoint1', 'aboutPoint2', 'aboutPoint3', 'aboutPoint4'];
 
+const HERO_POINTS = ['heroPointAnonymous', 'heroPointAI', 'heroPointUpdates'];
+
 export default function Landing() {
   const { user } = useAuth();
   const { t } = useLanguage();
@@ -74,10 +80,14 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-bg text-ink">
-      <header ref={headerRef} className="surface-dark sticky top-0 z-30 border-b border-brand-700 bg-brand-800 text-white shadow-soft">
+      {/* Green glass: see-through dark green, so the campus photo shows under it at the top. */}
+      <header
+        ref={headerRef}
+        className={`surface-dark sticky top-0 z-30 border-b border-white/10 text-white backdrop-blur-md transition-colors ${menuOpen ? 'bg-brand-800/95' : 'bg-brand-800/80'}`}
+      >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <Logo href="#home" inverted size="sm" label={t('logoHome')} />
-          <nav aria-label={t('mainNavigation')} className="hidden items-center gap-6 text-sm text-brand-100 dark:text-brand-400 md:flex">
+          <nav aria-label={t('mainNavigation')} className="hidden items-center gap-6 text-sm font-medium text-white/90 md:flex">
             {NAV.map((item) => (
               <a key={item.href} href={item.href} className="rounded transition hover:text-white">{t(item.label)}</a>
             ))}
@@ -85,103 +95,152 @@ export default function Landing() {
           <div className="flex items-center gap-2">
             <LanguageToggle variant="inverted" />
             <ThemeToggle variant="inverted" />
-            {user ? (
-              <Link to={dashboardPath} className="btn hidden bg-white text-brand-800 hover:bg-white/90 sm:inline-flex">
-                {t('dashboard')}
-              </Link>
-            ) : (
-              // There's no registration (admins add accounts), so sign-in is the only button.
-              <Link to="/login" className="btn hidden bg-white text-brand-800 hover:bg-white/90 sm:inline-flex">
-                {t('signIn')}
-              </Link>
-            )}
+            {/* There's no registration (admins add accounts), so sign-in is the only button. */}
+            <Link to={user ? dashboardPath : '/login'} className="btn hidden bg-white text-brand-800 hover:bg-white/90 sm:inline-flex">
+              {user ? t('dashboard') : t('signIn')} <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
             <button
               type="button"
               onClick={() => setMenuOpen((value) => !value)}
               aria-expanded={menuOpen}
               aria-controls="landing-menu"
               aria-label={menuOpen ? t('closeMenu') : t('openMenu')}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 transition hover:bg-white/20 md:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition hover:bg-white/20 md:hidden"
             >
               {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
             </button>
           </div>
         </div>
-        <Collapse open={menuOpen} id="landing-menu" className="border-t border-brand-700 px-4 pb-4 pt-2 md:hidden">
+        <Collapse open={menuOpen} id="landing-menu" className="border-t border-white/15 px-4 pb-4 pt-2 md:hidden">
           <nav aria-label={t('mainNavigation')} className="flex flex-col">
             {NAV.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-brand-100 transition hover:bg-brand-700 hover:text-white dark:text-brand-400"
+                className="rounded-xl px-3 py-2.5 text-white/90 transition hover:bg-white/10 hover:text-white"
               >
                 {t(item.label)}
               </a>
             ))}
           </nav>
-          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-brand-700 pt-3">
-            {user ? (
-              <Link to={dashboardPath} className="btn col-span-2 bg-white text-brand-800 hover:bg-white/90">{t('dashboard')}</Link>
-            ) : (
-              <Link to="/login" className="btn col-span-2 bg-white text-brand-800 hover:bg-white/90">{t('signIn')}</Link>
-            )}
+          <div className="mt-3 border-t border-white/15 pt-3">
+            <Link to={user ? dashboardPath : '/login'} className="btn w-full bg-white text-brand-800 hover:bg-white/90">
+              {user ? t('dashboard') : t('signIn')}
+            </Link>
           </div>
         </Collapse>
       </header>
 
       <main>
-        <section id="home" className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-2">
-          <motion.div initial="hidden" animate="show" variants={STAGGER}>
-            <motion.span variants={REVEAL} className="mb-4 inline-block rounded-full bg-brand-500/15 px-3 py-1 text-xs font-medium text-accent">
-              {t('heroBadge')}
-            </motion.span>
-            <motion.h1 variants={REVEAL} className="text-4xl font-extrabold leading-tight sm:text-5xl">
-              {t('heroTitleLead')} <span className="text-accent">{t('heroTitleAccent')}</span>
-            </motion.h1>
-            <motion.p variants={REVEAL} className="mt-5 max-w-lg text-lg text-muted">{t('heroBody')}</motion.p>
-            <motion.div variants={REVEAL} className="mt-7 flex flex-wrap gap-3">
-              <Link to={reportHref} className="btn btn-primary px-5 py-3 text-base">
-                {t('reportConcern')} <Send size={16} aria-hidden="true" />
-              </Link>
-              <a href="#how" className="btn btn-secondary px-5 py-3 text-base">{t('learnMore')}</a>
-            </motion.div>
-            <motion.ul variants={REVEAL} className="mt-6 flex flex-wrap gap-6 text-sm text-muted">
-              <li className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-accent" aria-hidden="true" /> {t('heroPointAnonymous')}</li>
-              <li className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-accent" aria-hidden="true" /> {t('heroPointAI')}</li>
-            </motion.ul>
-          </motion.div>
+        {/* Pulled up under the sticky header (-mt-16 pt-16) so the photo runs behind it. */}
+        <section id="home" className="relative isolate -mt-16 overflow-hidden pt-16">
+          {/* The campus photo, faded into the page color: from the top on phones, from the left
+              (behind the text) on laptops. The fades use the page color, so dark mode darkens it. */}
+          <div aria-hidden="true" className="absolute inset-0 -z-10">
+            <img
+              src={heroLarge}
+              srcSet={`${heroSmall} 960w, ${heroLarge} 1920w`}
+              sizes="100vw"
+              alt=""
+              fetchpriority="high"
+              decoding="async"
+              className="h-full w-full object-cover saturate-[.9]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-bg/80 via-bg/70 to-bg lg:bg-gradient-to-r lg:from-bg/90 lg:from-25% lg:via-bg/60 lg:via-50% lg:to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-bg to-transparent" />
+          </div>
 
-          <motion.div
-            role="img"
-            aria-label={t('mockAlt')}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...slow, delay: 0.2 }}
-            className="relative rounded-2xl border-2 border-brand-300 border-t-4 border-t-brand-600 bg-bg-card p-5 shadow-glow sm:p-6"
-          >
-            <div className="-mx-5 -mt-5 mb-5 flex items-center justify-between rounded-t-xl border-b border-brand-100 bg-brand-50 px-5 py-4 sm:-mx-6 sm:-mt-6 sm:px-6">
-              <span className="flex items-center gap-2 font-semibold text-ink"><ShieldCheck size={18} className="text-accent" /> {t('mockRecentReport')}</span>
-              <SeverityBadge severity="Severe" />
-            </div>
-            <div className="mb-4 flex h-28 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 text-center text-sm text-ink">
-              <MapPin size={14} /> {t('mockReportTitle')}
-            </div>
-            <div className="rounded-xl border border-brand-200 bg-brand-50 p-4">
-              <div className="mb-3 text-sm font-semibold text-accent">{t('aiSuggestionTitle')}</div>
-              <div className="grid grid-cols-3 gap-2 text-sm">
-                <div><div className="text-xs text-muted">{t('category')}</div><div>{translateOption('Safety Concern', t)}</div></div>
-                <div><div className="mb-1 text-xs text-muted">{t('severity')}</div><SeverityBadge severity="Severe" /></div>
-                <div><div className="text-xs text-muted">{t('confidence')}</div><div className="font-semibold text-accent">{t('confidenceHigh')}</div></div>
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-24 pt-14 sm:px-6 lg:min-h-[40rem] lg:grid-cols-2 lg:pt-16">
+            <motion.div initial="hidden" animate="show" variants={STAGGER}>
+              <motion.span
+                variants={REVEAL}
+                className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-bg-card/90 px-3 py-1 text-xs font-medium text-ink shadow-soft"
+              >
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                {t('heroBadge')}
+              </motion.span>
+              <motion.h1 variants={REVEAL} className="font-display text-4xl font-medium leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+                {t('heroTitleLead')} <em className="font-medium text-accent">{t('heroTitleAccent')}</em>
+              </motion.h1>
+              {/* Full ink rather than the muted gray: this text sits over the photo. */}
+              <motion.p variants={REVEAL} className="mt-6 max-w-lg text-lg leading-relaxed text-ink">{t('heroBody')}</motion.p>
+              <motion.div variants={REVEAL} className="mt-8 flex flex-wrap gap-3">
+                <Link to={reportHref} className="btn btn-primary px-5 py-3 text-base">
+                  <Send size={16} aria-hidden="true" /> {t('reportConcern')}
+                </Link>
+                <a href="#how" className="btn btn-secondary px-5 py-3 text-base">
+                  {t('learnMore')} <ArrowRight size={16} aria-hidden="true" />
+                </a>
+              </motion.div>
+              <motion.ul variants={REVEAL} className="mt-7 flex max-w-lg flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-ink">
+                {HERO_POINTS.map((key) => (
+                  <li key={key} className="flex items-center gap-1.5">
+                    <Check size={15} className="shrink-0 text-accent" aria-hidden="true" /> {t(key)}
+                  </li>
+                ))}
+              </motion.ul>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ ...slow, delay: 0.2 }}
+              className="mx-auto w-full max-w-md lg:mr-0"
+            >
+              <p className="mb-3 text-center">
+                <span className="inline-block rounded-full bg-bg/75 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink/80 backdrop-blur-sm">
+                  {t('mockPeek')}
+                </span>
+              </p>
+              <div
+                role="img"
+                aria-label={t('mockAlt')}
+                className="rounded-3xl border border-border bg-bg-card p-5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)] sm:p-6"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="muted-label font-semibold">{t('mockRecentReport')}</span>
+                  <SeverityBadge severity="Severe" />
+                </div>
+                <div className="mt-4 flex items-start gap-3">
+                  <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-accent">
+                    <MapPin size={18} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-display text-lg font-semibold leading-snug text-ink">{t('mockReportTitle')}</p>
+                    <p className="mt-0.5 text-sm text-muted">{t('mockReportPlace')}</p>
+                  </div>
+                </div>
+                <div className="mt-5 rounded-2xl border border-border bg-bg-soft/70 p-4">
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+                    <Sparkles size={13} aria-hidden="true" /> {t('aiSuggestionTitle')}
+                  </p>
+                  <dl className="mt-3 space-y-2 text-sm">
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-muted">{t('category')}</dt>
+                      <dd className="font-medium text-ink">{translateOption('Safety Concern', t)}</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-muted">{t('severity')}</dt>
+                      <dd><SeverityBadge severity="Severe" /></dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-muted">{t('confidence')}</dt>
+                      <dd className="font-semibold text-accent">{t('confidenceHigh')}</dd>
+                    </div>
+                  </dl>
+                </div>
+                <ProgressSteps status="In Progress" className="mt-5" />
+                <p className="mt-4 rounded-xl bg-bg-soft px-3 py-2.5 text-xs leading-relaxed text-muted">{t('mockNote')}</p>
               </div>
-            </div>
-          </motion.div>
+            </motion.div>
+          </div>
         </section>
 
         <section id="how" className="border-y border-border bg-bg-soft/60 py-14 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 text-center sm:px-6">
             <span className="text-xs font-semibold uppercase tracking-wide text-accent">{t('navHow')}</span>
-            <h2 className="mt-2 text-3xl font-bold">{t('howTitle')}</h2>
+            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight">{t('howTitle')}</h2>
             <p className="mx-auto mt-3 max-w-2xl text-muted">{t('howBody')}</p>
             <motion.ol {...IN_VIEW} className="mt-9 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map(({ title, desc, icon: Icon }, index) => (
@@ -204,7 +263,7 @@ export default function Landing() {
           <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2">
             <div>
               <span className="text-xs font-semibold uppercase tracking-wide text-accent">{t('aboutEyebrow')}</span>
-              <h2 className="mt-2 text-3xl font-bold">{t('aboutTitle')}</h2>
+              <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight">{t('aboutTitle')}</h2>
               <p className="mt-4 text-muted">{t('aboutBody')}</p>
               <ul className="mt-5 space-y-2 text-sm">
                 {ABOUT_POINTS.map((key) => (
@@ -228,7 +287,7 @@ export default function Landing() {
         <section id="features" className="border-y border-border bg-bg-soft/60 py-16">
           <div className="mx-auto max-w-7xl px-4 text-center sm:px-6">
             <span className="text-xs font-semibold uppercase tracking-wide text-accent">{t('featuresEyebrow')}</span>
-            <h2 className="mt-2 text-3xl font-bold">{t('featuresTitle')}</h2>
+            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight">{t('featuresTitle')}</h2>
             <p className="mx-auto mt-3 max-w-2xl text-muted">{t('featuresBody')}</p>
             <motion.ul {...IN_VIEW} className="mt-9 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map(({ title, desc, icon: Icon }) => (
@@ -248,7 +307,7 @@ export default function Landing() {
 
         <section className="py-14 text-center">
           <div className="mx-auto max-w-2xl px-4">
-            <h2 className="mb-2 text-2xl font-bold">{t('ctaTitle')}</h2>
+            <h2 className="mb-2 font-display text-3xl font-semibold tracking-tight">{t('ctaTitle')}</h2>
             <p className="mb-6 text-muted">{t('ctaBody')}</p>
             <Link to={reportHref} className="btn btn-primary px-6 py-3 text-base">
               {t('reportConcern')} <Send size={16} aria-hidden="true" />

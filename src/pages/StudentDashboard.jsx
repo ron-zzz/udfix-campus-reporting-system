@@ -42,6 +42,7 @@ export default function StudentDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
+        banner
         eyebrow={t('overview')}
         title={firstName ? `${t('welcomeBackName')}, ${firstName}` : t('welcomeBackName')}
         documentTitle={t('dashboard')}
