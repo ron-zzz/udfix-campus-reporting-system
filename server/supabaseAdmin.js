@@ -17,6 +17,14 @@ export function getSupabaseAdmin() {
   return client;
 }
 
+// A short-lived client for opening one sign-in session on the server (signing in with the
+// authenticator code, server/codeSignIn.js). Never shares the service role client's state.
+export function createThrowawayClient() {
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+}
+
 // Express 4 doesn't catch errors from async handlers; this passes them to the error handler.
 export const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
@@ -28,7 +36,8 @@ function readJwtPayload(token) {
 const VERIFIED_FOR_MS = 30 * 24 * 60 * 60 * 1000; // matches public.second_factor_ok()
 
 // Checks the caller's Supabase access token (Authorization: Bearer …) with Supabase Auth,
-// then reads its session id and assurance level (aal1 / aal2) from the verified token.
+// then reads its session id, assurance level (aal1 / aal2) and how the session signed in
+// (amr) from the verified token.
 export const requireUser = asyncHandler(async (req, res, next) => {
   const admin = getSupabaseAdmin();
   if (!admin) {
@@ -52,8 +61,16 @@ export const requireUser = asyncHandler(async (req, res, next) => {
   req.authUser = data.user;
   req.sessionId = claims.session_id;
   req.aal = claims.aal;
+  req.amr = Array.isArray(claims.amr) ? claims.amr : [];
   return next();
 });
+
+// Supabase records an emailed one-time code as "otp" or "magiclink" in the session's amr.
+const EMAIL_CODE_METHODS = new Set(['otp', 'magiclink']);
+
+// True when the session signed in with a code emailed to the inbox (instead of the
+// password). That code also counts as the second step.
+export const usedEmailCodeToSignIn = (req) => req.amr.some((entry) => EMAIL_CODE_METHODS.has(entry?.method));
 
 // Same rule as public.second_factor_ok(): authenticator app (aal2) or an email code
 // verified for this session in the last 30 days.

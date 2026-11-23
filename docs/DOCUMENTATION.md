@@ -264,7 +264,7 @@ set role = 'admin'
 where id = (select id from auth.users where email = 'admin@your-school.edu');
 ```
 
-Admins sign in at `/admin/login`.
+Admins sign in at `/login`, the same page as everyone else, and land on the admin dashboard.
 
 To correct someone's Student / Faculty / Staff label (it doesn't change their access):
 
@@ -339,27 +339,26 @@ with an app password. Supabase's built-in sender only delivers to members of you
 | Path | Page | Who can open it |
 |---|---|---|
 | `/` | Landing page | Everyone |
-| `/login` | Sign in (DLSU-D email + password); `/register` redirects here | Everyone |
+| `/login` | Sign in for every account, admins included (DLSU-D email + password); `/register` redirects here | Everyone |
 | `/forgot-password`, `/reset-password` | Request a reset email, set a new password | Everyone |
 | `/set-password` | Choose a password from an invite link | Invited users |
 | `/verify` | Second sign-in step (emailed code or authenticator app) | Signed in with a password |
-| `/admin/login` | Admin sign-in (rejects non-admin accounts) | Everyone |
 | `/dashboard` | Student dashboard | Students |
 | `/submit-report` | Four-step report form | Students |
 | `/report-tracking` | The student's own reports | Students |
 | `/notifications`, `/profile`, `/help` | Notifications, profile and settings, help | Students |
 | `/reports/:id` | Report details | Any signed-in user allowed to see that report |
 | `/admin/dashboard` | Admin dashboard | Admins |
-| `/admin/reports` | All reports | Admins |
-| `/admin/cases` | Case Management (`?view=active`, `completed` or `all`) | Admins |
+| `/admin/cases` | Case Management: every report, with the manage / resolve / delete actions (`?view=active`, `completed` or `all`) | Admins |
 | `/admin/analytics` | Analytics | Admins |
 | `/admin/accounts` | Invite accounts, see every account's status | Admins |
 | `/admin/notifications`, `/admin/profile`, `/admin/help` | Notifications, profile and settings, help | Admins |
 | anything else | Not found page | Everyone |
 
 Signed-out users are sent to the sign-in page. Students who open an admin page are sent to `/dashboard`, and
-admins who open a student page are sent to `/admin/dashboard`. Older paths such as `/admin-login`,
-`/case-management`, `/admin/repair-queue` and `/admin/facilities-staff` redirect to their current pages. All routes are defined in
+admins who open a student page are sent to `/admin/dashboard`. Older paths such as `/admin/login`, `/admin-login`,
+`/case-management`, `/admin/repair-queue` and `/admin/facilities-staff` redirect to their current pages. `/admin/reports`
+(the old admin report list) opens Case Management on the "All" tab and keeps its filters. All routes are defined in
 [`src/App.jsx`](../src/App.jsx).
 
 ---
@@ -577,6 +576,9 @@ The account endpoints need `Authorization: Bearer <Supabase access token>` (the 
 
 | Endpoint | Who | What it does |
 |---|---|---|
+| `POST /api/sign-in-code/send` `{ email }` | Anyone | Signing in without the password: emails a Supabase one-time code (`admin.generateLink`) to a confirmed DLSU-D account (once a minute, 5 per 15 minutes per address). Same answer whether or not the account exists. |
+| `POST /api/sign-in-code/complete` | Signed in with that code | After the browser's `verifyOtp`: marks the session as verified (also for accounts with an authenticator app). |
+| `POST /api/sign-in-code/authenticator` `{ email, code }` | Anyone | Signing in with the authenticator app's code, no password: opens a session on the server, checks the code with Supabase MFA, and returns the (aal2) session's tokens only if it's right. 5 wrong codes per 15 minutes per address; same answer for wrong codes, unknown addresses and accounts without an app. |
 | `POST /api/2fa/email/send` | Signed in | Emails a 6-digit code for this session (once a minute; 5 sessions per 15 minutes per account). Returns the masked address. |
 | `POST /api/2fa/email/verify` `{ code }` | Signed in | Checks the code (10-minute expiry, 5 tries) and marks the session as verified. |
 | `GET /api/admin/accounts` | Verified admin | Every account: email, name, role, label, Invited/Active, last sign-in, authenticator app. |
@@ -631,7 +633,7 @@ photos and staff repair photos are told apart by who uploaded them.
 | `find_reused_report_photos(hashes)` | Report form | Reused-photo check; returns only the positions of matching photos |
 | `delete_own_open_report(public_id)` | Students | Deletes the caller's own unresolved report and returns photo paths to remove |
 | `admin_delete_report(public_id, reason)` | Admins | Deletes an Under Review report, notifies the reporter, returns photo paths |
-| `current_app_role()` | Permission rules, admin login | The signed-in user's role (works before the second sign-in step) |
+| `current_app_role()` | Permission rules | The signed-in user's role (works before the second sign-in step) |
 | `second_factor_ok()` | Permission rules, sign-in | Whether this session passed the second step: `aal2` (authenticator app) or an email code verified in the last 30 days |
 
 ### Automatic actions (triggers)
@@ -666,6 +668,8 @@ photos and staff repair photos are told apart by who uploaded them.
 | `20261124090000_account_affiliation` | Student / Faculty / Staff labels on profiles and reports |
 | `20261125090000_microsoft_sign_in` | Only `@dlsud.edu.ph` accounts; label confirmation for the upcoming Microsoft sign-in |
 | `20261126090000_second_sign_in_step` | Second sign-in step: code tables, `second_factor_ok()`, restrictive policies, guarded functions |
+| `20261127090000_sign_in_codes` | Signing in with an emailed code: `sign_in_code_requests` (rate limits), `sign_in_code_account()` |
+| `20261128090000_authenticator_sign_in` | Signing in with the authenticator code: `authenticator_sign_in_failures` (rate limits) |
 
 ---
 
@@ -697,6 +701,18 @@ app.
   `second_factor_ok()`, and the functions the app calls check it too, so a session with only the password sees
   nothing. Email codes are stored hashed, expire after 10 minutes and allow 5 tries; `second_factor_codes` and
   `verified_sessions` are only reachable with the service role (the API).
+- **Signing in without the password** (`server/codeSignIn.js`), two ways, each one a single factor by choice:
+  - *Emailed code:* a Supabase one-time code (Email OTP Length `6`, Expiration `600` s in Authentication →
+    Providers → Email) that the API emails. `/complete` checks the session's `amr` (`otp`/`magiclink`) and
+    records it in `verified_sessions`, so it counts as the second step, also for accounts with an
+    authenticator app. Rate limits are kept per address in `sign_in_code_requests`; `sign_in_code_account()`
+    skips unknown and not-yet-accepted (invited) accounts.
+  - *Authenticator code:* Supabase has no passwordless TOTP sign-in, so the API creates a one-time code that
+    never leaves the server, opens a session with it on a throwaway client, and runs `mfa.challengeAndVerify`.
+    Only a right code returns the (aal2) session to the browser; otherwise the session is signed out at once.
+    Failures are counted per address in `authenticator_sign_in_failures`. These calls all come from the
+    server's IP, so Supabase's per-IP limits (Auth → Rate Limits) apply to everyone using this together.
+  - Both replace a reset link or emailed code sent earlier to the account (same Supabase token).
 - **Remember me:** the Supabase client uses a custom storage (`src/lib/supabase.js`). Checked, the session is
   saved in localStorage; unchecked, in sessionStorage, so it ends when the tab closes (a new tab asks to sign
   in again). The choice is kept under the localStorage key `udfix-remember-me`; with no saved choice (e.g.

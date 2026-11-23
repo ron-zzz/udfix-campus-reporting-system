@@ -46,6 +46,7 @@ export function AuthProvider({ children }) {
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState('');
   const requestIdRef = useRef(0);
+  const latestRequestRef = useRef(null); // the newest applySession call's promise
   const mountedRef = useRef(true);
 
   const loadProfile = useCallback(async (signedInUser) => {
@@ -84,30 +85,40 @@ export function AuthProvider({ children }) {
 
   // Resolves and stores the session's state. Only the newest call wins, so overlapping
   // updates (e.g. sign-in plus the auth listener) can't leave stale state behind.
-  const applySession = useCallback(async (signedInUser) => {
+  // A call that a newer one overtook returns the newer call's result instead of its own:
+  // its own was never stored, and the sign-in page would otherwise move on (to /verify)
+  // before the app knew a code was pending, and get sent back to sign in again.
+  const applySession = useCallback((signedInUser) => {
     const requestId = ++requestIdRef.current;
     const isCurrent = () => mountedRef.current && requestId === requestIdRef.current;
-    try {
-      const state = await resolveSession(signedInUser);
-      if (isCurrent()) {
-        setAuthUser(state.authUser);
-        setUser(state.user);
-        setSecondFactor(state.secondFactor);
-        setAuthError('');
-        setIsLoading(false);
+    const overtaken = () => mountedRef.current && !isCurrent() && latestRequestRef.current !== request;
+    const request = (async () => {
+      try {
+        const state = await resolveSession(signedInUser);
+        if (isCurrent()) {
+          setAuthUser(state.authUser);
+          setUser(state.user);
+          setSecondFactor(state.secondFactor);
+          setAuthError('');
+          setIsLoading(false);
+        }
+        if (overtaken()) return latestRequestRef.current;
+        return state;
+      } catch (error) {
+        if (overtaken()) return latestRequestRef.current;
+        if (isCurrent()) {
+          console.error('Unable to load the signed-in account:', error);
+          setAuthUser(signedInUser);
+          setUser(null);
+          setSecondFactor(null);
+          setAuthError('Could not load your account profile. Check the Supabase database setup and try again.');
+          setIsLoading(false);
+        }
+        throw error;
       }
-      return state;
-    } catch (error) {
-      if (isCurrent()) {
-        console.error('Unable to load the signed-in account:', error);
-        setAuthUser(signedInUser);
-        setUser(null);
-        setSecondFactor(null);
-        setAuthError('Could not load your account profile. Check the Supabase database setup and try again.');
-        setIsLoading(false);
-      }
-      throw error;
-    }
+    })();
+    latestRequestRef.current = request;
+    return request;
   }, [resolveSession]);
 
   useEffect(() => {
@@ -176,19 +187,49 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Checks the role right after the password (current_app_role works before the second
-  // step), so a non-admin is turned away without being asked for a code.
-  const adminLogin = async (email, password, remember = true) => {
+  // Signing in without the password: a 6-digit code emailed to the DLSU-D inbox.
+  // Answers the same way whether or not the email has an account.
+  const sendLoginCode = (email) => {
+    if (!supabase) return Promise.resolve(NOT_CONFIGURED);
+    return apiFetch('/api/sign-in-code/send', { method: 'POST', body: JSON.stringify({ email: email.trim() }) });
+  };
+
+  // The code signs in and counts as the second step, so the person lands straight on their
+  // dashboard (with or without an authenticator app).
+  const loginWithCode = async (email, code, remember = true) => {
     if (!supabase) return NOT_CONFIGURED;
     try {
-      const result = await signInWithPassword(email, password, remember);
-      if (!result.ok) return result;
-      const { data: role, error } = await supabase.rpc('current_app_role');
-      if (error || role !== 'admin') {
+      // Set first, so the new session is saved to the right storage (see lib/supabase.js).
+      setRememberMe(remember);
+      const { data, error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: 'email' });
+      if (error) return { ok: false, error: /expired|invalid/i.test(error.message) ? 'That code is wrong or has expired. Check the latest email, or ask for a new code.' : error.message };
+      const completed = await apiFetch('/api/sign-in-code/complete', { method: 'POST' });
+      if (!completed.ok) {
         await supabase.auth.signOut().catch(() => {});
-        return { ok: false, error: error ? `Could not check this account: ${error.message}` : 'This account does not have administrator access.' };
+        return { ok: false, error: completed.error };
       }
-      return finishSignIn(result.signedInUser);
+      return finishSignIn(data.user);
+    } catch (error) {
+      return { ok: false, error: error.message || 'Unable to sign in.' };
+    }
+  };
+
+  // Signing in without the password: email + the code from the authenticator app. Supabase
+  // only checks that code for a signed-in session, so the API opens one and returns it.
+  // It's aal2, so it's past the second step too.
+  const loginWithAuthenticator = async (email, code, remember = true) => {
+    if (!supabase) return NOT_CONFIGURED;
+    try {
+      const result = await apiFetch('/api/sign-in-code/authenticator', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim(), code }),
+      });
+      if (!result.ok) return result;
+      // Set first, so the new session is saved to the right storage (see lib/supabase.js).
+      setRememberMe(remember);
+      const { data, error } = await supabase.auth.setSession({ access_token: result.access_token, refresh_token: result.refresh_token });
+      if (error) return { ok: false, error: error.message };
+      return finishSignIn(data.user);
     } catch (error) {
       return { ok: false, error: error.message || 'Unable to sign in.' };
     }
@@ -379,7 +420,9 @@ export function AuthProvider({ children }) {
         isLoading,
         authError,
         login,
-        adminLogin,
+        sendLoginCode,
+        loginWithCode,
+        loginWithAuthenticator,
         logout,
         apiFetch,
         sendEmailCode,

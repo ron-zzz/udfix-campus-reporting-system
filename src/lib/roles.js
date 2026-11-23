@@ -22,8 +22,9 @@ export function homePathFor(role) {
   return '/dashboard';
 }
 
+// Admins work on reports in Case Management; everyone else follows their own reports.
 export function reportsPathFor(role) {
-  return role === 'admin' ? '/admin/reports' : '/report-tracking';
+  return role === 'admin' ? '/admin/cases' : '/report-tracking';
 }
 
 // Profile, help and notifications live under /admin for administrators.
@@ -32,9 +33,12 @@ export function accountPathFor(role, page) {
 }
 
 // Report list pre-filtered through URL params, e.g. reportsLink('admin', { status: 'Resolved' }).
+// Case Management opens on unresolved reports, so admin links show every report (the "All" tab)
+// unless they pick a view; otherwise a link like status=Resolved would show an empty list.
 export function reportsLink(role, params = {}) {
+  const withView = role === 'admin' && !params.view ? { view: 'all', ...params } : params;
   const search = new URLSearchParams(
-    Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== ''),
+    Object.entries(withView).filter(([, value]) => value !== undefined && value !== null && value !== ''),
   ).toString();
   const base = reportsPathFor(role);
   return search ? `${base}?${search}` : base;

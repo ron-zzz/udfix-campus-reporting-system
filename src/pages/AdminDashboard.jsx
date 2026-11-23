@@ -10,7 +10,7 @@ import { ReviewReason } from '../components/ReviewBadge.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import ChartCard, { HorizontalBars, SeverityDonut, MonthlyLine } from '../components/ChartCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
-import { normalizeSeverity } from '../lib/mockData';
+import { normalizeSeverity, normalizeStatus } from '../lib/mockData';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { countBy, monthlyCounts } from '../lib/reportStats';
 import { reportsLink } from '../lib/roles';
@@ -47,7 +47,10 @@ export default function AdminDashboard() {
   // Real monthly counts (this chart used to show hardcoded sample numbers).
   const monthly = useMemo(() => monthlyCounts(reports, lang), [reports, lang]);
 
-  const severeReports = reports.filter((report) => normalizeSeverity(report.severity) === 'Severe').slice(0, 3);
+  // Severe reports still waiting for repair; resolved ones no longer need attention.
+  const severeReports = reports
+    .filter((report) => normalizeSeverity(report.severity) === 'Severe' && normalizeStatus(report.status) !== 'Resolved')
+    .slice(0, 3);
   // Unresolved reports the AI flagged, Severe first, then newest.
   const needsReview = useMemo(() => sortReports(reports.filter(isPendingReview), 'severity'), [reports]);
   const duplicates = reports.filter((report) => report.isDuplicate);
@@ -91,7 +94,7 @@ export default function AdminDashboard() {
       )}
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-        <DashboardCard loading={loading} label={t('totalReports')} value={total} icon={<FileText size={18} />} to="/admin/reports" />
+        <DashboardCard loading={loading} label={t('totalReports')} value={total} icon={<FileText size={18} />} to={reportsLink('admin')} />
         <DashboardCard
           loading={loading}
           label={t('needsReview')}

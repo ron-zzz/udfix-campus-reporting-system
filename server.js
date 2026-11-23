@@ -20,6 +20,7 @@ import dotenv from 'dotenv';
 import { GoogleGenAI, Type } from '@google/genai';
 import { SEVERITIES, normalizeSeverity } from './src/lib/mockData.js';
 import { twoFactorRouter } from './server/twoFactor.js';
+import { codeSignInRouter } from './server/codeSignIn.js';
 import { accountsRouter } from './server/accounts.js';
 
 dotenv.config();
@@ -341,8 +342,10 @@ app.get('/api/health', async (req, res) => {
   });
 });
 
-// Second sign-in step (email codes) and the admin Accounts page. See server/.
+// Second sign-in step (email codes), signing in with an emailed code instead of the
+// password, and the admin Accounts page. See server/.
 app.use('/api/2fa', twoFactorRouter);
+app.use('/api/sign-in-code', codeSignInRouter);
 app.use('/api/admin/accounts', accountsRouter);
 
 // Errors from the routes above come back as JSON the app can show.

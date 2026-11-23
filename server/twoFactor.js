@@ -4,7 +4,7 @@
 import express from 'express';
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { asyncHandler, getSupabaseAdmin, requireUser } from './supabaseAdmin.js';
-import { isMailConfigured, sendSignInCode } from './mailer.js';
+import { isMailConfigured, maskEmail, sendSignInCode } from './mailer.js';
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const RESEND_AFTER_MS = 60 * 1000;
@@ -14,11 +14,6 @@ const MAX_ATTEMPTS = 5;
 const VERIFIED_FOR_MS = 30 * 24 * 60 * 60 * 1000;
 
 const hashCode = (sessionId, code) => createHash('sha256').update(`${sessionId}:${code}`).digest('hex');
-
-function maskEmail(email) {
-  const [name, domain] = String(email).split('@');
-  return `${name.slice(0, 2)}${'•'.repeat(Math.max(1, name.length - 2))}@${domain}`;
-}
 
 export const twoFactorRouter = express.Router();
 

@@ -4,7 +4,7 @@ import PageHeader from '../components/PageHeader.jsx';
 import Collapse from '../components/Collapse.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 
-const SUPPORT_EMAIL = 'support@udfix.edu.ph';
+const SUPPORT_EMAIL = 'udfixdlsud@gmail.com';
 
 export default function Help() {
   const [open, setOpen] = useState(null);

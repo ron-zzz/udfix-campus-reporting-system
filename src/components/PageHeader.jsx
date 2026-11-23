@@ -1,6 +1,10 @@
 import React from 'react';
+import useDocumentTitle from '../lib/useDocumentTitle';
 
-export default function PageHeader({ title, subtitle, action, eyebrow }) {
+// `documentTitle` names the browser tab when the visible title is personal or long
+// (e.g. "Welcome back, Juan" → "Dashboard").
+export default function PageHeader({ title, subtitle, action, eyebrow, documentTitle }) {
+  useDocumentTitle(documentTitle ?? title);
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">

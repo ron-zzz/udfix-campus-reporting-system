@@ -12,15 +12,14 @@ import { useReports } from '../context/ReportsContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import { applyReportFilters, useReportFilters } from '../lib/reportFilters';
-import { isStaff } from '../lib/roles';
 
 const PAGE_SIZE = 6;
 
+// "My reports" for students, faculty and staff. Admins work on every report in Case Management.
 export default function ReportTracking() {
   const { reports, deleteOpenReport, isLoading } = useReports();
   const { user } = useAuth();
   const { t } = useLanguage();
-  const staff = isStaff(user?.role);
   const { filters, page, setFilter, setPage, clearFilters, hasActiveFilters } = useReportFilters();
 
   const filtered = useMemo(() => applyReportFilters(reports, filters, t), [reports, filters, t]);
@@ -40,9 +39,9 @@ export default function ReportTracking() {
       return (
         <EmptyState
           icon={FilePlus2}
-          title={staff ? t('noReportsAtAll') : t('noReportsYetTitle')}
-          description={staff ? undefined : t('noReportsYetBody')}
-          action={user?.role !== 'admin' && <Link to="/submit-report" className="btn btn-primary">{t('submitAReport')}</Link>}
+          title={t('noReportsYetTitle')}
+          description={t('noReportsYetBody')}
+          action={<Link to="/submit-report" className="btn btn-primary">{t('submitAReport')}</Link>}
         />
       );
     }
@@ -63,7 +62,7 @@ export default function ReportTracking() {
             <ReportCard
               key={report.id}
               report={report}
-              onDelete={user?.role === 'student' && report.ownerId === user.id && report.status !== 'Resolved' ? handleDelete : undefined}
+              onDelete={report.ownerId === user?.id && report.status !== 'Resolved' ? handleDelete : undefined}
             />
           ))}
         </AnimatePresence>
@@ -73,10 +72,7 @@ export default function ReportTracking() {
 
   return (
     <div>
-      <PageHeader
-        title={t('reportTracking')}
-        subtitle={staff ? t('reportTrackingStaffSubtitle') : t('reportTrackingStudentSubtitle')}
-      />
+      <PageHeader title={t('reportTracking')} subtitle={t('reportTrackingStudentSubtitle')} />
 
       <ReportFilters
         filters={filters}
@@ -84,7 +80,6 @@ export default function ReportTracking() {
         onClear={clearFilters}
         hasActiveFilters={hasActiveFilters}
         resultCount={filtered.length}
-        showReviewToggle={staff}
       />
 
       {renderList()}

@@ -1,22 +1,46 @@
-import React from 'react';
-import { FilterX, ShieldAlert } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { FilterX, ShieldAlert, SlidersHorizontal } from 'lucide-react';
 import { TextSearch, Select, SortSelect } from './Filters.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import { CATEGORIES, STATUS_FILTER_OPTIONS, SEVERITIES } from '../lib/mockData';
 
-// One filter bar for Report Tracking and Case Management.
+// One filter bar for Report Tracking and Case Management. On phones the dropdowns fold away
+// behind a "Filters" button (with a count of the ones in use), so reports show up sooner.
 export default function ReportFilters({ filters, onChange, onClear, hasActiveFilters, resultCount, showReviewToggle = false }) {
   const { t } = useLanguage();
+  const dropdownsId = useId();
+  const [showDropdowns, setShowDropdowns] = useState(false);
+  const dropdownsInUse = ['category', 'status', 'severity'].filter((key) => filters[key] !== 'All').length;
 
   return (
     <section aria-label={t('filters')} className="card mb-6 space-y-4 p-4 sm:p-5">
-      <TextSearch
-        value={filters.q}
-        onChange={(value) => onChange('q', value)}
-        label={t('searchReports')}
-        placeholder={t('searchReportsPlaceholder')}
-      />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="flex gap-2">
+        <div className="min-w-0 flex-1">
+          <TextSearch
+            value={filters.q}
+            onChange={(value) => onChange('q', value)}
+            label={t('searchReports')}
+            placeholder={t('searchReportsPlaceholder')}
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowDropdowns((value) => !value)}
+          aria-expanded={showDropdowns}
+          aria-controls={dropdownsId}
+          className={`btn shrink-0 border px-3 sm:hidden ${showDropdowns ? 'border-brand-500 bg-brand-500/10 text-accent' : 'border-control bg-bg-card text-ink'}`}
+        >
+          <SlidersHorizontal size={16} aria-hidden="true" />
+          {t('filtersButton')}
+          {dropdownsInUse > 0 && (
+            <span className="min-w-[1.25rem] rounded-full bg-brand-600 px-1.5 text-center text-xs font-semibold leading-5 text-white">
+              {dropdownsInUse}
+              <span className="sr-only"> {t('activeFiltersSr', { count: dropdownsInUse })}</span>
+            </span>
+          )}
+        </button>
+      </div>
+      <div id={dropdownsId} className={`${showDropdowns ? 'grid' : 'hidden'} grid-cols-1 gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4`}>
         <Select label={t('category')} value={filters.category} onChange={(value) => onChange('category', value)} options={CATEGORIES} />
         <Select label={t('status')} value={filters.status} onChange={(value) => onChange('status', value)} options={STATUS_FILTER_OPTIONS} />
         <Select label={t('severity')} value={filters.severity} onChange={(value) => onChange('severity', value)} options={SEVERITIES} />

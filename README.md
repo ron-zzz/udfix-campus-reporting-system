@@ -76,6 +76,27 @@ reports, profiles or photos (`public.second_factor_ok()`, migration
 `second_sign_in_step`), so it can't be skipped by calling Supabase directly. Each
 device asks again after 30 days.
 
+The Login page also signs in without the password, in two ways. Either one counts as
+the second step too, so the person lands straight on their dashboard:
+
+- **Email me a sign-in code instead:** the API emails a 6-digit code to the DLSU-D
+  inbox (`server/codeSignIn.js`, same Gmail as the second-step codes) and Supabase
+  checks it. This works for accounts with an authenticator app too. The page answers
+  the same way for addresses without an account, and invited people who haven't
+  accepted their invite get no code. It needs the `sign_in_codes` migration and, in
+  Supabase → Authentication → Providers → Email, **Email OTP Length** `6` and **Email
+  OTP Expiration** `600` seconds (the email says the code lasts 10 minutes).
+- **Use my authenticator app instead:** the email plus the app's current code, for
+  accounts that set one up. Supabase only checks an app code for a signed-in session,
+  so the API opens one and hands it to the browser only if the code is right. Wrong
+  codes, unknown addresses and accounts without an app all get the same answer; 5
+  wrong codes lock that address for 15 minutes. It needs the `authenticator_sign_in`
+  migration.
+
+So the inbox alone, or the phone alone, is enough to sign in. Both ways use a Supabase
+one-time code, so they replace a reset link (or an emailed code) sent earlier to that
+account.
+
 **Remember me** (on both sign-in pages) keeps you signed in after the browser closes.
 Left unchecked, the sign-in is kept only for that tab (sessionStorage) and ends when it
 closes, so use that on shared computers. The last choice is remembered.
@@ -103,7 +124,7 @@ The Accounts page runs through the API (`server/accounts.js`) with the
 
 ### Email (Gmail)
 
-Invites and password resets are sent by Supabase, and sign-in codes by the API.
+Invites and password resets are sent by Supabase, and all sign-in codes by the API.
 Both use one Gmail account with an app password. (Supabase's built-in sender only
 delivers to members of your Supabase team, so DLSU-D inboxes need this.)
 
@@ -299,16 +320,16 @@ classified). Stored evidence photos are unaffected.
 
 ## Completed pages
 1. Landing Page (hero, features, how it works, security/privacy, FAQ, footer)
-2. Login, Admin login and Forgot Password (DLSU-D emails only, show/hide password, Supabase Auth); no self-registration
+2. Login (one page for every account, admins included) and Forgot Password (DLSU-D emails only, show/hide password, Supabase Auth); no self-registration
    - Two-step sign-in (`/verify`): emailed code or authenticator app; invite links set a password at `/set-password`
 3. Student Dashboard
 4. Submit Report (4-step form: details → location/options → AI preview → review & submit)
 5. AI Assessment Preview (NLP category, severity, confidence, optional photo check, duplicate & needs-review flags)
-6. Report Tracking (search + category/building/status/severity filters + sort + pagination)
+6. Report Tracking (the reporter's own reports: search + category/status/severity filters + sort + pagination)
 7. Report Details (info, description, evidence, AI assessment, comments, status timeline)
 8. Repair Queue (admin: active/in-progress/completed stats, evidence modal, update-task modal, mark completed with repair photos)
 9. Admin Dashboard (stat cards, category/severity/building/monthly charts, critical reports, needs-review & duplicate alerts)
-10. Case Management (table view, filters, manage modal: update status or severity, resolve)
+10. Case Management (admins' list of every report: table view, filters, manage modal: update status or severity, resolve)
 11. Analytics (top reported zones and categories, severity distribution, and monthly/category trends calculated from saved reports)
 12. Notifications (filter, mark as read / mark all as read)
 13. Profile & Settings (info, language, theme, notification toggles, change password, two-step verification, logout)

@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, ArrowLeft, Check, CheckCircle2, RotateCw, Eye, ListChecks, FilePlus2, Info, History, X } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Check, CheckCircle2, RotateCw, Eye, ListChecks, FilePlus2, Info, History, Pencil, X } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import FileUploader from '../components/FileUploader.jsx';
 import AIAssessmentCard from '../components/AIAssessmentCard.jsx';
@@ -363,19 +363,39 @@ export default function SubmitReport() {
   const duplicateMissing = Boolean(assessment) && assessment.possibleDuplicate == null;
   const needsRetry = !assessment || assessment.unavailable || duplicateMissing;
 
-  const reviewRows = [
-    [t('concernTitleLabel'), form.title],
-    [t('description'), <span className="whitespace-pre-line">{form.description}</span>],
-    [t('category'), translateOption(finalCategory, t), categoryChanged ? t('aiSuggestedYouChose', { value: translateOption(form.category, t) }) : null],
-    [t('severity'), <SeverityBadge severity={finalSeverity} />, severityChanged ? t('aiSuggestedYouChose', { value: translateOption(form.severity, t) }) : null],
-    [t('uploadedPhoto'), form.images.length ? `${form.images.length} ${t('attached')}` : t('none')],
-    [t('zone'), translateOption(form.zone, t)],
-    [t('floor'), form.floor ? translateOption(form.floor, t) : t('notSpecified')],
-    [t('roomNumberOrArea'), form.room || t('notSpecified')],
-    [t('additionalLocationDetails'), form.locationDetails || t('none')],
-    [t('anonymousReporting'), form.anonymous ? t('yes') : t('no')],
-    [t('aiAssessmentRow'), aiAvailable ? t('aiApplied') : t('notAvailable')],
+  // Grouped by the step each answer came from, so "Edit" can jump straight back to it.
+  const reviewGroups = [
+    {
+      step: 0,
+      rows: [
+        [t('concernTitleLabel'), form.title],
+        [t('description'), <span className="whitespace-pre-line">{form.description}</span>],
+        [t('category'), translateOption(finalCategory, t), categoryChanged ? t('aiSuggestedYouChose', { value: translateOption(form.category, t) }) : null],
+        [t('uploadedPhoto'), form.images.length ? `${form.images.length} ${t('attached')}` : t('none')],
+      ],
+    },
+    {
+      step: 1,
+      rows: [
+        [t('zone'), translateOption(form.zone, t)],
+        [t('floor'), form.floor ? translateOption(form.floor, t) : t('notSpecified')],
+        [t('roomNumberOrArea'), form.room || t('notSpecified')],
+        [t('additionalLocationDetails'), form.locationDetails || t('none')],
+        [t('severity'), <SeverityBadge severity={finalSeverity} />, severityChanged ? t('aiSuggestedYouChose', { value: translateOption(form.severity, t) }) : null],
+        [t('anonymousReporting'), form.anonymous ? t('yes') : t('no')],
+      ],
+    },
+    {
+      step: null,
+      rows: [[t('aiAssessmentRow'), aiAvailable ? t('aiApplied') : t('notAvailable')]],
+    },
   ];
+
+  const editStep = (target) => {
+    setErrors({});
+    setDirection(-1);
+    setStep(target);
+  };
 
   return (
     <div>
@@ -405,7 +425,17 @@ export default function SubmitReport() {
       </Collapse>
 
       <div ref={formRef} className="card p-4 sm:p-6">
-        <ol aria-label={t('reportSteps')} className="mb-6 flex items-center gap-2 overflow-x-auto pb-1">
+        {/* Phones: a short "Step 2 of 4" with a progress bar instead of pills that scroll
+            sideways. The step's name is the heading just below. Screen readers hear both from it. */}
+        <div aria-hidden="true" className="mb-4 sm:hidden">
+          <p className="mb-2 text-xs font-medium text-muted">{t('stepOf', { current: step + 1, total: STEP_KEYS.length })}</p>
+          <div className="grid grid-cols-4 gap-1.5">
+            {STEP_KEYS.map((key, index) => (
+              <span key={key} className={`h-1.5 rounded-full transition-colors ${index <= step ? 'bg-brand-600' : 'bg-border'}`} />
+            ))}
+          </div>
+        </div>
+        <ol aria-label={t('reportSteps')} className="mb-6 hidden items-center gap-2 overflow-x-auto pb-1 sm:flex">
           {STEP_KEYS.map((key, index) => (
             <li key={key} className="flex shrink-0 items-center gap-2" aria-current={index === step ? 'step' : undefined}>
               <span
@@ -629,17 +659,30 @@ export default function SubmitReport() {
                     <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {t('aiOverrideNote')}
                   </p>
                 )}
-                <dl className="divide-y divide-border">
-                  {reviewRows.map(([label, value, note]) => (
-                    <div key={label} className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
-                      <dt className="text-muted">{label}</dt>
-                      <dd className="break-words font-medium sm:max-w-[60%] sm:text-right">
-                        {value}
-                        {note && <span className="mt-0.5 block text-xs font-normal text-muted">{note}</span>}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                {reviewGroups.map((group) => (
+                  <div key={group.step ?? 'ai'}>
+                    {group.step !== null && (
+                      <div className="flex items-center justify-between gap-3 border-b border-border pb-2">
+                        <h3 className="font-semibold text-ink">{t(STEP_KEYS[group.step])}</h3>
+                        <button type="button" onClick={() => editStep(group.step)} className="btn btn-sm btn-ghost text-accent">
+                          <Pencil size={14} aria-hidden="true" /> {t('edit')}
+                          <span className="sr-only">: {t(STEP_KEYS[group.step])}</span>
+                        </button>
+                      </div>
+                    )}
+                    <dl className="divide-y divide-border">
+                      {group.rows.map(([label, value, note]) => (
+                        <div key={label} className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
+                          <dt className="text-muted">{label}</dt>
+                          <dd className="break-words font-medium sm:max-w-[60%] sm:text-right">
+                            {value}
+                            {note && <span className="mt-0.5 block text-xs font-normal text-muted">{note}</span>}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ))}
               </div>
             )}
           </motion.div>

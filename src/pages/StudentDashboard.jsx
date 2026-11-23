@@ -44,6 +44,7 @@ export default function StudentDashboard() {
       <PageHeader
         eyebrow={t('overview')}
         title={firstName ? `${t('welcomeBackName')}, ${firstName}` : t('welcomeBackName')}
+        documentTitle={t('dashboard')}
         subtitle={t('studentDashboardSubtitle')}
         action={(
           <Link to="/submit-report" className="btn btn-primary">

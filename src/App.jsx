@@ -6,7 +6,6 @@ import { authLinkType } from './lib/supabase';
 
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
-import AdminLogin from './pages/AdminLogin.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import PasswordReset from './pages/PasswordReset.jsx';
 import VerifySignIn from './pages/VerifySignIn.jsx';
@@ -64,10 +63,19 @@ function StudentRoute() {
 function AdminRoute() {
   const { user } = useAuth();
 
-  if (!user) return <Navigate to="/admin/login" replace />;
+  if (!user) return <Navigate to="/login" replace />;
   if (user.role !== 'admin') return <Navigate to="/dashboard" replace />;
 
   return <Outlet />;
+}
+
+// The admin report list was merged into Case Management. Old links keep their filters and
+// open every report (the "All" tab), the way the old list did.
+function AdminReportsRedirect() {
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  if (!params.has('view')) params.set('view', 'all');
+  return <Navigate to={`/admin/cases?${params}`} replace />;
 }
 
 export default function App() {
@@ -78,8 +86,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/admin-login" element={<AdminLogin />} />
+        {/* One sign-in page for everyone; old admin sign-in links land there. */}
+        <Route path="/admin/login" element={<Navigate to="/login" replace />} />
+        <Route path="/admin-login" element={<Navigate to="/login" replace />} />
         {/* No registration: admins invite accounts from the Accounts page. Old links land on sign-in. */}
         <Route path="/register" element={<Navigate to="/login" replace />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -103,7 +112,7 @@ export default function App() {
 
           <Route element={<AdminRoute />}>
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
-            <Route path="/admin/reports" element={<ReportTracking />} />
+            <Route path="/admin/reports" element={<AdminReportsRedirect />} />
             <Route path="/admin/analytics" element={<Analytics />} />
             <Route path="/admin/accounts" element={<AdminAccounts />} />
             <Route path="/admin/cases" element={<CaseManagement />} />

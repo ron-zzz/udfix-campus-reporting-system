@@ -5,10 +5,13 @@ import Logo from './Logo.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import LanguageToggle from './LanguageToggle.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
+import useDocumentTitle from '../lib/useDocumentTitle';
 
-// Shared frame for login, admin login, registration and password pages.
-export default function AuthShell({ title, subtitle, children, footer }) {
+// Shared frame for the sign-in, code and password pages. `documentTitle` names the browser
+// tab when the heading doesn't (e.g. "Welcome to UD-Fix" → "Sign in").
+export default function AuthShell({ title, subtitle, children, footer, documentTitle }) {
   const { t } = useLanguage();
+  useDocumentTitle(documentTitle ?? title);
   return (
     <div className="flex min-h-screen flex-col bg-bg text-ink">
       <header className="flex items-center justify-between gap-3 p-4">

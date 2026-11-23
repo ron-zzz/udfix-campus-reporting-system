@@ -23,6 +23,7 @@ import { canAdminDelete, isStaff, reportsPathFor } from '../lib/roles';
 import { formatDateTime } from '../lib/format';
 import TimeAgo from '../components/TimeAgo.jsx';
 import { isPendingReview } from '../lib/review';
+import useDocumentTitle from '../lib/useDocumentTitle';
 
 function StaffActions({ report, canEditSeverity, onDelete }) {
   const { updateReport, addComment } = useReports();
@@ -126,6 +127,7 @@ export default function ReportDetails() {
   const staff = isStaff(user?.role);
   const listPath = reportsPathFor(user?.role);
   const report = reports.find((item) => item.id === id);
+  useDocumentTitle(report ? `${report.id} · ${report.title}` : isLoading ? null : t('reportNotFound'));
 
   // Go back inside the app when possible; when the page was opened directly (link, notification), go to the list.
   const goBack = () => {
@@ -375,7 +377,7 @@ export default function ReportDetails() {
                           )}
                           <TimeAgo value={entry.createdAt || entry.date} className="text-xs font-normal text-muted" />
                         </div>
-                        <p className="whitespace-pre-line break-words text-sm text-muted">{entry.text}</p>
+                        <p className="mt-0.5 whitespace-pre-line break-words text-sm text-ink">{entry.text}</p>
                       </div>
                     </li>
                   );

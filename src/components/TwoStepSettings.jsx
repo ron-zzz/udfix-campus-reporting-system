@@ -95,11 +95,14 @@ export default function TwoStepSettings() {
           {factor === undefined ? (
             <span className="text-xs text-muted">{t('loading')}</span>
           ) : factor ? (
-            !isRemoving && (
-              <button type="button" onClick={() => { reset(); setIsRemoving(true); }} className="btn btn-sm btn-ghost text-danger">
-                {t('removeAuthenticator')}
-              </button>
-            )
+            <span className="flex items-center gap-2">
+              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300">{t('authenticatorOn')}</span>
+              {!isRemoving && (
+                <button type="button" onClick={() => { reset(); setIsRemoving(true); }} className="btn btn-sm btn-ghost text-danger">
+                  {t('removeAuthenticator')}
+                </button>
+              )}
+            </span>
           ) : (
             !setup && (
               <button type="button" onClick={startSetup} disabled={isBusy} className="btn btn-sm btn-secondary">

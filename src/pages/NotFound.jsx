@@ -6,10 +6,12 @@ import LanguageToggle from '../components/LanguageToggle.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import { homePathFor } from '../lib/roles';
+import useDocumentTitle from '../lib/useDocumentTitle';
 
 export default function NotFound() {
   const { user } = useAuth();
   const { t } = useLanguage();
+  useDocumentTitle(t('pageNotFound'));
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-bg p-6 text-center text-ink">
       <div className="absolute right-4 top-4 flex items-center gap-2">

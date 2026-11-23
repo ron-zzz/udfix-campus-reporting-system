@@ -10,7 +10,7 @@ import LanguageToggle from './LanguageToggle.jsx';
 import NotificationItem, { useOpenNotification } from './NotificationItem.jsx';
 import useDismiss from '../lib/useDismiss';
 import useSignOut from '../lib/useSignOut';
-import { accountLabel, accountPathFor, reportsPathFor } from '../lib/roles';
+import { accountLabel, accountPathFor, reportsLink } from '../lib/roles';
 import { fast } from '../lib/transitions';
 
 const MENU_MOTION = {
@@ -46,7 +46,7 @@ export default function Topbar({ onMenuClick, menuButtonRef, menuOpen = false })
   const submitSearch = (event) => {
     event.preventDefault();
     const query = search.trim();
-    navigate(query ? `${reportsPathFor(role)}?q=${encodeURIComponent(query)}` : reportsPathFor(role));
+    navigate(reportsLink(role, { q: query }));
   };
 
   return (

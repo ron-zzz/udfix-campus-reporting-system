@@ -21,9 +21,9 @@ const linksByRole = {
   ],
   admin: [
     { to: '/admin/dashboard', label: 'dashboard', icon: LayoutGrid },
-    { to: '/admin/reports', label: 'reportTracking', icon: ListChecks },
-    { to: '/admin/analytics', label: 'analytics', icon: BarChart3 },
+    // Every report, with the manage / resolve / delete actions (it replaced the admin report list).
     { to: '/admin/cases', label: 'caseManagement', icon: ClipboardList, showReview: true },
+    { to: '/admin/analytics', label: 'analytics', icon: BarChart3 },
     { to: '/admin/notifications', label: 'notifications', icon: Bell, showUnread: true },
     { to: '/admin/accounts', label: 'accounts', icon: Users },
   ],

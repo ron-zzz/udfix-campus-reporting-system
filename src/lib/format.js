@@ -72,3 +72,11 @@ export function formatRelativeTime(value, lang = 'en', now = Date.now()) {
   }
   return formatRelativeDay(value, lang);
 }
+
+// "da•••••@dlsud.edu.ph": the same masking the server uses (server/twoFactor.js) when it
+// reports where a sign-in code went, so the address looks the same before and after sending.
+export function maskEmail(email) {
+  const [name = '', domain = ''] = String(email || '').split('@');
+  if (!domain) return String(email || '');
+  return `${name.slice(0, 2)}${'•'.repeat(Math.max(1, name.length - 2))}@${domain}`;
+}

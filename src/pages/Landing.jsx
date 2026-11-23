@@ -269,7 +269,6 @@ export default function Landing() {
               <li><a href="#how" className="rounded hover:text-white hover:underline">{t('navHow')}</a></li>
               <li><a href="#features" className="rounded hover:text-white hover:underline">{t('navFeatures')}</a></li>
               <li><Link to="/login" className="rounded hover:text-white hover:underline">{t('login')}</Link></li>
-              <li><Link to="/admin/login" className="rounded hover:text-white hover:underline">{t('adminLoginLink')}</Link></li>
             </ul>
           </nav>
           <div>
