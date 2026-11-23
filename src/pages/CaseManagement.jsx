@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, CheckCircle2, ClipboardList, SearchX, Timer, Trash2, Wrench } from 'lucide-react';
+import { Camera, SearchX, Timer, Trash2, Wrench } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
-import DashboardCard from '../components/DashboardCard.jsx';
 import PhotoGrid from '../components/PhotoGrid.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
@@ -50,11 +49,12 @@ export default function CaseManagement() {
   });
   const [viewingPhotos, setViewingPhotos] = useState(null);
 
-  // Summary numbers over every report (from the old Repair Queue).
+  // Summary numbers over every report: the tab counts and the line beside the tabs.
   const firstLoad = isLoading && reports.length === 0;
   const activeCount = reports.filter((report) => normalizeStatus(report.status) !== 'Resolved').length;
   const inProgressCount = reports.filter((report) => normalizeStatus(report.status) === 'In Progress').length;
   const completedCount = reports.length - activeCount;
+  const viewCounts = { active: activeCount, completed: completedCount, all: reports.length };
   const avgDays = averageResolutionDays(reports);
   const avgLabel = avgDays == null ? '—' : avgDays < 1 ? t('lessThanOneDay') : t('daysValue', { value: avgDays.toFixed(1) });
   const [editing, setEditing] = useState(null);
@@ -297,52 +297,44 @@ export default function CaseManagement() {
     <div>
       <PageHeader title={t('caseManagement')} subtitle={t('caseManagementSubtitle')} />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <DashboardCard loading={firstLoad} label={t('activeTasks')} value={activeCount} icon={<ClipboardList size={18} />} to={casesLink()} />
-        <DashboardCard
-          loading={firstLoad}
-          label={t('inProgress')}
-          value={inProgressCount}
-          icon={<Wrench size={18} />}
-          iconBg="bg-sky-500/15"
-          iconColor="text-info"
-          to={casesLink({ status: 'In Progress' })}
-        />
-        <DashboardCard
-          loading={firstLoad}
-          label={t('completed')}
-          value={completedCount}
-          icon={<CheckCircle2 size={18} />}
-          iconBg="bg-emerald-500/15"
-          iconColor="text-success"
-          to={casesLink({ view: 'completed' })}
-        />
-        <DashboardCard
-          loading={firstLoad}
-          label={t('avgRepairTime')}
-          value={avgLabel}
-          hint={t('avgRepairTimeHint')}
-          icon={<Timer size={18} />}
-          iconBg="bg-amber-500/15"
-          iconColor="text-warning"
-        />
-      </div>
-
-      {/* Tabs by progress; the filters below narrow down the chosen tab. */}
-      <div role="group" aria-label={t('filterTasks')} className="mb-4 flex flex-wrap gap-2">
-        {REPORT_VIEWS.map((view) => (
-          <button
-            key={view}
-            type="button"
-            aria-pressed={filters.view === view}
-            onClick={() => setFilter('view', view)}
-            className={`rounded-full px-3 py-1.5 text-sm transition ${
-              filters.view === view ? 'bg-brand-600 text-white' : 'border border-border text-muted hover:bg-bg-soft hover:text-ink'
-            }`}
-          >
-            {t(VIEW_LABELS[view])}
-          </button>
-        ))}
+      {/* Tabs by progress, each with its count; the filters below narrow down the chosen tab.
+          The summary on the right replaces the stat tiles that repeated these counts. */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div role="group" aria-label={t('filterTasks')} className="flex flex-wrap gap-2">
+          {REPORT_VIEWS.map((view) => {
+            const selected = filters.view === view;
+            return (
+              <button
+                key={view}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setFilter('view', view)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition ${
+                  selected ? 'bg-brand-600 text-white' : 'border border-border text-muted hover:bg-bg-soft hover:text-ink'
+                }`}
+              >
+                {t(VIEW_LABELS[view])}
+                {!firstLoad && (
+                  <span className={`min-w-[1.5rem] rounded-full px-1.5 text-center text-xs font-semibold tabular-nums leading-5 ${selected ? 'bg-white/20' : 'bg-bg-soft text-ink'}`}>
+                    {viewCounts[view]}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {!firstLoad && (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+            <Link to={casesLink({ status: 'In Progress' })} className="inline-flex items-center gap-1.5 hover:text-ink hover:underline">
+              <Wrench size={14} aria-hidden="true" className="text-info" />
+              {t('inProgress')}: <span className="font-semibold tabular-nums text-ink">{inProgressCount}</span>
+            </Link>
+            <span className="inline-flex items-center gap-1.5" title={t('avgRepairTimeHint')}>
+              <Timer size={14} aria-hidden="true" className="text-warning" />
+              {t('avgRepairTime')}: <span className="font-semibold tabular-nums text-ink">{avgLabel}</span>
+            </span>
+          </p>
+        )}
       </div>
 
       <ReportFilters

@@ -79,14 +79,14 @@ device asks again after 30 days.
 The Login page also signs in without the password, in two ways. Either one counts as
 the second step too, so the person lands straight on their dashboard:
 
-- **Email me a sign-in code instead:** the API emails a 6-digit code to the DLSU-D
+- **Email code** tab: the API emails a 6-digit code to the DLSU-D
   inbox (`server/codeSignIn.js`, same Gmail as the second-step codes) and Supabase
   checks it. This works for accounts with an authenticator app too. The page answers
   the same way for addresses without an account, and invited people who haven't
   accepted their invite get no code. It needs the `sign_in_codes` migration and, in
   Supabase → Authentication → Providers → Email, **Email OTP Length** `6` and **Email
   OTP Expiration** `600` seconds (the email says the code lasts 10 minutes).
-- **Use my authenticator app instead:** the email plus the app's current code, for
+- **Authenticator** tab: the email plus the app's current code, for
   accounts that set one up. Supabase only checks an app code for a signed-in session,
   so the API opens one and hands it to the browser only if the code is right. Wrong
   codes, unknown addresses and accounts without an app all get the same answer; 5

@@ -9,7 +9,7 @@ import TimeAgo from '../components/TimeAgo.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
-import { AFFILIATIONS, accountLabel } from '../lib/roles';
+import { AFFILIATIONS, accountLabel, isStaff } from '../lib/roles';
 import { isDlsudEmail } from '../lib/validation';
 
 const EMPTY_FORM = { email: '', name: '', affiliation: 'student', admin: false };
@@ -24,6 +24,83 @@ function StatusBadge({ status }) {
     >
       {active ? t('accountActive') : t('accountInvited')}
     </span>
+  );
+}
+
+function AuthenticatorIcon() {
+  const { t } = useLanguage();
+  return (
+    <span title={t('usesAuthenticator')} className="ml-1.5 inline-flex align-middle text-emerald-600 dark:text-emerald-400">
+      <ShieldCheck size={14} aria-hidden="true" /><span className="sr-only">{t('usesAuthenticator')}</span>
+    </span>
+  );
+}
+
+// One group of accounts (FMO admins, or students/faculty/staff) in its own card. The
+// Label column (Student, Faculty, Staff) only applies to the non-admin group.
+function AccountsTable({ id, title, icon: Icon, accounts, emptyTitle, showLabel, resendingEmail, onResend, onRemoveAuthenticator }) {
+  const { t } = useLanguage();
+  return (
+    <section className="card" aria-labelledby={id}>
+      <h2 id={id} className="flex items-center gap-2 border-b border-border px-4 py-3 font-semibold">
+        <Icon size={16} className="text-accent" aria-hidden="true" /> {title}
+        <span className="text-sm font-normal text-muted">· {accounts.length}</span>
+      </h2>
+      {accounts.length === 0 ? (
+        <EmptyState icon={Icon} title={emptyTitle} compact />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <caption className="sr-only">{title}</caption>
+            <thead>
+              <tr className="border-b border-border text-left text-muted">
+                <th scope="col" className="p-4 font-medium">{t('account')}</th>
+                {showLabel && <th scope="col" className="p-4 font-medium">{t('accountLabel')}</th>}
+                <th scope="col" className="p-4 font-medium">{t('status')}</th>
+                <th scope="col" className="hidden p-4 font-medium md:table-cell">{t('lastSignIn')}</th>
+                <th scope="col" className="p-4 text-right font-medium"><span className="sr-only">{t('actions')}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {accounts.map((account) => (
+                <tr key={account.id} className="border-b border-border last:border-0">
+                  <td className="p-4">
+                    <span className="block font-medium text-ink">
+                      {account.name || '—'}
+                      {!showLabel && account.hasAuthenticator && <AuthenticatorIcon />}
+                    </span>
+                    <span className="block break-all text-xs text-muted">{account.email}</span>
+                  </td>
+                  {showLabel && (
+                    <td className="whitespace-nowrap p-4">
+                      {translateOption(accountLabel(account), t)}
+                      {account.hasAuthenticator && <AuthenticatorIcon />}
+                    </td>
+                  )}
+                  <td className="p-4"><StatusBadge status={account.status} /></td>
+                  <td className="hidden whitespace-nowrap p-4 text-muted md:table-cell">
+                    {account.lastSignInAt ? <TimeAgo value={account.lastSignInAt} /> : t('never')}
+                  </td>
+                  <td className="space-x-2 whitespace-nowrap p-4 text-right">
+                    {account.hasAuthenticator && (
+                      <button type="button" onClick={() => onRemoveAuthenticator(account)} className="btn btn-sm btn-ghost text-danger whitespace-nowrap">
+                        <ShieldOff size={14} aria-hidden="true" /> {t('removeAuthenticatorButton')}
+                      </button>
+                    )}
+                    {account.status === 'invited' && (
+                      <button type="button" onClick={() => onResend(account.email)} disabled={resendingEmail === account.email}
+                        className="btn btn-sm btn-secondary whitespace-nowrap">
+                        {resendingEmail === account.email ? t('sendingInvite') : t('resendInvite')}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -115,6 +192,10 @@ export default function AdminAccounts() {
     void loadAccounts();
   };
 
+  const admins = (accounts || []).filter((account) => isStaff(account.role));
+  const members = (accounts || []).filter((account) => !isStaff(account.role));
+  const tableActions = { resendingEmail, onResend: resend, onRemoveAuthenticator: openRemove };
+
   return (
     <div>
       <PageHeader title={t('accounts')} subtitle={t('accountsSubtitle')} />
@@ -175,65 +256,33 @@ export default function AdminAccounts() {
           </form>
         </section>
 
-        <section className="xl:col-span-2" aria-labelledby="accounts-heading">
-          <h2 id="accounts-heading" className="sr-only">{t('allAccounts')}</h2>
-          {loadError && <div className="mb-4"><FormAlert>{loadError}</FormAlert></div>}
+        <div className="space-y-6 xl:col-span-2">
+          {loadError && <FormAlert>{loadError}</FormAlert>}
           {accounts === null ? (
             <TableSkeleton rows={4} label={t('loading')} />
-          ) : accounts.length === 0 ? (
-            <div className="card"><EmptyState icon={Users} title={t('noAccounts')} /></div>
           ) : (
-            <div className="card overflow-x-auto">
-              <table className="w-full text-sm">
-                <caption className="sr-only">{t('allAccounts')}</caption>
-                <thead>
-                  <tr className="border-b border-border text-left text-muted">
-                    <th scope="col" className="p-4 font-medium">{t('account')}</th>
-                    <th scope="col" className="p-4 font-medium">{t('role')}</th>
-                    <th scope="col" className="p-4 font-medium">{t('status')}</th>
-                    <th scope="col" className="hidden p-4 font-medium md:table-cell">{t('lastSignIn')}</th>
-                    <th scope="col" className="p-4 text-right font-medium"><span className="sr-only">{t('actions')}</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {accounts.map((account) => (
-                    <tr key={account.id} className="border-b border-border last:border-0">
-                      <td className="p-4">
-                        <span className="block font-medium text-ink">{account.name || '—'}</span>
-                        <span className="block break-all text-xs text-muted">{account.email}</span>
-                      </td>
-                      <td className="whitespace-nowrap p-4">
-                        {translateOption(accountLabel(account), t)}
-                        {account.hasAuthenticator && (
-                          <span title={t('usesAuthenticator')} className="ml-1.5 inline-flex align-middle text-emerald-600 dark:text-emerald-400">
-                            <ShieldCheck size={14} aria-hidden="true" /><span className="sr-only">{t('usesAuthenticator')}</span>
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-4"><StatusBadge status={account.status} /></td>
-                      <td className="hidden whitespace-nowrap p-4 text-muted md:table-cell">
-                        {account.lastSignInAt ? <TimeAgo value={account.lastSignInAt} /> : t('never')}
-                      </td>
-                      <td className="space-x-2 whitespace-nowrap p-4 text-right">
-                        {account.hasAuthenticator && (
-                          <button type="button" onClick={() => openRemove(account)} className="btn btn-sm btn-ghost text-danger whitespace-nowrap">
-                            <ShieldOff size={14} aria-hidden="true" /> {t('removeAuthenticatorButton')}
-                          </button>
-                        )}
-                        {account.status === 'invited' && (
-                          <button type="button" onClick={() => resend(account.email)} disabled={resendingEmail === account.email}
-                            className="btn btn-sm btn-secondary whitespace-nowrap">
-                            {resendingEmail === account.email ? t('sendingInvite') : t('resendInvite')}
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <>
+              <AccountsTable
+                id="member-accounts-heading"
+                title={t('memberAccounts')}
+                icon={Users}
+                accounts={members}
+                emptyTitle={t('noMemberAccounts')}
+                showLabel
+                {...tableActions}
+              />
+              <AccountsTable
+                id="admin-accounts-heading"
+                title={t('adminAccounts')}
+                icon={ShieldCheck}
+                accounts={admins}
+                emptyTitle={t('noAdminAccounts')}
+                showLabel={false}
+                {...tableActions}
+              />
+            </>
           )}
-        </section>
+        </div>
       </div>
 
       <Modal

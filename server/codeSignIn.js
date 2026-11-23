@@ -1,13 +1,13 @@
 // Signing in without the password (Login page).
 //
-// With a code emailed to the DLSU-D inbox ("Email me a sign-in code instead"):
+// With a code emailed to the DLSU-D inbox (the "Email code" tab):
 // 1. /send: Supabase creates the one-time code (admin.generateLink, which sends nothing)
 //    and this API emails it through the same SMTP as the second-step codes.
 // 2. The browser checks the code with Supabase (auth.verifyOtp), which signs it in.
 // 3. /complete: the code counts as the second step too, so the session is recorded in
 //    public.verified_sessions and the person is fully signed in.
 //
-// With the code from an authenticator app ("Use my authenticator app instead"):
+// With the code from an authenticator app (the "Authenticator" tab):
 // /authenticator. Supabase only checks an app code for a signed-in session, so this opens
 // one on the server (with a one-time code it creates itself) and hands it to the browser
 // only if the app code is right; otherwise that session is signed out at once.

@@ -57,8 +57,9 @@ export const LANGUAGES = [
 // Severity renders as an outlined pill with a colored dot; status renders as a filled pill.
 // Different shapes keep the two badges distinguishable when they sit side by side.
 // Light-mode text uses 700-level steps so every badge passes 4.5:1 contrast.
+// Mild is blue, not green: green already means the brand and "Resolved".
 export const SEVERITY_COLOR = {
-  Mild: { border: 'border-brand-500/50', text: 'text-accent', dot: 'bg-brand-500' },
+  Mild: { border: 'border-blue-500/50', text: 'text-blue-700 dark:text-blue-300', dot: 'bg-blue-500' },
   Concerning: { border: 'border-amber-500/60', text: 'text-warning', dot: 'bg-amber-500' },
   Severe: { border: 'border-red-500/60', text: 'text-danger', dot: 'bg-red-500' },
 };

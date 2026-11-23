@@ -29,9 +29,10 @@
   --success-rgb: 4 120 87;
   --warning-rgb: 146 64 14;
   --danger-rgb: 185 28 28;
-  /* Chart marks, checked with the dataviz palette validator against light surfaces. */
+  /* Chart marks, checked with the dataviz palette validator against light surfaces.
+     Mild is blue so it isn't mistaken for the brand green or "Resolved". */
   --chart-primary: #008363;
-  --chart-mild: #008363;
+  --chart-mild: #2f6fbf;
   --chart-concerning: #d29a12;
   --chart-severe: #c53d3d;
   --surface-color: #ffffff;
@@ -75,7 +76,7 @@
   --danger-rgb: 248 113 113;
   /* Dark-mode chart steps, validated against the dark card surface. */
   --chart-primary: #1d9b76;
-  --chart-mild: #1d9b76;
+  --chart-mild: #4f8fe0;
   --chart-concerning: #b58c10;
   --chart-severe: #de4b63;
   --surface-color: #11241e;

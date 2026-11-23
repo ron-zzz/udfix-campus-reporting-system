@@ -11,12 +11,12 @@ import RememberMe, { initialRememberMe } from '../components/RememberMe.jsx';
 import { isDlsudEmail } from '../lib/validation';
 import { homePathFor } from '../lib/roles';
 
-// The other ways to sign in, shown under the form.
-const MODE_LINKS = {
-  password: { icon: Lock, label: 'usePasswordInstead' },
-  code: { icon: Mail, label: 'useCodeInstead' },
-  app: { icon: Smartphone, label: 'useAuthenticatorInstead' },
-};
+// The ways to sign in, as tabs above the form.
+const METHODS = [
+  { mode: 'password', icon: Lock, label: 'methodPassword' },
+  { mode: 'code', icon: Mail, label: 'methodEmailCode' },
+  { mode: 'app', icon: Smartphone, label: 'methodApp' },
+];
 
 // Three ways to sign in:
 // - 'password': then the second step on /verify (emailed code or authenticator app).
@@ -172,6 +172,23 @@ export default function Login() {
       // No registration: admins add accounts in Supabase (DLSU-D emails only).
       footer={t('accountsAddedByFmo')}
     >
+      <div role="group" aria-label={t('signInMethod')} className="mb-5 grid grid-cols-3 gap-1 rounded-xl bg-bg-soft p-1">
+        {METHODS.map(({ mode: key, icon: Icon, label }) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={mode === key}
+            onClick={() => { if (key !== mode) switchTo(key); }}
+            className={`flex min-h-[2.5rem] items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-center text-xs font-medium leading-tight sm:text-sm ${
+              mode === key ? 'bg-bg-card text-ink shadow-soft ring-1 ring-border' : 'text-muted hover:text-ink'
+            }`}
+          >
+            <Icon size={15} aria-hidden="true" className="hidden shrink-0 min-[380px]:block" />
+            {t(label)}
+          </button>
+        ))}
+      </div>
+
       <form onSubmit={submit} noValidate className="space-y-4">
         <FormAlert>{errors.form || authError}</FormAlert>
         {!codeSent && (
@@ -224,28 +241,19 @@ export default function Login() {
         </button>
       </form>
 
-      <div className="mt-5 space-y-2 border-t border-border pt-4 text-center text-sm">
-        {codeSent && (
-          <>
-            <div>
-              <button type="button" onClick={requestCode} disabled={isSending || cooldown > 0} className="link disabled:cursor-not-allowed disabled:opacity-50">
-                {isSending ? t('sendingCode') : cooldown > 0 ? t('resendCodeIn', { seconds: cooldown }) : t('resendCode')}
-              </button>
-            </div>
-            <div>
-              <button type="button" onClick={() => switchTo('code')} className="link">{t('useDifferentEmail')}</button>
-            </div>
-          </>
-        )}
-        {Object.entries(MODE_LINKS).filter(([key]) => key !== mode).map(([key, { icon: Icon, label }]) => (
-          <div key={key}>
-            <button type="button" onClick={() => switchTo(key)} className="link inline-flex items-center gap-1.5">
-              <Icon size={14} aria-hidden="true" /> {t(label)}
+      {codeSent && (
+        <div className="mt-5 space-y-2 border-t border-border pt-4 text-center text-sm">
+          <div>
+            <button type="button" onClick={requestCode} disabled={isSending || cooldown > 0} className="link disabled:cursor-not-allowed disabled:opacity-50">
+              {isSending ? t('sendingCode') : cooldown > 0 ? t('resendCodeIn', { seconds: cooldown }) : t('resendCode')}
             </button>
           </div>
-        ))}
-        {codeSent && <p className="text-xs text-muted">{t('checkSpamHint')}</p>}
-      </div>
+          <div>
+            <button type="button" onClick={() => switchTo('code')} className="link">{t('useDifferentEmail')}</button>
+          </div>
+          <p className="text-xs text-muted">{t('checkSpamHint')}</p>
+        </div>
+      )}
     </AuthShell>
   );
 }

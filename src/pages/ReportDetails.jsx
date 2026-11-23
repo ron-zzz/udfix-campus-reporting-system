@@ -223,14 +223,14 @@ export default function ReportDetails() {
       )}
 
       <div className="mb-6">
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <span className="font-mono text-sm text-accent">{report.id}</span>
+        <h1 className="text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{report.title}</h1>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="font-mono text-sm text-muted">{report.id}</span>
           <StatusBadge status={report.status} />
           <SeverityBadge severity={report.severity} />
           {staff && pendingReview && <ReviewBadge />}
           {showStudentReview && <ReviewBadge audience="student" />}
         </div>
-        <h1 className="text-2xl font-bold">{report.title}</h1>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">

@@ -21,7 +21,7 @@ export default function DashboardCard({ label, value, icon, to, hint, tone, load
       {loading ? (
         <Skeleton className="h-9 w-16" />
       ) : (
-        <div className="text-3xl font-bold tracking-tight text-ink">{value}</div>
+        <div className="text-3xl font-bold tabular-nums tracking-tight text-ink">{value}</div>
       )}
       {hint && !loading && <div className="-mt-2 text-xs text-muted">{hint}</div>}
     </>
