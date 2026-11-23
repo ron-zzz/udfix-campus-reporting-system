@@ -3,14 +3,10 @@ import { loadJSON, saveJSON } from '../lib/storage';
 
 const ThemeContext = createContext(null);
 
-const prefersDark = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-
 // index.html applies the class before the first paint; this mirrors the same rule:
-// a saved choice wins, otherwise follow the operating system.
+// light by default, dark only once someone picks it with the theme toggle.
 function initialTheme() {
-  const stored = loadJSON('theme', null);
-  if (stored === 'dark' || stored === 'light') return stored;
-  return prefersDark() ? 'dark' : 'light';
+  return loadJSON('theme', null) === 'dark' ? 'dark' : 'light';
 }
 
 export function ThemeProvider({ children }) {
@@ -19,17 +15,6 @@ export function ThemeProvider({ children }) {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
-
-  // Until the user picks a theme, keep following OS changes.
-  useEffect(() => {
-    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
-    if (!media) return undefined;
-    const handleChange = (event) => {
-      if (loadJSON('theme', null) == null) setThemeState(event.matches ? 'dark' : 'light');
-    };
-    media.addEventListener?.('change', handleChange);
-    return () => media.removeEventListener?.('change', handleChange);
-  }, []);
 
   const setTheme = (value) => {
     saveJSON('theme', value);

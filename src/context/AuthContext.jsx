@@ -47,6 +47,7 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState('');
   const requestIdRef = useRef(0);
   const latestRequestRef = useRef(null); // the newest applySession call's promise
+  const lastAuthEventRef = useRef(null); // for the warning in finishSignIn
   const mountedRef = useRef(true);
 
   const loadProfile = useCallback(async (signedInUser) => {
@@ -134,6 +135,7 @@ export function AuthProvider({ children }) {
     // that's shown, so they're skipped.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'TOKEN_REFRESHED') return;
+      lastAuthEventRef.current = event;
       setTimeout(() => { applySession(session?.user || null).catch(() => {}); }, 0);
     });
 
@@ -167,7 +169,16 @@ export function AuthProvider({ children }) {
 
   const finishSignIn = async (signedInUser) => {
     try {
-      const state = await applySession(signedInUser);
+      let state = await applySession(signedInUser);
+      // An auth event handled during sign-in (a late one, or one from another tab) can leave
+      // the stored state signed out although this tab holds the new session. The sign-in
+      // page would then have nowhere to go and stay put. Check the live session once more.
+      if (!state.authUser) {
+        console.warn(`Sign-in was overtaken by a signed-out state (last auth event: ${lastAuthEventRef.current}). Checking the session again.`);
+        const { data } = await supabase.auth.getSession();
+        if (data.session?.user) state = await applySession(data.session.user);
+      }
+      if (!state.authUser) return { ok: false, error: 'You were signed out before sign-in finished. Please sign in again.' };
       return { ok: true, user: state.user, needsSecondFactor: Boolean(state.secondFactor) };
     } catch (error) {
       await supabase.auth.signOut().catch(() => {});

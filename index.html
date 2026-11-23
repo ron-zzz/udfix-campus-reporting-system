@@ -7,12 +7,12 @@
     <meta name="description" content="UD-Fix helps students report campus facility issues and track maintenance updates." />
     <title>UD-Fix | Campus Reporting</title>
     <script>
-      // Apply the saved (or system) theme before the first paint so dark-mode users don't see a light flash.
+      // Apply a saved dark-mode choice before the first paint so those users don't see a light flash.
+      // Light is the default; dark only applies once someone picks it.
       (function () {
         try {
           var stored = JSON.parse(localStorage.getItem('safesumbong:theme') || 'null');
-          var dark = stored === 'dark' || (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          if (dark) document.documentElement.classList.add('dark');
+          if (stored === 'dark') document.documentElement.classList.add('dark');
           var lang = JSON.parse(localStorage.getItem('safesumbong:language') || 'null');
           if (lang === 'fil') document.documentElement.lang = 'fil';
         } catch (error) {
