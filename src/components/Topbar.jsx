@@ -63,22 +63,21 @@ export default function Topbar({ onMenuClick, menuButtonRef, menuOpen = false })
           <Menu size={22} aria-hidden="true" />
         </button>
 
-        {role !== 'student' && (
-          <form role="search" onSubmit={submitSearch} className="hidden max-w-md flex-1 sm:block">
-            <label htmlFor="topbar-search" className="sr-only">{t('searchReports')}</label>
-            <div className="relative">
-              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-              <input
-                id="topbar-search"
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={t('searchPlaceholder')}
-                className="input rounded-2xl pl-9"
-              />
-            </div>
-          </form>
-        )}
+        {/* Admins search every report (Case Management); everyone else searches their own (My Reports). */}
+        <form role="search" onSubmit={submitSearch} className="hidden max-w-md flex-1 sm:block">
+          <label htmlFor="topbar-search" className="sr-only">{t('searchReports')}</label>
+          <div className="relative">
+            <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              id="topbar-search"
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={role === 'admin' ? t('searchPlaceholder') : t('searchYourReports')}
+              className="input rounded-2xl pl-9"
+            />
+          </div>
+        </form>
 
         <div className="ml-auto flex items-center gap-1">
           <LanguageToggle variant="ghost" />

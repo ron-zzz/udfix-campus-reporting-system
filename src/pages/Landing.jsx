@@ -2,15 +2,14 @@ import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
-  Send, MapPin, Check, CheckCircle2, FilePlus2, ListChecks, Wrench, Sparkles, BarChart3, Bell, EyeOff, Menu, X, ArrowRight, ArrowUpRight,
+  Send, Check, CheckCircle2, FilePlus2, ListChecks, Wrench, Sparkles, BarChart3, Bell, EyeOff, Menu, X, ArrowRight, ArrowUpRight,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
-import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
+import { useLanguage } from '../context/LanguageContext.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import LanguageToggle from '../components/LanguageToggle.jsx';
 import Logo from '../components/Logo.jsx';
-import SeverityBadge from '../components/SeverityBadge.jsx';
-import ProgressSteps from '../components/ProgressSteps.jsx';
+import TrackerDemo from '../components/TrackerDemo.jsx';
 import Collapse from '../components/Collapse.jsx';
 // Hero background: the De La Salle statue on campus (960 px for phones, 1920 px for laptops).
 import heroSmall from '../assets/campus-hero-960.jpg';
@@ -193,46 +192,7 @@ export default function Landing() {
                   {t('mockPeek')}
                 </span>
               </p>
-              <div
-                role="img"
-                aria-label={t('mockAlt')}
-                className="rounded-3xl border border-border bg-bg-card p-5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)] sm:p-6"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <span className="muted-label font-semibold">{t('mockRecentReport')}</span>
-                  <SeverityBadge severity="Severe" />
-                </div>
-                <div className="mt-4 flex items-start gap-3">
-                  <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-accent">
-                    <MapPin size={18} />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-display text-lg font-semibold leading-snug text-ink">{t('mockReportTitle')}</p>
-                    <p className="mt-0.5 text-sm text-muted">{t('mockReportPlace')}</p>
-                  </div>
-                </div>
-                <div className="mt-5 rounded-2xl border border-border bg-bg-soft/70 p-4">
-                  <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
-                    <Sparkles size={13} aria-hidden="true" /> {t('aiSuggestionTitle')}
-                  </p>
-                  <dl className="mt-3 space-y-2 text-sm">
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-muted">{t('category')}</dt>
-                      <dd className="font-medium text-ink">{translateOption('Safety Concern', t)}</dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-muted">{t('severity')}</dt>
-                      <dd><SeverityBadge severity="Severe" /></dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-muted">{t('confidence')}</dt>
-                      <dd className="font-semibold text-accent">{t('confidenceHigh')}</dd>
-                    </div>
-                  </dl>
-                </div>
-                <ProgressSteps status="In Progress" className="mt-5" />
-                <p className="mt-4 rounded-xl bg-bg-soft px-3 py-2.5 text-xs leading-relaxed text-muted">{t('mockNote')}</p>
-              </div>
+              <TrackerDemo />
             </motion.div>
           </div>
         </section>
@@ -240,7 +200,7 @@ export default function Landing() {
         <section id="how" className="border-y border-border bg-bg-soft/60 py-14 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 text-center sm:px-6">
             <span className="text-xs font-semibold uppercase tracking-wide text-accent">{t('navHow')}</span>
-            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight">{t('howTitle')}</h2>
+            <h2 className="mt-2 text-3xl font-bold">{t('howTitle')}</h2>
             <p className="mx-auto mt-3 max-w-2xl text-muted">{t('howBody')}</p>
             <motion.ol {...IN_VIEW} className="mt-9 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map(({ title, desc, icon: Icon }, index) => (
@@ -263,7 +223,7 @@ export default function Landing() {
           <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2">
             <div>
               <span className="text-xs font-semibold uppercase tracking-wide text-accent">{t('aboutEyebrow')}</span>
-              <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight">{t('aboutTitle')}</h2>
+              <h2 className="mt-2 text-3xl font-bold">{t('aboutTitle')}</h2>
               <p className="mt-4 text-muted">{t('aboutBody')}</p>
               <ul className="mt-5 space-y-2 text-sm">
                 {ABOUT_POINTS.map((key) => (
@@ -287,7 +247,7 @@ export default function Landing() {
         <section id="features" className="border-y border-border bg-bg-soft/60 py-16">
           <div className="mx-auto max-w-7xl px-4 text-center sm:px-6">
             <span className="text-xs font-semibold uppercase tracking-wide text-accent">{t('featuresEyebrow')}</span>
-            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight">{t('featuresTitle')}</h2>
+            <h2 className="mt-2 text-3xl font-bold">{t('featuresTitle')}</h2>
             <p className="mx-auto mt-3 max-w-2xl text-muted">{t('featuresBody')}</p>
             <motion.ul {...IN_VIEW} className="mt-9 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map(({ title, desc, icon: Icon }) => (
@@ -307,7 +267,7 @@ export default function Landing() {
 
         <section className="py-14 text-center">
           <div className="mx-auto max-w-2xl px-4">
-            <h2 className="mb-2 font-display text-3xl font-semibold tracking-tight">{t('ctaTitle')}</h2>
+            <h2 className="mb-2 text-2xl font-bold">{t('ctaTitle')}</h2>
             <p className="mb-6 text-muted">{t('ctaBody')}</p>
             <Link to={reportHref} className="btn btn-primary px-6 py-3 text-base">
               {t('reportConcern')} <Send size={16} aria-hidden="true" />
