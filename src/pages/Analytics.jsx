@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { CheckCircle2, Flag, Minus, ShieldAlert, TrendingDown, TrendingUp } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import DashboardCard from '../components/DashboardCard.jsx';
-import ChartCard, { HorizontalBars, SeverityDonut, MonthlyLine } from '../components/ChartCard.jsx';
+import ChartCard, { HorizontalBars, SeverityBreakdown, MonthlyLine } from '../components/ChartCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { normalizeSeverity } from '../lib/mockData';
 import { translateOption, useLanguage } from '../context/LanguageContext.jsx';
@@ -117,7 +117,7 @@ export default function Analytics() {
             height={260}
             summary={pendingBySeverity.map((row) => ({ label: row.name, value: row.value }))}
           >
-            <SeverityDonut data={pendingBySeverity} />
+            <SeverityBreakdown data={pendingBySeverity} />
           </ChartCard>
         </div>
       </section>
@@ -154,7 +154,7 @@ export default function Analytics() {
           height={260}
           summary={bySeverity.map((row) => ({ label: row.name, value: row.value }))}
         >
-          <SeverityDonut data={bySeverity} />
+          <SeverityBreakdown data={bySeverity} />
         </ChartCard>
 
         <section className="card p-5">

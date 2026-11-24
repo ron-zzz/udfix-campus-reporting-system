@@ -79,10 +79,13 @@ export default function VerifySignIn() {
       setError(result.error);
       return;
     }
-    if (result.user) {
-      addToast(t(result.user.role === 'admin' ? 'adminWelcomeToast' : 'welcomeToast'), 'success');
-      navigate(homePathFor(result.user.role), { replace: true });
+    if (!result.user) {
+      // The code was accepted, but the session still isn't past this step.
+      setError(t('signInNotFinished'));
+      return;
     }
+    addToast(t(result.user.role === 'admin' ? 'adminWelcomeToast' : 'welcomeToast'), 'success');
+    navigate(homePathFor(result.user.role), { replace: true });
   };
 
   // Email the code as soon as the email option is shown (once, even in StrictMode).

@@ -8,8 +8,10 @@ import LanguageToggle from './LanguageToggle.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import useDocumentTitle from '../lib/useDocumentTitle';
 import { fast } from '../lib/transitions';
-// Background for every sign-in screen: the creek and arched bridge on campus.
-import loginBg from '../assets/login-bg-1024.jpg';
+// Background for every sign-in screen: the statue in the campus plaza (same photo as the
+// landing page hero, so the browser usually has it cached already).
+import campusSmall from '../assets/campus-hero-960.jpg';
+import campusLarge from '../assets/campus-hero-1920.jpg';
 
 // Shared frame for the sign-in, code and password pages. `documentTitle` names the browser
 // tab when the heading doesn't (e.g. "Welcome to UD-Fix" → "Sign in").
@@ -25,12 +27,20 @@ export default function AuthShell({ title, subtitle, children, footer, documentT
   // shows behind it.
   return (
     <div className="relative isolate flex h-dvh flex-col overflow-y-auto text-ink [scrollbar-gutter:stable]">
-      {/* Fixed, so longer pages scroll over a still photo. Slightly blurred (scaled up so the
-          blur doesn't leave soft edges), partly desaturated and under a neutral dark tint, so
-          the photo stays in the background without making the page look green. */}
-      <div aria-hidden="true" className="fixed inset-0 -z-10">
-        <img src={loginBg} alt="" decoding="async" className="h-full w-full scale-105 object-cover blur-[3px] saturate-[.55]" />
-        <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/80 via-zinc-950/70 to-zinc-950/85" />
+      {/* Fixed, so longer pages scroll over a still photo. The photo stays sharp and in full
+          color under a dark green-black tint, with darker edges (a vignette) that pull the eye
+          to the card in the middle. */}
+      <div aria-hidden="true" className="fixed inset-0 -z-10 bg-[#0b1510]">
+        <img
+          src={campusLarge}
+          srcSet={`${campusSmall} 960w, ${campusLarge} 1920w`}
+          sizes="100vw"
+          alt=""
+          decoding="async"
+          className="h-full w-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-[#0b1510]/70" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(5,10,8,0.6)_100%)]" />
       </div>
       <header className="surface-dark flex items-center justify-between gap-3 p-4">
         <Link to="/" className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-white/90 transition hover:bg-white/10 hover:text-white">

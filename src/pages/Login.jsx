@@ -53,6 +53,10 @@ export default function Login() {
       navigate('/verify');
       return;
     }
+    if (!result.user) {
+      setErrors({ form: t('signInNotFinished') });
+      return;
+    }
     addToast(t(result.user.role === 'admin' ? 'adminWelcomeToast' : 'welcomeToast'), 'success');
     navigate(homePathFor(result.user.role));
   };

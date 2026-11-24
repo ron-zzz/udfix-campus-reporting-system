@@ -1,14 +1,16 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
-import { FileText, Clock, CheckCircle2, AlertTriangle, Copy, Wrench, ShieldAlert } from 'lucide-react';
+import { FileText, Clock, CheckCircle2, AlertTriangle, Copy, Wrench, ShieldAlert, ArrowRight } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import DashboardCard from '../components/DashboardCard.jsx';
 import ReportCard from '../components/ReportCard.jsx';
+import RecentReportCard from '../components/RecentReportCard.jsx';
+import { ReportListSkeleton } from '../components/Skeleton.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
 import { ReviewReason } from '../components/ReviewBadge.jsx';
 import EmptyState from '../components/EmptyState.jsx';
-import ChartCard, { HorizontalBars, SeverityDonut, MonthlyLine } from '../components/ChartCard.jsx';
+import ChartCard, { HorizontalBars, SeverityBreakdown, MonthlyLine } from '../components/ChartCard.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { normalizeSeverity, normalizeStatus } from '../lib/mockData';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
@@ -47,6 +49,8 @@ export default function AdminDashboard() {
   // Real monthly counts (this chart used to show hardcoded sample numbers).
   const monthly = useMemo(() => monthlyCounts(reports, lang), [reports, lang]);
 
+  // Reports arrive newest-first from the database.
+  const recentReports = reports.slice(0, 4);
   // Severe reports still waiting for repair; resolved ones no longer need attention.
   const severeReports = reports
     .filter((report) => normalizeSeverity(report.severity) === 'Severe' && normalizeStatus(report.status) !== 'Resolved')
@@ -143,6 +147,26 @@ export default function AdminDashboard() {
         />
       </div>
 
+      <section aria-labelledby="recent-reports-heading">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="recent-reports-heading" className="text-xl font-semibold">{t('recentReports')}</h2>
+          {recentReports.length > 0 && (
+            <Link to={reportsLink('admin')} className="link inline-flex items-center gap-1 text-sm">
+              {t('viewAll')} <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+        {loading ? (
+          <ReportListSkeleton count={4} label={t('loadingReports')} />
+        ) : recentReports.length === 0 ? (
+          <div className="card"><EmptyState compact icon={FileText} title={t('noReportsAtAll')} /></div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {recentReports.map((report) => <RecentReportCard key={report.id} report={report} />)}
+          </div>
+        )}
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-2">
         <ChartCard
           title={t('reportsByCategory')}
@@ -166,7 +190,7 @@ export default function AdminDashboard() {
           height={260}
           summary={bySeverity.map((row) => ({ label: row.name, value: row.value }))}
         >
-          <SeverityDonut data={bySeverity} />
+          <SeverityBreakdown data={bySeverity} />
         </ChartCard>
       </div>
 
