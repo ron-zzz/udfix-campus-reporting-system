@@ -1,19 +1,18 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
+import logoUrl from '../assets/logo.png';
 
-// One logo treatment everywhere: a white tile on dark green surfaces (inverted), a dark green tile elsewhere.
+// One logo treatment everywhere: the dark green seal always sits on a white tile,
+// so it stays visible on the green sidebar/header and in dark mode.
 export default function Logo({ to, href, inverted = false, subtitle, size = 'md', label = 'UD-Fix', className = '' }) {
   const small = size === 'sm';
   const content = (
     <>
       <span
         aria-hidden="true"
-        className={`flex shrink-0 items-center justify-center shadow-soft ${small ? 'h-8 w-8 rounded-lg' : 'h-10 w-10 rounded-xl'} ${
-          inverted ? 'bg-white text-brand-800' : 'bg-brand-800 text-white'
-        }`}
+        className={`flex shrink-0 items-center justify-center bg-white p-1 shadow-soft ${small ? 'h-9 rounded-lg' : 'h-11 rounded-xl'}`}
       >
-        <ShieldCheck size={small ? 16 : 20} />
+        <img src={logoUrl} alt="" width="240" height="151" className="h-full w-auto object-contain" />
       </span>
       <span className="leading-tight">
         <span className={`block font-bold tracking-tight ${small ? 'text-base' : 'text-lg'}`}>UD-Fix</span>
