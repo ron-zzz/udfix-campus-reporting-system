@@ -32,18 +32,16 @@ export default function StudentDashboard() {
   // Only the first load shows placeholders; later refreshes keep the current numbers on screen.
   const firstLoad = isLoading && reports.length === 0;
 
-  // One card per status, so the three numbers never overlap and each opens the matching list.
+  // One board cell per status, so the three numbers never overlap and each opens the matching list.
   const statusCards = [
-    { status: 'Under Review', label: t('statusUnderReview'), icon: <Search size={18} />, iconBg: 'bg-violet-500/15', iconColor: 'text-violet-700 dark:text-violet-300' },
-    { status: 'In Progress', label: t('statusInProgress'), icon: <Wrench size={18} />, iconBg: 'bg-sky-500/15', iconColor: 'text-info' },
-    { status: 'Resolved', label: t('statusResolved'), icon: <CheckCircle2 size={18} />, iconBg: 'bg-emerald-500/15', iconColor: 'text-success' },
+    { status: 'Under Review', label: t('statusUnderReview'), icon: <Search size={16} /> },
+    { status: 'In Progress', label: t('statusInProgress'), icon: <Wrench size={16} /> },
+    { status: 'Resolved', label: t('statusResolved'), icon: <CheckCircle2 size={16} /> },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        banner
-        eyebrow={t('overview')}
         title={firstName ? `${t('welcomeBackName')}, ${firstName}` : t('welcomeBackName')}
         documentTitle={t('dashboard')}
         subtitle={t('studentDashboardSubtitle')}
@@ -55,10 +53,7 @@ export default function StudentDashboard() {
       />
 
       {beingVerified.length > 0 && (
-        <section
-          aria-labelledby="being-verified-heading"
-          className="rounded-2xl border border-amber-500/40 border-l-4 border-l-amber-500 bg-amber-500/10 p-4 sm:p-5"
-        >
+        <section aria-labelledby="being-verified-heading" className="attention p-4 sm:p-5">
           <h2 id="being-verified-heading" className="flex items-center gap-2 font-semibold text-warning">
             <ShieldAlert size={18} aria-hidden="true" />
             {beingVerified.length === 1
@@ -71,9 +66,10 @@ export default function StudentDashboard() {
               <li key={report.id}>
                 <Link
                   to={`/reports/${report.id}`}
-                  className="block truncate rounded-xl bg-bg-card/70 px-3 py-2 text-sm text-ink transition hover:bg-bg-card"
+                  className="flex items-baseline gap-3 rounded-lg bg-bg-card/80 px-3 py-2 text-sm text-ink transition hover:bg-bg-card"
                 >
-                  <span className="font-mono text-xs text-accent">{report.id}</span> — {report.title}
+                  <span className="report-no shrink-0 text-accent">{report.id}</span>
+                  <span className="min-w-0 truncate">{report.title}</span>
                 </Link>
               </li>
             ))}
@@ -81,24 +77,22 @@ export default function StudentDashboard() {
         </section>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="status-board sm:grid-cols-3">
         {statusCards.map((card) => (
           <DashboardCard
             key={card.status}
             label={card.label}
             value={countByStatus(card.status)}
             icon={card.icon}
-            iconBg={card.iconBg}
-            iconColor={card.iconColor}
             loading={firstLoad}
             to={reportsLink('student', { status: card.status })}
           />
         ))}
       </div>
 
-      <section aria-labelledby="recent-reports-heading" className="card p-4 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="recent-reports-heading" className="text-xl font-semibold">{t('myRecentReports')}</h2>
+      <section aria-labelledby="recent-reports-heading">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="recent-reports-heading" className="font-display text-2xl font-semibold tracking-tight">{t('myRecentReports')}</h2>
           {mine.length > 0 && (
             <Link to="/report-tracking" className="link text-sm">{t('viewAllCount', { count: mine.length })}</Link>
           )}
@@ -106,12 +100,14 @@ export default function StudentDashboard() {
         {firstLoad ? (
           <ReportListSkeleton count={2} label={t('loadingReports')} className="flex flex-col gap-4" />
         ) : recentMine.length === 0 ? (
-          <EmptyState
-            icon={FilePlus2}
-            title={t('noReportsYetTitle')}
-            description={t('noReportsYetBody')}
-            action={<Link to="/submit-report" className="btn btn-primary">{t('submitFirstReport')}</Link>}
-          />
+          <div className="card">
+            <EmptyState
+              icon={FilePlus2}
+              title={t('noReportsYetTitle')}
+              description={t('noReportsYetBody')}
+              action={<Link to="/submit-report" className="btn btn-primary">{t('submitFirstReport')}</Link>}
+            />
+          </div>
         ) : (
           <div className="relative flex flex-col gap-4">
             <AnimatePresence mode="popLayout" initial={false}>
@@ -127,10 +123,10 @@ export default function StudentDashboard() {
         )}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section aria-labelledby="dashboard-notifications-heading" className="card p-4 sm:p-6">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h2 id="dashboard-notifications-heading" className="text-xl font-semibold">{t('notifications')}</h2>
+      <div className="grid gap-8 lg:grid-cols-2">
+        <section aria-labelledby="dashboard-notifications-heading">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
+            <h2 id="dashboard-notifications-heading" className="font-display text-2xl font-semibold tracking-tight">{t('notifications')}</h2>
             <div className="flex gap-3">
               {unreadNotifications.length > 0 && (
                 <button type="button" onClick={markAllNotificationsRead} className="link text-sm">{t('markAllRead')}</button>
@@ -140,7 +136,7 @@ export default function StudentDashboard() {
           </div>
           <AnimatePresence mode="wait" initial={false}>
             {unreadNotifications.length === 0 ? (
-              <motion.div key="empty" {...fade}>
+              <motion.div key="empty" {...fade} className="card">
                 <EmptyState compact icon={BellOff} title={t('noUnreadNotifications')} />
               </motion.div>
             ) : (
@@ -160,8 +156,8 @@ export default function StudentDashboard() {
           </AnimatePresence>
         </section>
 
-        <section aria-labelledby="tips-heading" className="card p-4 sm:p-6">
-          <h2 id="tips-heading" className="mb-3 text-xl font-semibold">{t('tipsAndHelp')}</h2>
+        <section aria-labelledby="tips-heading">
+          <h2 id="tips-heading" className="mb-3 font-display text-2xl font-semibold tracking-tight">{t('tipsAndHelp')}</h2>
           <ul className="list-disc space-y-2 pl-5 text-sm text-muted">
             <li>{t('submitReportAnswer')}</li>
             <li>{t('severityAnswer')}</li>

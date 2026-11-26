@@ -3,12 +3,12 @@ import { ShieldAlert } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import { reviewSummary } from '../lib/review';
 
-// Amber pill for reports pending staff review. Staff see "Needs review"; the reporter sees
-// the neutral "Being verified".
+// Safety-yellow badge for reports pending staff review. Staff see "Needs review"; the reporter
+// sees the neutral "Being verified".
 export default function ReviewBadge({ audience = 'staff', className = '' }) {
   const { t } = useLanguage();
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-semibold text-warning ${className}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-signal px-2 py-0.5 text-xs font-semibold text-signal-ink ${className}`}>
       <ShieldAlert size={12} aria-hidden="true" />
       {audience === 'student' ? t('reviewBadgeStudent') : t('needsReview')}
     </span>

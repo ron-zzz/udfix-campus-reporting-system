@@ -3,10 +3,10 @@ import { CheckCircle2, Info, AlertTriangle, XCircle, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext.jsx';
 
 const TONES = {
-  success: { Icon: CheckCircle2, icon: 'text-success', edge: 'border-l-emerald-500' },
-  info: { Icon: Info, icon: 'text-info', edge: 'border-l-sky-500' },
-  warning: { Icon: AlertTriangle, icon: 'text-warning', edge: 'border-l-amber-500' },
-  error: { Icon: XCircle, icon: 'text-danger', edge: 'border-l-red-500' },
+  success: { Icon: CheckCircle2, icon: 'text-success', edge: 'border-l-success' },
+  info: { Icon: Info, icon: 'text-info', edge: 'border-l-info' },
+  warning: { Icon: AlertTriangle, icon: 'text-warning', edge: 'border-l-signal' },
+  error: { Icon: XCircle, icon: 'text-danger', edge: 'border-l-danger' },
 };
 
 export default function Toast({ toast, onClose }) {

@@ -54,10 +54,12 @@ export default function AuthShell({ title, subtitle, children, footer, documentT
       <main className="flex flex-1 items-center justify-center px-4 pb-12">
         <div className="w-full max-w-md">
           <div className="surface-dark mb-8 flex justify-center text-white">
-            <Logo to="/" inverted label={t('logoHome')} />
+            <Logo to="/" label={t('logoHome')} />
           </div>
-          <div className="card p-6 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.45)] sm:p-8">
-            <h1 className="mb-1 text-2xl font-bold">{title}</h1>
+          {/* The card is cut like a repair tag: a punched hole at the top shows the dark photo. */}
+          <div className="card relative p-6 pt-12 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.45)] sm:p-8 sm:pt-14">
+            <span aria-hidden="true" className="absolute left-1/2 top-4 h-4 w-4 -translate-x-1/2 rounded-full border border-control bg-[#0b1510] shadow-inner sm:top-5" />
+            <h1 className="mb-1 font-display text-3xl font-semibold tracking-tight">{title}</h1>
             {/* Keyed by its text, so a new subtitle (e.g. after switching sign-in method) fades in. */}
             {subtitle && (
               <motion.p key={subtitle} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fast} className="mb-6 text-sm text-muted">

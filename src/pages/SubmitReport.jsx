@@ -34,9 +34,9 @@ const ROOM_ZONES = ['Classrooms', 'Faculty Rooms', 'Help Desk Room', 'Admin Room
 const SEVERITY_CHOICES = ['Mild', 'Concerning', 'Severe'];
 const SEVERITY_HINTS = { Mild: 'severityMildHint', Concerning: 'severityConcerningHint', Severe: 'severitySevereHint' };
 const SEVERITY_SELECTED = {
-  Mild: 'border-brand-500 bg-brand-500/10',
-  Concerning: 'border-amber-500 bg-amber-500/10',
-  Severe: 'border-red-500 bg-red-500/10',
+  Mild: 'border-[color:var(--chart-mild)] bg-info/10',
+  Concerning: 'border-[color:var(--chart-concerning)] bg-warning/10',
+  Severe: 'border-[color:var(--chart-severe)] bg-danger/10',
 };
 
 const buildInitialForm = () => ({
@@ -342,7 +342,7 @@ export default function SubmitReport() {
         </motion.span>
         <h1 className="mb-2 text-2xl font-bold">{t('reportSubmitted')}</h1>
         <p className="text-muted">
-          {t('reportId')}: <span className="font-mono font-semibold text-ink">{submitted.id}</span>
+          {t('reportId')}: <span className="report-no font-semibold text-ink">{submitted.id}</span>
         </p>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted">{t('reportSubmittedNext')}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -404,7 +404,7 @@ export default function SubmitReport() {
       <Collapse
         open={Boolean(restoredDraft)}
         role="status"
-        className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 text-sm"
+        className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-info/30 bg-info/10 p-4 text-sm"
       >
         <div className="flex min-w-0 items-start gap-2">
           <History size={16} className="mt-0.5 shrink-0 text-info" aria-hidden="true" />
@@ -578,7 +578,7 @@ export default function SubmitReport() {
                           data-invalid={errors.severity && index === 0 ? 'true' : undefined}
                           onClick={() => update({ severity })}
                           className={`rounded-xl border p-3 text-left transition ${
-                            selected ? SEVERITY_SELECTED[severity] : errors.severity ? 'border-red-500/50 hover:bg-bg-soft' : 'border-control hover:bg-bg-soft'
+                            selected ? SEVERITY_SELECTED[severity] : errors.severity ? 'border-danger/50 hover:bg-bg-soft' : 'border-control hover:bg-bg-soft'
                           }`}
                         >
                           <span className={`flex items-center gap-2 text-sm font-semibold ${SEVERITY_COLOR[severity].text}`}>
@@ -655,7 +655,7 @@ export default function SubmitReport() {
             {step === 3 && (
               <div className="space-y-4 text-sm">
                 {(categoryChanged || severityChanged) && (
-                  <p className="flex items-start gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-info">
+                  <p className="flex items-start gap-2 rounded-xl border border-info/30 bg-info/10 p-3 text-info">
                     <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {t('aiOverrideNote')}
                   </p>
                 )}

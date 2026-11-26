@@ -11,7 +11,7 @@ const ICONS = {
   info: [Info, 'text-info'],
   critical: [AlertTriangle, 'text-danger'],
   success: [CheckCircle2, 'text-success'],
-  warning: [Copy, 'text-pink-700 dark:text-pink-400'],
+  warning: [Copy, 'text-muted'],
 };
 
 // "anomaly" catches notifications created before the needs_review rename.
@@ -37,7 +37,7 @@ const NotificationItem = forwardRef(function NotificationItem({ notification, on
 
   const frame = compact
     ? `border-b border-border px-4 py-3 last:border-b-0 ${unread ? 'bg-brand-500/5' : ''}`
-    : `rounded-2xl border p-4 ${critical ? 'border-red-500/40 bg-red-500/5' : unread ? 'border-brand-600/50 bg-bg-card' : 'border-border bg-bg-card'}`;
+    : `rounded-2xl border p-4 ${critical ? 'border-danger/40 bg-danger/5' : unread ? 'border-brand-600/50 bg-bg-card' : 'border-border bg-bg-card'}`;
   const motionProps = compact ? {} : { layout: 'position', ...listItem };
 
   return (

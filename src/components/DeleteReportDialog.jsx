@@ -57,7 +57,7 @@ export default function DeleteReportDialog({ report, onClose, onStart, onFail, o
     >
       {report && (
         <div className="space-y-4">
-          <p className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-danger">
+          <p className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             {t('deleteReportBody', { title: report.title })}
           </p>

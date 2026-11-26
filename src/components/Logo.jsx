@@ -4,7 +4,7 @@ import logoUrl from '../assets/logo.png';
 
 // One logo treatment everywhere: the dark green seal always sits on a white tile,
 // so it stays visible on the green sidebar/header and in dark mode.
-export default function Logo({ to, href, inverted = false, subtitle, size = 'md', label = 'UD-Fix', className = '' }) {
+export default function Logo({ to, href, size = 'md', label = 'UD-Fix', className = '' }) {
   const small = size === 'sm';
   const content = (
     <>
@@ -14,14 +14,7 @@ export default function Logo({ to, href, inverted = false, subtitle, size = 'md'
       >
         <img src={logoUrl} alt="" width="240" height="151" className="h-full w-auto object-contain" />
       </span>
-      <span className="leading-tight">
-        <span className={`block font-bold tracking-tight ${small ? 'text-base' : 'text-lg'}`}>UD-Fix</span>
-        {subtitle && (
-          <span className={`block text-[11px] uppercase tracking-[0.14em] ${inverted ? 'text-brand-100 dark:text-brand-400' : 'text-muted'}`}>
-            {subtitle}
-          </span>
-        )}
-      </span>
+      <span className={`font-display font-semibold leading-tight tracking-tight ${small ? 'text-lg' : 'text-xl'}`}>UD-Fix</span>
     </>
   );
   const classes = `inline-flex items-center gap-3 rounded-xl ${className}`;

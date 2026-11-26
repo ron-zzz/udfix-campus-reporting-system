@@ -64,15 +64,13 @@ export default function Analytics() {
           <p className="mt-1 text-sm text-muted">{t('aiReviewSubtitle')}</p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="status-board sm:grid-cols-3">
           <DashboardCard
             loading={loading}
             label={t('needsReview')}
             value={review.pending}
             hint={t('pendingSplitHint', { underReview: review.pendingUnderReview, inProgress: review.pendingInProgress })}
-            icon={<ShieldAlert size={18} />}
-            iconBg="bg-amber-500/20"
-            iconColor="text-warning"
+            icon={<ShieldAlert size={16} />}
             tone={review.pending > 0 ? 'warning' : undefined}
             to={reportsLink('admin', { review: '1' })}
           />
@@ -81,17 +79,13 @@ export default function Analytics() {
             label={t('flaggedOverall')}
             value={review.flagged}
             hint={t('flaggedRateHint', { rate: review.rate })}
-            icon={<Flag size={18} />}
-            iconBg="bg-amber-500/15"
-            iconColor="text-warning"
+            icon={<Flag size={16} />}
           />
           <DashboardCard
             loading={loading}
             label={t('flaggedResolved')}
             value={review.flaggedResolved}
-            icon={<CheckCircle2 size={18} />}
-            iconBg="bg-emerald-500/15"
-            iconColor="text-success"
+            icon={<CheckCircle2 size={16} />}
             to={reportsLink('admin', { status: 'Resolved' })}
           />
         </div>

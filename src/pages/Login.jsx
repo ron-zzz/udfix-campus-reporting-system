@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Mail, Lock, ArrowRight, Smartphone } from 'lucide-react';
+import { Mail, Lock, Smartphone } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
@@ -271,7 +271,7 @@ export default function Login() {
           </div>
         </Collapse>
         <button disabled={isSubmitting || isSending} type="submit" className="btn btn-primary w-full">
-          {buttonLabel} <ArrowRight size={16} aria-hidden="true" />
+          {buttonLabel}
         </button>
       </form>
 

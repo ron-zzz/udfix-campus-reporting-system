@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Mail, CheckCircle2 } from 'lucide-react';
 import AuthShell from '../components/AuthShell.jsx';
 import { Field, Input, FormAlert } from '../components/Field.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -59,7 +59,7 @@ export default function ForgotPassword() {
             )}
           </Field>
           <button disabled={isSubmitting} type="submit" className="btn btn-primary w-full">
-            {isSubmitting ? t('sending') : t('sendResetLink')} <ArrowRight size={16} aria-hidden="true" />
+            {isSubmitting ? t('sending') : t('sendResetLink')}
           </button>
           <p className="text-center text-sm">
             <Link to="/login" className="link">{t('backToLogin')}</Link>

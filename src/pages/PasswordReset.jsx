@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Lock, ArrowRight } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import AuthShell from '../components/AuthShell.jsx';
 import { Field, PasswordInput, FormAlert } from '../components/Field.jsx';
 import CodeInput from '../components/CodeInput.jsx';
@@ -126,7 +126,7 @@ export default function PasswordReset({ mode = 'reset' }) {
           />
         )}
         <button disabled={isSubmitting} type="submit" className="btn btn-primary w-full">
-          {isSubmitting ? t('updating') : t(isInvite ? 'setPasswordButton' : 'updatePassword')} <ArrowRight size={16} aria-hidden="true" />
+          {isSubmitting ? t('updating') : t(isInvite ? 'setPasswordButton' : 'updatePassword')}
         </button>
       </form>
     </AuthShell>

@@ -85,7 +85,7 @@ function StaffActions({ report, canEditSeverity, onDelete }) {
         </button>
         {onDelete && (
           <div className="border-t border-border pt-4">
-            <button type="button" onClick={onDelete} className="btn w-full border border-red-500/40 text-danger hover:bg-red-500/10">
+            <button type="button" onClick={onDelete} className="btn w-full border border-danger/40 text-danger hover:bg-danger/10">
               <Trash2 size={16} aria-hidden="true" /> {t('deleteReport')}
             </button>
             <p className="field-hint">{t('deleteReportHint')}</p>
@@ -196,7 +196,7 @@ export default function ReportDetails() {
       </button>
 
       {staff && pendingReview && (
-        <div className="mb-4 rounded-xl border border-amber-500/40 border-l-4 border-l-amber-500 bg-amber-500/10 p-3 text-sm text-warning">
+        <div className="attention mb-4 p-3 text-sm text-warning">
           <div className="flex items-center gap-2 font-medium">
             <ShieldAlert size={16} aria-hidden="true" /> {t('aiNeedsStaffReviewBanner')}
           </div>
@@ -209,7 +209,7 @@ export default function ReportDetails() {
       )}
 
       {showStudentReview && (
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-amber-500/40 border-l-4 border-l-amber-500 bg-amber-500/10 p-3 text-sm">
+        <div className="attention mb-4 flex flex-wrap items-start justify-between gap-3 p-3 text-sm">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 font-medium text-warning">
               <ShieldAlert size={16} aria-hidden="true" /> {t('studentReviewTitle')}
@@ -225,7 +225,7 @@ export default function ReportDetails() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{report.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="font-mono text-sm text-muted">{report.id}</span>
+          <span className="report-no text-sm text-muted">{report.id}</span>
           <StatusBadge status={report.status} />
           <SeverityBadge severity={report.severity} />
           {staff && pendingReview && <ReviewBadge />}
@@ -272,7 +272,7 @@ export default function ReportDetails() {
                   <dd>
                     {duplicateTarget
                       ? <Link to={`/reports/${duplicateTarget.id}`} className="link">{duplicateTarget.id} · {duplicateTarget.title}</Link>
-                      : <span className="text-pink-700 dark:text-pink-400">{report.duplicateOf || t('underReviewShort')}</span>}
+                      : <span className="text-muted">{report.duplicateOf || t('underReviewShort')}</span>}
                   </dd>
                 </div>
               )}

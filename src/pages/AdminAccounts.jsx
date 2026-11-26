@@ -19,7 +19,7 @@ function StatusBadge({ status }) {
   const active = status === 'active';
   return (
     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-      active ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-warning'
+      active ? 'bg-success/15 text-success' : 'bg-signal/10 text-warning'
     }`}
     >
       {active ? t('accountActive') : t('accountInvited')}
@@ -30,7 +30,7 @@ function StatusBadge({ status }) {
 function AuthenticatorIcon() {
   const { t } = useLanguage();
   return (
-    <span title={t('usesAuthenticator')} className="ml-1.5 inline-flex align-middle text-emerald-600 dark:text-emerald-400">
+    <span title={t('usesAuthenticator')} className="ml-1.5 inline-flex align-middle text-success">
       <ShieldCheck size={14} aria-hidden="true" /><span className="sr-only">{t('usesAuthenticator')}</span>
     </span>
   );

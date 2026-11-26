@@ -2,34 +2,31 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Skeleton } from './Skeleton.jsx';
 
-const TONES = {
-  // Draws attention to a count that needs action (e.g. reports pending review).
-  warning: 'border-amber-500/50 border-l-4 border-l-amber-500 bg-amber-500/10',
-};
-
-// Stat tile. With `to`, the whole card links to the matching (pre-filtered) list.
-// While `loading`, a placeholder replaces the number so a misleading "0" never flashes.
-export default function DashboardCard({ label, value, icon, to, hint, tone, loading = false, iconBg = 'bg-brand-500/15', iconColor = 'text-accent', className = '' }) {
+// One count on a status board (put cells inside a `.status-board`). With `to`, the whole cell
+// links to the matching (pre-filtered) list. `tone="warning"` underlines it with hazard stripes,
+// for a count that needs action. While `loading`, a placeholder replaces the number so a
+// misleading "0" never flashes.
+export default function DashboardCard({ label, value, icon, to, hint, tone, loading = false, className = '' }) {
   const body = (
     <>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium text-muted">{label}</span>
-        <span aria-hidden="true" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${iconBg} ${iconColor}`}>
-          {icon}
-        </span>
-      </div>
+      <span className="flex items-center gap-2 text-sm font-medium text-muted">
+        {icon && <span aria-hidden="true" className="shrink-0">{icon}</span>}
+        {label}
+      </span>
       {loading ? (
-        <Skeleton className="h-9 w-16" />
+        <Skeleton className="h-10 w-16" />
       ) : (
-        <div className="text-3xl font-bold tabular-nums tracking-tight text-ink">{value}</div>
+        <span className="font-display text-4xl font-semibold leading-none tabular-nums text-ink">{value}</span>
       )}
-      {hint && !loading && <div className="-mt-2 text-xs text-muted">{hint}</div>}
+      {hint && !loading && <span className="text-xs text-muted">{hint}</span>}
+      {tone === 'warning' && !loading && <span aria-hidden="true" className="hazard absolute inset-x-0 bottom-0 h-1.5" />}
     </>
   );
-  const base = `soft-panel flex flex-col gap-4 p-5 ${(!loading && TONES[tone]) || ''} ${className}`;
+  const base = `relative flex flex-col gap-3 bg-bg-card p-4 sm:p-5 ${className}`;
 
   if (to) {
-    return <Link to={to} className={`${base} transition hover:-translate-y-0.5 hover:shadow-glow`}>{body}</Link>;
+    // The board clips its cells (overflow-hidden), so the focus ring is drawn inside the cell.
+    return <Link to={to} className={`${base} transition-colors hover:bg-bg-soft focus-visible:[outline-offset:-4px]`}>{body}</Link>;
   }
   return <div className={base}>{body}</div>;
 }

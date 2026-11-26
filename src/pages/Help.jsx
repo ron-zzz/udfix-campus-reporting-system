@@ -23,7 +23,7 @@ export default function Help() {
       <PageHeader title={t('helpAndSupport')} subtitle={t('helpSubtitle')} />
 
       {/* Emergency guidance comes first instead of being hidden in the FAQ list. */}
-      <section role="note" aria-labelledby={`${baseId}-emergency`} className="mb-6 flex items-start gap-3 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 sm:p-5">
+      <section role="note" aria-labelledby={`${baseId}-emergency`} className="mb-6 flex items-start gap-3 rounded-2xl border border-danger/40 bg-danger/10 p-4 sm:p-5">
         <Siren size={22} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" />
         <div>
           <h2 id={`${baseId}-emergency`} className="font-semibold text-danger">{t('emergencyTitle')}</h2>

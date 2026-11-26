@@ -138,13 +138,13 @@ function ResultCard({ assessment }) {
       </dl>
 
       {assessment.possibleDuplicate && (
-        <p className="mt-4 flex items-start gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-sm text-info">
+        <p className="mt-4 flex items-start gap-2 rounded-xl border border-info/30 bg-info/10 p-3 text-sm text-info">
           <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {t('similarReportExplain')}
         </p>
       )}
 
       {needsReview && (
-        <p className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-warning">
+        <p className="mt-4 flex items-start gap-2 rounded-xl border border-signal/60 bg-signal/10 p-3 text-sm text-warning">
           <ShieldAlert size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {t('aiNeedsReviewPlain')}
         </p>
       )}

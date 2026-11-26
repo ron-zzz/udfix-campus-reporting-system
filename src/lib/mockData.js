@@ -54,20 +54,24 @@ export const LANGUAGES = [
   { code: 'fil', label: 'Filipino' },
 ];
 
-// Severity renders as an outlined pill with a colored dot; status renders as a filled pill.
-// Different shapes keep the two badges distinguishable when they sit side by side.
-// Light-mode text uses 700-level steps so every badge passes 4.5:1 contrast.
+// Severity renders as a round outlined pill with a colored dot; status renders as a small
+// square-cornered tag. Different shapes keep the two badges distinguishable side by side.
+// Text uses the theme tones (text-info / -warning / -danger), which pass 4.5:1 on cards.
 // Mild is blue, not green: green already means the brand and "Resolved".
+// Dots and outlines use the chart colors (validated against the card in both themes), so a
+// severity looks the same in a badge and in a chart.
 export const SEVERITY_COLOR = {
-  Mild: { border: 'border-blue-500/50', text: 'text-blue-700 dark:text-blue-300', dot: 'bg-blue-500' },
-  Concerning: { border: 'border-amber-500/60', text: 'text-warning', dot: 'bg-amber-500' },
-  Severe: { border: 'border-red-500/60', text: 'text-danger', dot: 'bg-red-500' },
+  Mild: { border: 'border-[color:var(--chart-mild)]', text: 'text-info', dot: 'bg-[var(--chart-mild)]' },
+  Concerning: { border: 'border-[color:var(--chart-concerning)]', text: 'text-warning', dot: 'bg-[var(--chart-concerning)]' },
+  Severe: { border: 'border-[color:var(--chart-severe)]', text: 'text-danger', dot: 'bg-[var(--chart-severe)]' },
 };
 
+// One green, told apart by fill like a repair tag: outlined while it waits, tinted while the
+// repair is underway, solid once it's fixed. Every badge also names the status in words.
 export const STATUS_COLOR = {
-  'Under Review': { bg: 'bg-violet-500/15', text: 'text-violet-700 dark:text-violet-300' },
-  'In Progress': { bg: 'bg-sky-500/15', text: 'text-info' },
-  Resolved: { bg: 'bg-emerald-500/15', text: 'text-success' },
+  'Under Review': { bg: 'bg-transparent', border: 'border-control', text: 'text-ink' },
+  'In Progress': { bg: 'bg-brand-500/15', border: 'border-brand-500/40', text: 'text-accent' },
+  Resolved: { bg: 'bg-brand-700', border: 'border-brand-700', text: 'text-white' },
 };
 
 // Deterministic placeholder "photo" swatches — no broken image links, no external fetches.

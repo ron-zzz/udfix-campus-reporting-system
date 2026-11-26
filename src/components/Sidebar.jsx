@@ -3,7 +3,7 @@ import { NavLink, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
   LayoutGrid, FilePlus2, ListChecks, BarChart3, ArrowLeftCircle, ClipboardList, Bell, Settings,
-  HelpCircle, LogOut, X, ChevronRight, Users,
+  HelpCircle, LogOut, X, Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
@@ -32,23 +32,22 @@ const linksByRole = {
 };
 
 // `isolate` keeps the selected item's pill (-z-10) behind its own icon, label and badges.
-const itemClass = ({ isActive }) => `relative isolate flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-colors ${
+const itemClass = ({ isActive }) => `relative isolate flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
   isActive ? 'text-white' : 'text-brand-100 hover:bg-brand-700 hover:text-white dark:text-brand-400'
 }`;
 
-// The selected page's highlight: solid green fading into the sidebar, with a bright accent bar
-// on the left. It slides to the new item when the page changes (shared layoutId; instant when
-// the user prefers reduced motion, via MotionConfig in main.jsx). White text keeps at least
-// 4.65:1 contrast across the whole gradient.
+// The selected page's highlight: a solid green block with a safety-yellow tick on the left. It
+// slides to the new item when the page changes (shared layoutId; instant when the user prefers
+// reduced motion, via MotionConfig in main.jsx). White text on brand-600 is 4.75:1.
 function ActivePill({ layoutId }) {
   return (
     <motion.span
       layoutId={layoutId}
       aria-hidden="true"
       transition={spring}
-      className="absolute inset-0 -z-10 rounded-2xl bg-gradient-to-r from-brand-600 via-brand-600/80 to-brand-600/0 ring-1 ring-white/10"
+      className="absolute inset-0 -z-10 rounded-xl bg-brand-600 ring-1 ring-white/10"
     >
-      <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-brand-300" />
+      <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-sm bg-signal" />
     </motion.span>
   );
 }
@@ -69,7 +68,7 @@ export default function Sidebar({ onNavigate, onClose }) {
   return (
     <div className="surface-dark flex h-full flex-col bg-brand-800 text-white">
       <div className="flex h-20 items-center justify-between gap-3 border-b border-brand-700 px-5">
-        <Logo inverted />
+        <Logo />
         {onClose && (
           <button
             type="button"
@@ -92,7 +91,7 @@ export default function Sidebar({ onNavigate, onClose }) {
                 <Icon size={17} aria-hidden="true" />
                 <span className="flex-1">{t(label)}</span>
                 {showReview && pendingReview > 0 && (
-                  <span className="min-w-[1.25rem] rounded-full bg-amber-400 px-1.5 text-center text-xs font-semibold leading-5 text-amber-950">
+                  <span className="min-w-[1.25rem] rounded-full bg-signal px-1.5 text-center text-xs font-semibold leading-5 text-signal-ink">
                     {pendingReview > 99 ? '99+' : pendingReview}
                     <span className="sr-only"> {t('needReviewSr')}</span>
                   </span>
@@ -134,7 +133,7 @@ export default function Sidebar({ onNavigate, onClose }) {
               await signOut();
               if (onNavigate) onNavigate();
             }}
-            className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-red-200 transition hover:bg-brand-700 hover:text-red-100"
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-red-200 transition hover:bg-brand-700 hover:text-red-100"
           >
             <LogOut size={17} aria-hidden="true" /> {t('logout')}
           </button>
@@ -144,12 +143,9 @@ export default function Sidebar({ onNavigate, onClose }) {
       <Link
         to={accountPathFor(role, 'help')}
         onClick={onNavigate}
-        className="group m-3 mb-4 block rounded-2xl border border-brand-600 bg-brand-700 p-4 text-xs text-brand-50 shadow-soft transition hover:bg-brand-600"
+        className="m-3 mb-4 block rounded-xl border border-brand-600 bg-brand-700 p-4 text-xs text-brand-50 transition hover:bg-brand-600"
       >
-        <span className="mb-1 flex items-center justify-between font-semibold text-white">
-          {t('needHelp')}
-          <ChevronRight size={14} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
-        </span>
+        <span className="mb-1 block font-semibold text-white">{t('needHelp')}</span>
         <span className="text-brand-100 dark:text-brand-400">{t('needHelpDescription')}</span>
       </Link>
     </div>

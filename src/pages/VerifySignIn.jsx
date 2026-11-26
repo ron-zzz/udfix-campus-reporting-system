@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowRight, Mail, Smartphone } from 'lucide-react';
+import { Mail, Smartphone } from 'lucide-react';
 import AuthShell from '../components/AuthShell.jsx';
 import { FormAlert } from '../components/Field.jsx';
 import CodeInput from '../components/CodeInput.jsx';
@@ -151,7 +151,7 @@ export default function VerifySignIn() {
           autoFocus
         />
         <button disabled={isSubmitting} type="submit" className="btn btn-primary w-full">
-          {isSubmitting ? t('verifying') : t('verifyButton')} <ArrowRight size={16} aria-hidden="true" />
+          {isSubmitting ? t('verifying') : t('verifyButton')}
         </button>
       </form>
 

@@ -107,7 +107,7 @@ export default function Profile() {
           <button
             type="button"
             onClick={signOut}
-            className="btn mt-5 w-full border border-red-500/30 text-danger hover:bg-red-500/10"
+            className="btn mt-5 w-full border border-danger/30 text-danger hover:bg-danger/10"
           >
             <LogOut size={14} aria-hidden="true" /> {t('logout')}
           </button>

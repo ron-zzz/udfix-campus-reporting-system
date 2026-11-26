@@ -38,20 +38,27 @@ export default {
         success: 'rgb(var(--success-rgb) / <alpha-value>)',
         warning: 'rgb(var(--warning-rgb) / <alpha-value>)',
         danger: 'rgb(var(--danger-rgb) / <alpha-value>)',
+        // Safety yellow for things that need attention. A fill only, never text; `signal-ink`
+        // is the dark text and hazard-stripe color that goes on it, the same in both themes.
+        signal: {
+          DEFAULT: 'rgb(var(--signal-rgb) / <alpha-value>)',
+          ink: '#193629',
+        },
       },
       boxShadow: {
         soft: 'var(--shadow-soft)',
         glow: 'var(--shadow-glow)',
       },
+      // Tighter than Tailwind's soft defaults: tags and panels read as cut card, not bubbles.
       borderRadius: {
-        xl: '1rem',
-        '2xl': '1.35rem',
-        '3xl': '1.75rem',
+        xl: '0.625rem',
+        '2xl': '0.75rem',
+        '3xl': '1rem',
       },
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        // Landing page headings only; the app itself stays in Inter.
-        display: ['Fraunces', 'ui-serif', 'Georgia', 'serif'],
+        sans: ['Barlow', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        // Page titles, the hero headline, report numbers and counts.
+        display: ['"Barlow Semi Condensed"', 'Barlow', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
     },
   },

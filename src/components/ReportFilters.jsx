@@ -71,13 +71,13 @@ export default function ReportFilters({ filters, onChange, onClear, hasActiveFil
               onClick={() => onChange('review', !filters.review)}
               className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium transition ${
                 filters.review
-                  ? 'border-amber-500/50 bg-amber-500/10 text-warning'
+                  ? 'border-signal/60 bg-signal/10 text-warning'
                   : 'border-border text-muted hover:bg-bg-soft hover:text-ink'
               }`}
             >
               <ShieldAlert size={15} aria-hidden="true" />
               {t('needsReviewOnly')}
-              <span aria-hidden="true" className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${filters.review ? 'bg-amber-500' : 'bg-muted/80'}`}>
+              <span aria-hidden="true" className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${filters.review ? 'bg-signal' : 'bg-muted/80'}`}>
                 <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${filters.review ? 'translate-x-4' : ''}`} />
               </span>
             </button>

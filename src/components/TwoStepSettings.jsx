@@ -88,7 +88,7 @@ export default function TwoStepSettings() {
       <ul className="space-y-3 text-sm">
         <li className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-2"><Mail size={16} className="text-muted" aria-hidden="true" /> {t('emailCode')}</span>
-          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300">{t('alwaysOn')}</span>
+          <span className="rounded-md bg-success/15 px-2 py-0.5 text-xs text-success">{t('alwaysOn')}</span>
         </li>
         <li className="flex flex-wrap items-center justify-between gap-3">
           <span className="flex items-center gap-2"><Smartphone size={16} className="text-muted" aria-hidden="true" /> {t('authenticatorApp')}</span>
@@ -96,7 +96,7 @@ export default function TwoStepSettings() {
             <span className="text-xs text-muted">{t('loading')}</span>
           ) : factor ? (
             <span className="flex items-center gap-2">
-              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300">{t('authenticatorOn')}</span>
+              <span className="rounded-md bg-success/15 px-2 py-0.5 text-xs text-success">{t('authenticatorOn')}</span>
               {!isRemoving && (
                 <button type="button" onClick={() => { reset(); setIsRemoving(true); }} className="btn btn-sm btn-ghost text-danger">
                   {t('removeAuthenticator')}

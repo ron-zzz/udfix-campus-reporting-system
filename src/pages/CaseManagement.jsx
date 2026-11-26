@@ -139,7 +139,7 @@ export default function CaseManagement() {
   );
 
   const renderDuplicateBadge = (report) => report.isDuplicate && (
-    <span className="rounded-full bg-pink-500/15 px-2 py-0.5 text-xs text-pink-700 dark:text-pink-400">{t('possibleDuplicate')}</span>
+    <span className="rounded-md border border-control/60 px-2 py-0.5 text-xs text-muted">{t('possibleDuplicate')}</span>
   );
 
   // Same buttons in the table and in the phone cards. In the table they stay on one line, with
@@ -171,7 +171,7 @@ export default function CaseManagement() {
           type="button"
           onClick={() => setDeletingReport(report)}
           title={compact ? t('delete') : undefined}
-          className={`btn btn-sm border border-red-500/40 text-danger hover:bg-red-500/10 ${compact ? 'px-2' : ''}`}
+          className={`btn btn-sm border border-danger/40 text-danger hover:bg-danger/10 ${compact ? 'px-2' : ''}`}
         >
           <Trash2 size={14} aria-hidden="true" />
           <span className={compact ? 'sr-only' : ''}>{t('delete')}</span>
@@ -190,10 +190,10 @@ export default function CaseManagement() {
         return (
           <li
             key={report.id}
-            className={`card p-4 ${pending ? 'border-amber-500/60 border-l-4 border-l-amber-500 bg-amber-500/5' : urgent ? 'border-red-500/60 border-l-4 border-l-red-500' : ''}`}
+            className={`card p-4 ${pending ? 'attention' : urgent ? 'border-danger/60 border-l-4 border-l-danger' : ''}`}
           >
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-mono text-accent">{report.id}</span>
+              <span className="report-no text-accent">{report.id}</span>
               <StatusBadge status={report.status} />
               <SeverityBadge severity={report.severity} />
               {pending && <ReviewBadge />}
@@ -252,11 +252,11 @@ export default function CaseManagement() {
               // card's rounded corners don't clip it.
               <tr
                 key={report.id}
-                className={`border-b border-border last:border-0 hover:bg-bg-soft/40 ${pending ? 'bg-amber-500/5' : ''} ${urgent ? 'outline outline-1 -outline-offset-1 outline-red-500/60' : ''}`}
+                className={`border-b border-border last:border-0 hover:bg-bg-soft/40 ${pending ? 'bg-signal/5' : ''} ${urgent ? 'outline outline-1 -outline-offset-1 outline-danger/60' : ''}`}
               >
-                <td className={`p-4 ${pending ? 'border-l-4 border-l-amber-500' : urgent ? 'border-l-4 border-l-red-500' : ''}`}>
+                <td className={`p-4 ${pending ? 'border-l-4 border-l-signal' : urgent ? 'border-l-4 border-l-danger' : ''}`}>
                   <Link to={`/reports/${report.id}`} className="group block">
-                    <span className="block font-mono text-xs text-accent">{report.id}</span>
+                    <span className="report-no block text-sm text-accent">{report.id}</span>
                     <span className="block font-medium text-ink group-hover:underline">{report.title}</span>
                   </Link>
                   <span className="block text-xs text-muted">

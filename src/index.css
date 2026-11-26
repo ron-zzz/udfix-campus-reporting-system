@@ -4,11 +4,12 @@
 
 :root {
   color-scheme: light;
-  --bg-rgb: 237 245 238;
+  /* Concrete page, paper cards: neutral grays, so the green stays for actions and status. */
+  --bg-rgb: 238 241 239;
   --card-rgb: 255 255 255;
-  --soft-rgb: 226 239 228;
-  --elevated-rgb: 214 232 217;
-  --border-rgb: 201 221 206;
+  --soft-rgb: 230 235 232;
+  --elevated-rgb: 218 225 221;
+  --border-rgb: 208 217 212;
   --ink-rgb: 25 54 41;
   --muted-rgb: 84 106 93;
   /* Edges of form controls: at least 3:1 against cards and the page (WCAG 1.4.11). */
@@ -29,6 +30,8 @@
   --success-rgb: 4 120 87;
   --warning-rgb: 146 64 14;
   --danger-rgb: 185 28 28;
+  /* Safety yellow (bg-signal): fills and hazard stripes only, always under signal-ink text. */
+  --signal-rgb: 242 183 5;
   /* Chart marks, checked with the dataviz palette validator against light surfaces.
      Mild is blue so it isn't mistaken for the brand green or "Resolved". */
   --chart-primary: #008363;
@@ -36,14 +39,12 @@
   --chart-concerning: #d29a12;
   --chart-severe: #c53d3d;
   --surface-color: #ffffff;
-  --border-color: #c9ddce;
+  --border-color: #d0d9d4;
   --ink-color: #193629;
   --muted-color: #546a5d;
-  --page-top: #f5faf7;
-  --page-bottom: #eaf4ef;
-  --page-glow: rgba(0, 131, 99, 0.13);
-  --shadow-soft: 0 12px 30px rgba(24, 62, 40, 0.07);
-  --shadow-glow: 0 0 0 1px rgba(0, 131, 99, 0.14), 0 12px 30px rgba(0, 131, 99, 0.14);
+  /* Flat: surfaces are told apart by borders, not floating shadows. */
+  --shadow-soft: 0 1px 2px rgba(24, 62, 40, 0.06);
+  --shadow-glow: 0 0 0 3px rgba(0, 131, 99, 0.18);
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 150ms;
   --duration-base: 220ms;
@@ -74,6 +75,7 @@
   --success-rgb: 52 211 153;
   --warning-rgb: 251 191 36;
   --danger-rgb: 248 113 113;
+  --signal-rgb: 245 196 49;
   /* Dark-mode chart steps, validated against the dark card surface. */
   --chart-primary: #1d9b76;
   --chart-mild: #4f8fe0;
@@ -83,11 +85,8 @@
   --border-color: #304f40;
   --ink-color: #e8f4ed;
   --muted-color: #9db5a7;
-  --page-top: #0d211a;
-  --page-bottom: #081710;
-  --page-glow: rgba(0, 131, 99, 0.16);
-  --shadow-soft: 0 12px 30px rgba(0, 0, 0, 0.22);
-  --shadow-glow: 0 0 0 1px rgba(67, 170, 132, 0.2), 0 12px 30px rgba(0, 0, 0, 0.22);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-glow: 0 0 0 3px rgba(67, 170, 132, 0.25);
 }
 
 html, body, #root {
@@ -106,10 +105,7 @@ html {
 }
 
 body {
-  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  background:
-    radial-gradient(circle at 90% 0%, var(--page-glow), transparent 30rem),
-    linear-gradient(180deg, var(--page-top) 0%, var(--page-bottom) 100%);
+  background: rgb(var(--bg-rgb));
   color: var(--ink-color);
 }
 
@@ -163,29 +159,58 @@ input, select, textarea, button {
 }
 
 @layer components {
-  .soft-panel {
-    @apply bg-bg-card border border-border rounded-2xl shadow-soft;
-  }
-
-  .soft-panel-muted {
-    @apply bg-bg-soft border border-border rounded-2xl;
-  }
-
-  .section-title {
-    @apply text-lg font-semibold tracking-tight text-ink;
-  }
-
-  .muted-label {
-    @apply text-xs uppercase tracking-[0.14em] text-muted;
-  }
-
   .card {
     @apply rounded-2xl border border-border bg-bg-card;
   }
 
+  /* The repair tag: every report is drawn as a maintenance tag. A stub on the left holds the
+     punched hole and the report number; a dashed perforation separates it from the body. */
+  .tag {
+    @apply grid grid-cols-[3.75rem_minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-bg-card sm:grid-cols-[4.5rem_minmax(0,1fr)];
+  }
+
+  .tag-stub {
+    @apply relative flex flex-col items-center border-r border-dashed border-control/60 bg-bg-soft px-1 pb-3 pt-11 text-center;
+  }
+
+  /* The punched hole, filled with the page color so it reads as a hole through the tag. */
+  .tag-stub::before {
+    content: '';
+    @apply absolute left-1/2 top-5 h-3.5 w-3.5 -translate-x-1/2 rounded-full border border-control bg-bg;
+  }
+
+  .report-no {
+    @apply font-display tabular-nums;
+  }
+
+  /* Yellow and dark diagonal stripes, like hazard tape. Decorative: always next to words. */
+  .hazard {
+    background-image: repeating-linear-gradient(-45deg, rgb(var(--signal-rgb)) 0 6px, theme('colors.signal.ink') 6px 12px);
+  }
+
+  /* Count tiles sharing one frame. The 1px gaps show the border color, so the dividers stay
+     right however the cells wrap. Cells set their own bg-bg-card. */
+  .status-board {
+    @apply grid gap-px overflow-hidden rounded-xl border border-border bg-border;
+  }
+
+  /* Panels that need someone's attention (reports pending review): a strip of hazard stripes
+     down the left edge over a light yellow wash. The strip is painted under a transparent left
+     border, so the panel's own padding stays as the markup sets it. */
+  .attention {
+    @apply rounded-xl border border-signal/60;
+    border-left: 0.5rem solid transparent;
+    background-color: rgb(var(--signal-rgb) / 0.1);
+    background-image: repeating-linear-gradient(-45deg, rgb(var(--signal-rgb)) 0 6px, theme('colors.signal.ink') 6px 12px);
+    background-origin: border-box;
+    background-position: left top;
+    background-repeat: no-repeat;
+    background-size: 0.5rem 100%;
+  }
+
   /* Form controls */
   .input {
-    @apply block w-full rounded-xl border border-control bg-bg-card px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-red-500/70;
+    @apply block w-full rounded-xl border border-control bg-bg-card px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-danger/70;
   }
 
   .field-label {
