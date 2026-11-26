@@ -1,11 +1,13 @@
-// Admin Accounts page: list every account, and invite new DLSU-D accounts by email.
+// Admin Accounts page: list every account, and invite new accounts by email: DLSU-D
+// addresses for students, faculty and staff, any address for FMO admins.
 // An invite email (sent by Supabase through its SMTP settings) lets the person set their
-// own password at /set-password, which also proves the @dlsud.edu.ph address is real.
+// own password at /set-password, which also proves the address is real.
 import express from 'express';
 import { asyncHandler, getSupabaseAdmin, requireAdmin, requireUser, requireVerified } from './supabaseAdmin.js';
 
 const AFFILIATIONS = ['student', 'faculty', 'staff'];
 const DLSUD_EMAIL = /^[^\s@]+@dlsud\.edu\.ph$/;
+const ANY_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Where the invite link sends people. Supabase only accepts addresses in its Redirect
 // URLs list (Authentication → URL Configuration), otherwise it falls back to the Site URL.
@@ -62,23 +64,30 @@ accountsRouter.post('/', asyncHandler(async (req, res) => {
   const affiliation = AFFILIATIONS.includes(req.body?.affiliation) ? req.body.affiliation : 'student';
   const makeAdmin = req.body?.admin === true;
 
-  if (!DLSUD_EMAIL.test(email)) return res.status(400).json({ error: 'Use a DLSU-D email (ending in @dlsud.edu.ph).' });
+  if (makeAdmin ? !ANY_EMAIL.test(email) : !DLSUD_EMAIL.test(email)) {
+    return res.status(400).json({
+      error: makeAdmin ? 'Enter a valid email address.' : 'Use a DLSU-D email (ending in @dlsud.edu.ph). Only FMO admins can use another email.',
+    });
+  }
   if (!name || name.length > 120) return res.status(400).json({ error: "Enter the person's full name." });
 
   const db = getSupabaseAdmin();
-  const { data, error } = await db.auth.admin.inviteUserByEmail(email, {
+  // handle_new_user uses this row up: it lets the address through the DLSU-D-only rule and
+  // creates the account as an admin (migration admin_any_email).
+  if (makeAdmin) {
+    const { error: allowError } = await db.from('admin_invites').upsert({ email });
+    if (allowError) throw allowError;
+  }
+  const { error } = await db.auth.admin.inviteUserByEmail(email, {
     // handle_new_user copies these into the profile.
     data: { full_name: name, affiliation },
     redirectTo: setPasswordUrl(req),
   });
   if (error) {
+    // No account was created, so the row must not wait around for a later one.
+    if (makeAdmin) await db.from('admin_invites').delete().eq('email', email);
     const exists = /already been registered|already exists/i.test(error.message);
     return res.status(exists ? 409 : 400).json({ error: exists ? 'An account with this email already exists.' : error.message });
-  }
-
-  if (makeAdmin) {
-    const { error: roleError } = await db.from('profiles').update({ role: 'admin' }).eq('id', data.user.id);
-    if (roleError) throw roleError;
   }
   return res.status(201).json({ ok: true });
 }));

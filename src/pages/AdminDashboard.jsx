@@ -70,8 +70,8 @@ export default function AdminDashboard() {
       {needsReview.length > 0 && (
         <section aria-labelledby="needs-review-heading" className="attention p-4 sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 id="needs-review-heading" className="flex items-center gap-2 font-semibold text-warning">
-              <AlertTriangle size={18} aria-hidden="true" />
+            <h2 id="needs-review-heading" className="flex items-center gap-2 font-semibold text-ink">
+              <ShieldAlert size={18} aria-hidden="true" className="text-warning" />
               {needsReview.length === 1 ? t('aiSuggestionsNeedReviewOne') : t('aiSuggestionsNeedReviewMany', { count: needsReview.length })}
             </h2>
             <Link to={reportsLink('admin', { review: '1' })} className="link text-sm">{t('viewAllCount', { count: needsReview.length })}</Link>
@@ -81,10 +81,11 @@ export default function AdminDashboard() {
               <li key={report.id}>
                 <Link
                   to={`/reports/${report.id}`}
-                  className="flex items-center justify-between gap-3 rounded-lg bg-bg-card/80 px-3 py-2 text-sm transition hover:bg-bg-card"
+                  className="flex items-center justify-between gap-3 rounded-lg bg-bg-soft/70 px-3 py-2 text-sm transition hover:bg-bg-soft"
                 >
                   <span className="min-w-0">
-                    <span className="flex items-baseline gap-3 text-ink">
+                    {/* ID above the title on phones, so the title isn't cut down to a few letters. */}
+                    <span className="flex flex-col text-ink sm:flex-row sm:items-baseline sm:gap-3">
                       <span className="report-no shrink-0 text-accent">{report.id}</span>
                       <span className="min-w-0 truncate">{report.title}</span>
                     </span>
@@ -105,7 +106,6 @@ export default function AdminDashboard() {
           label={t('needsReview')}
           value={needsReview.length}
           icon={<ShieldAlert size={16} />}
-          tone={needsReview.length > 0 ? 'warning' : undefined}
           to={reportsLink('admin', { review: '1' })}
         />
         <DashboardCard
@@ -225,9 +225,10 @@ export default function AdminDashboard() {
                 const original = report.duplicateOf ? publicIdFor(report.duplicateOf) : null;
                 return (
                   <li key={report.id}>
+                    {/* Phones: "Duplicate of …" drops under the title instead of pushing the row past the card. */}
                     <Link
                       to={`/reports/${report.id}`}
-                      className="flex items-center justify-between gap-3 rounded-lg bg-bg-soft px-3 py-2 text-sm transition hover:bg-border/40"
+                      className="flex flex-col gap-0.5 rounded-lg bg-bg-soft px-3 py-2 text-sm transition hover:bg-border/40 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                     >
                       <span className="flex min-w-0 items-baseline gap-3">
                         <span className="report-no shrink-0 text-accent">{report.id}</span>

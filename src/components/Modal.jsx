@@ -77,7 +77,8 @@ export default function Modal({ open, onClose, title, children, footer, size = '
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: 4, transition: fast }}
             transition={base}
-            className={`flex max-h-[85vh] w-full ${WIDTHS[size] || WIDTHS.md} flex-col overflow-hidden rounded-2xl border border-border bg-bg-card text-ink shadow-soft focus-visible:outline-none`}
+            // dvh is the height actually visible, so iOS Safari's toolbar can't cover the footer; vh is the fallback.
+            className={`flex max-h-[85vh] w-full ${WIDTHS[size] || WIDTHS.md} flex-col overflow-hidden rounded-2xl border border-border bg-bg-card text-ink shadow-soft focus-visible:outline-none supports-[height:100dvh]:max-h-[85dvh]`}
           >
             <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
               <h2 id={titleId} className="text-lg font-semibold">{title}</h2>

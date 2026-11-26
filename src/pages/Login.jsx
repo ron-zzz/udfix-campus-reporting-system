@@ -10,7 +10,7 @@ import { Field, Input, PasswordInput, FormAlert } from '../components/Field.jsx'
 import CodeInput from '../components/CodeInput.jsx';
 import Collapse from '../components/Collapse.jsx';
 import RememberMe, { initialRememberMe } from '../components/RememberMe.jsx';
-import { isDlsudEmail } from '../lib/validation';
+import { isValidEmail } from '../lib/validation';
 import { homePathFor } from '../lib/roles';
 import { fade, spring } from '../lib/transitions';
 
@@ -64,7 +64,7 @@ export default function Login() {
   const submitPassword = async () => {
     const email = form.email.trim();
     const nextErrors = {};
-    if (!isDlsudEmail(email)) nextErrors.email = t('dlsudEmailOnly');
+    if (!isValidEmail(email)) nextErrors.email = t('enterValidEmail');
     if (!form.password) nextErrors.password = t('passwordRequired');
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
@@ -81,8 +81,8 @@ export default function Login() {
 
   const requestCode = async () => {
     const email = form.email.trim();
-    if (!isDlsudEmail(email)) {
-      setErrors({ email: t('dlsudEmailOnly') });
+    if (!isValidEmail(email)) {
+      setErrors({ email: t('enterValidEmail') });
       return;
     }
     setErrors({});
@@ -102,8 +102,8 @@ export default function Login() {
   // The emailed code (mode 'code') or the authenticator app's code (mode 'app').
   const submitCode = async (value) => {
     const digits = value.replace(/\D/g, '');
-    if (mode === 'app' && !isDlsudEmail(form.email.trim())) {
-      setErrors({ email: t('dlsudEmailOnly') });
+    if (mode === 'app' && !isValidEmail(form.email.trim())) {
+      setErrors({ email: t('enterValidEmail') });
       return;
     }
     if (digits.length !== 6) {

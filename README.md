@@ -64,8 +64,10 @@ npm run preview
 
 ### Sign-in and two-step verification
 
-Only DLSU-D accounts (`@dlsud.edu.ph`) can exist: the sign-in forms accept only
-those emails, and the database refuses any other domain.
+Student, faculty and staff accounts must be DLSU-D accounts (`@dlsud.edu.ph`). FMO
+admin accounts can use any email. The database refuses other domains unless an admin
+invited that address as an FMO admin on the **Accounts** page (migration
+`admin_any_email`).
 
 Signing in takes two steps: the password, then a 6-digit code. The code is
 emailed to the account's DLSU-D inbox, or comes from an authenticator app
@@ -110,8 +112,8 @@ on the **Accounts** page; they then sign in with the emailed code and can set it
 
 ### Adding accounts
 
-Admins invite people on the **Accounts** page (`/admin/accounts`): DLSU-D email,
-name, Student / Faculty / Staff, and optionally FMO admin. Supabase emails them a
+Admins invite people on the **Accounts** page (`/admin/accounts`): email (DLSU-D,
+or any address for an FMO admin), name, Student / Faculty / Staff, and optionally FMO admin. Supabase emails them a
 link to `/set-password`, where they choose their own password; opening the link
 also confirms the address. The page lists every account with its status
 (**Invited** until the invite is accepted, then **Active**), last sign-in and
@@ -320,7 +322,7 @@ classified). Stored evidence photos are unaffected.
 
 ## Completed pages
 1. Landing Page (hero, features, how it works, security/privacy, FAQ, footer)
-2. Login (one page for every account, admins included) and Forgot Password (DLSU-D emails only, show/hide password, Supabase Auth); no self-registration
+2. Login (one page for every account, admins included) and Forgot Password (show/hide password, Supabase Auth); no self-registration
    - Two-step sign-in (`/verify`): emailed code or authenticator app; invite links set a password at `/set-password`
 3. Student Dashboard
 4. Submit Report (4-step form: details → location/options → AI preview → review & submit)
@@ -333,7 +335,7 @@ classified). Stored evidence photos are unaffected.
 11. Analytics (top reported zones and categories, severity distribution, and monthly/category trends calculated from saved reports)
 12. Notifications (filter, mark as read / mark all as read)
 13. Profile & Settings (info, language, theme, notification toggles, change password, two-step verification, logout)
-14. Accounts (admin: invite DLSU-D accounts, see status, resend invites)
+14. Accounts (admin: invite DLSU-D accounts, or FMO admins with any email; see status, resend invites)
 15. Help page and 404 page
 
 ## Notes

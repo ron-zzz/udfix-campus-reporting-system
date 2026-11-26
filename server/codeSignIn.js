@@ -21,7 +21,9 @@ const RESEND_AFTER_MS = 60 * 1000;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_CODES_PER_WINDOW = 5; // per email address
 const MAX_APP_FAILURES = 5; // wrong authenticator codes per email address, per window
-const DLSUD_EMAIL = /^[^\s@]+@dlsud\.edu\.ph$/;
+// Any address: DLSU-D for most accounts, any domain for FMO admins (the database decides
+// which accounts can exist, and unknown addresses get the same answer as known ones).
+const VALID_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WRONG_APP_CODE = 'That code is not right. Check your authenticator app and try again.';
 
 export const codeSignInRouter = express.Router();
@@ -35,7 +37,7 @@ codeSignInRouter.post('/send', asyncHandler(async (req, res) => {
     return res.status(503).json({ error: 'Sign-in codes are not set up on the server (SMTP_USER, SMTP_PASS, SUPABASE_SERVICE_ROLE_KEY).' });
   }
   const email = String(req.body?.email || '').trim().toLowerCase();
-  if (!DLSUD_EMAIL.test(email)) return res.status(400).json({ error: 'Use a DLSU-D email (ending in @dlsud.edu.ph).' });
+  if (!VALID_EMAIL.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
 
   const now = Date.now();
   const { data: recent, error: recentError } = await db
@@ -116,7 +118,7 @@ codeSignInRouter.post('/authenticator', asyncHandler(async (req, res) => {
   if (!db) return res.status(503).json({ error: 'Account features are not set up on the server (SUPABASE_SERVICE_ROLE_KEY).' });
   const email = String(req.body?.email || '').trim().toLowerCase();
   const code = String(req.body?.code || '').replace(/\D/g, '');
-  if (!DLSUD_EMAIL.test(email)) return res.status(400).json({ error: 'Use a DLSU-D email (ending in @dlsud.edu.ph).' });
+  if (!VALID_EMAIL.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
   if (code.length !== 6) return res.status(400).json({ error: 'Enter the 6-digit code.' });
 
   const now = Date.now();

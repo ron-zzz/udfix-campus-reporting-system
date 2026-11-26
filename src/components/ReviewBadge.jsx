@@ -21,7 +21,7 @@ export function ReviewReason({ report, className = '', lines = 1 }) {
   const summary = reviewSummary(report, t);
   if (!summary) return null;
   return (
-    <p className={`${lines > 1 ? 'line-clamp-2' : 'truncate'} text-xs text-warning ${className}`} title={summary.text}>
+    <p className={`${lines > 1 ? 'line-clamp-2' : 'truncate'} text-xs text-muted ${className}`} title={summary.text}>
       {summary.text}
       {summary.extra > 0 && <span className="ml-1 font-semibold">{t('moreReasons', { count: summary.extra })}</span>}
     </p>

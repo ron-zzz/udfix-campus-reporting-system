@@ -329,7 +329,7 @@ export default function SubmitReport() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={base}
-        className="card mx-auto max-w-2xl p-8 text-center"
+        className="card max-w-3xl p-8 text-center"
       >
         <motion.span
           aria-hidden="true"
@@ -340,7 +340,7 @@ export default function SubmitReport() {
         >
           <CheckCircle2 size={32} />
         </motion.span>
-        <h1 className="mb-2 text-2xl font-bold">{t('reportSubmitted')}</h1>
+        <h1 className="mb-2 font-display text-3xl font-semibold tracking-tight">{t('reportSubmitted')}</h1>
         <p className="text-muted">
           {t('reportId')}: <span className="report-no font-semibold text-ink">{submitted.id}</span>
         </p>
@@ -398,7 +398,7 @@ export default function SubmitReport() {
   };
 
   return (
-    <div>
+    <div className="max-w-3xl">
       <PageHeader title={t('submitAReport')} subtitle={t('submitReportDescription')} />
 
       <Collapse
@@ -688,6 +688,7 @@ export default function SubmitReport() {
           </motion.div>
         </AnimatePresence>
 
+        {/* On phones the forward button fills the rest of the row: an easy thumb target. */}
         <div className="mt-6 flex justify-between gap-3">
           <button type="button" onClick={back} disabled={step === 0 || isSubmitting} className="btn btn-secondary">
             <ArrowLeft size={16} aria-hidden="true" /> {t('back')}
@@ -698,12 +699,12 @@ export default function SubmitReport() {
               type="button"
               onClick={next}
               disabled={step === 2 && (assessing || assessment?.possibleDuplicate == null)}
-              className="btn btn-primary"
+              className="btn btn-primary flex-1 sm:flex-none"
             >
               {t('continue')} <ArrowRight size={16} aria-hidden="true" />
             </button>
           ) : (
-            <button type="button" onClick={handleSubmit} disabled={isSubmitting} className="btn btn-primary">
+            <button type="button" onClick={handleSubmit} disabled={isSubmitting} className="btn btn-primary flex-1 sm:flex-none">
               {isSubmitting ? t('submitting') : t('submitReport')} <ArrowRight size={16} aria-hidden="true" />
             </button>
           )}

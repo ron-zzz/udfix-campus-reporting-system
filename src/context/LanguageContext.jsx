@@ -61,7 +61,7 @@ const STRINGS = {
     submitting: 'Submitting...', submitAnotherReport: 'Submit Another Report', reportSubmitted: 'Your report was submitted successfully.',
     reportId: 'Report ID', reportSubmitToast: 'Report {id} submitted successfully.',
     titleRequired: 'Please give your concern a title.', descriptionRequired: 'Please provide a description.', roomRequired: 'Please specify a room or area.',
-    clickToUpload: 'Click to upload a photo', imageFormatLimit: 'JPG, JPEG, and PNG', removeImage: 'Remove image',
+    clickToUpload: 'Add a photo', imageFormatLimit: 'JPG, JPEG, and PNG', removeImage: 'Remove image',
     analyzingWithAI: 'Analyzing your report with AI...', aiTemporarilyUnavailable: 'AI suggestions are temporarily unavailable. You can continue with review and submit the report manually for staff assessment.',
     aiAssessmentNLP: 'NLP Assessment', nlpModel: 'NLP model',
     generatedByNLP: 'Category and severity are predicted from the report text by the NLP model. Each score is calibrated and compared with its own review threshold. A clear photo can add supporting confidence to severity, but it is not required.',
@@ -151,7 +151,7 @@ const STRINGS = {
     floorFirst: '1st floor', floorSecond: '2nd floor',
 
     // Sign in and passwords (no registration: admins add accounts)
-    dlsudEmailOnly: 'Enter your DLSU-D email (ending in @dlsud.edu.ph).',
+    dlsudEmailOnly: 'Enter your DLSU-D email (ending in @dlsud.edu.ph).', enterValidEmail: 'Enter a valid email address.',
     accountsAddedByFmo: 'No account yet? Accounts are added by the FMO; ask them to add you.',
     loginTitle: 'Welcome to UD-Fix', loginSubtitle: 'Sign in with your account to continue.', emailAddress: 'Email address', password: 'Password',
     passwordPlaceholder: 'Enter your password', forgotPassword: 'Forgot password?', rememberMe: 'Remember me', signIn: 'Sign in', signingIn: 'Signing in…',
@@ -282,7 +282,7 @@ const STRINGS = {
 
     // Notifications, profile and help
     notificationsSubtitle: 'Stay updated on your reports and campus activity.', filterNotifications: 'Filter notifications',
-    filterUnread: 'Unread', filterUpdates: 'Updates', filterUrgent: 'Urgent', filterResolved: 'Resolved', filterDuplicates: 'Duplicates',
+    filterUnread: 'Unread', filterUpdates: 'Updates', filterUrgent: 'Urgent', filterComments: 'Comments', clearRead: 'Clear read',
     noNotificationsHere: 'No notifications here.',
     notificationSettingsDescription: 'Choose which notifications you receive. Changes save automatically.',
     statusUpdatesHint: 'When your report is submitted or its status changes.',
@@ -333,8 +333,9 @@ const STRINGS = {
     inviteExpiredTitle: 'Invite link expired', inviteExpiredSubtitle: 'Ask the FMO to send you a new invite.',
     setPasswordTitle: 'Set your password', setPasswordSubtitle: 'Choose a password for {email}. You\'ll use it with a code each time you sign in.',
     setPasswordButton: 'Set password',
-    accounts: 'Accounts', accountsSubtitle: 'Invite DLSU-D accounts and see who has access.',
-    inviteAccount: 'Invite someone', inviteAccountHint: 'They get an email at their DLSU-D address with a link to set their own password. Opening it proves the address is real.',
+    accounts: 'Accounts', accountsSubtitle: 'Invite accounts and see who has access.',
+    inviteAccount: 'Invite someone', inviteAccountHint: 'They get an email with a link to set their own password. Opening it proves the address is real.',
+    inviteEmailHint: 'Students, faculty and staff need a DLSU-D email. FMO admins can use any email.',
     nameRequired: 'Enter their full name.', accountLabel: 'Label', makeAdmin: 'FMO admin',
     makeAdminHint: 'Can manage every report and invite accounts.',
     sendInvite: 'Send invite', sendingInvite: 'Sending…', resendInvite: 'Resend invite', inviteSent: 'Invite sent to {email}.',
@@ -405,7 +406,7 @@ const STRINGS = {
     submitting: 'Isinusumite...', submitAnotherReport: 'Magsumite ng Iba Pang Ulat', reportSubmitted: 'Matagumpay na naisumite ang iyong ulat.',
     reportId: 'ID ng Ulat', reportSubmitToast: 'Matagumpay na naisumite ang ulat na {id}.',
     titleRequired: 'Maglagay ng pamagat para sa iyong isyu.', descriptionRequired: 'Maglagay ng deskripsyon.', roomRequired: 'Tukuyin ang silid o lugar.',
-    clickToUpload: 'I-click para mag-upload ng larawan', imageFormatLimit: 'JPG, JPEG, at PNG', removeImage: 'Alisin ang larawan',
+    clickToUpload: 'Magdagdag ng larawan', imageFormatLimit: 'JPG, JPEG, at PNG', removeImage: 'Alisin ang larawan',
     analyzingWithAI: 'Sinusuri ng AI ang iyong ulat...', aiTemporarilyUnavailable: 'Pansamantalang hindi available ang mga mungkahi ng AI. Maaari mong suriin at isumite ang ulat para masuri ng staff.',
     aiAssessmentNLP: 'Pagsusuri ng NLP', nlpModel: 'NLP model',
     generatedByNLP: 'Hinulaan ng NLP model ang kategorya at tindi mula sa teksto ng ulat. Naka-calibrate ang bawat score at inihahambing ito sa sarili nitong review threshold. Ang malinaw na larawan ay maaaring magdagdag ng kumpiyansa sa tindi, ngunit hindi ito kailangan.',
@@ -494,7 +495,7 @@ const STRINGS = {
     floorFirst: 'Unang palapag', floorSecond: 'Ikalawang palapag',
 
     // Sign in and passwords (no registration: admins add accounts)
-    dlsudEmailOnly: 'Ilagay ang iyong DLSU-D email (nagtatapos sa @dlsud.edu.ph).',
+    dlsudEmailOnly: 'Ilagay ang iyong DLSU-D email (nagtatapos sa @dlsud.edu.ph).', enterValidEmail: 'Maglagay ng wastong email address.',
     accountsAddedByFmo: 'Wala pang account? Ang FMO ang nagdaragdag ng mga account; hilingin sa kanila na idagdag ka.',
     loginTitle: 'Maligayang pagdating sa UD-Fix', loginSubtitle: 'Mag-sign in gamit ang iyong account para magpatuloy.', emailAddress: 'Email address', password: 'Password',
     passwordPlaceholder: 'Ilagay ang iyong password', forgotPassword: 'Nakalimutan ang password?', rememberMe: 'Tandaan ako', signIn: 'Mag-sign in', signingIn: 'Nagsa-sign in…',
@@ -629,7 +630,7 @@ const STRINGS = {
 
     // Notifications, profile and help
     notificationsSubtitle: 'Manatiling updated sa iyong mga ulat at aktibidad sa kampus.', filterNotifications: 'I-filter ang mga abiso',
-    filterUnread: 'Hindi pa nababasa', filterUpdates: 'Mga update', filterUrgent: 'Apurahan', filterResolved: 'Nalutas', filterDuplicates: 'Mga duplicate',
+    filterUnread: 'Hindi pa nababasa', filterUpdates: 'Mga update', filterUrgent: 'Apurahan', filterComments: 'Mga komento', clearRead: 'Burahin ang nabasa na',
     noNotificationsHere: 'Walang abiso rito.',
     notificationSettingsDescription: 'Piliin kung aling mga abiso ang matatanggap mo. Awtomatikong nase-save ang mga pagbabago.',
     statusUpdatesHint: 'Kapag naipasa ang iyong ulat o nagbago ang status nito.',
@@ -680,8 +681,9 @@ const STRINGS = {
     inviteExpiredTitle: 'Nag-expire na ang invite link', inviteExpiredSubtitle: 'Hilingin sa FMO na padalhan ka ng bagong invite.',
     setPasswordTitle: 'Itakda ang iyong password', setPasswordSubtitle: 'Pumili ng password para sa {email}. Gagamitin mo ito kasama ng code tuwing mag-sign in.',
     setPasswordButton: 'Itakda ang password',
-    accounts: 'Mga Account', accountsSubtitle: 'Mag-imbita ng DLSU-D account at tingnan kung sino ang may access.',
-    inviteAccount: 'Mag-imbita', inviteAccountHint: 'Makakatanggap sila ng email sa kanilang DLSU-D address na may link para magtakda ng sariling password. Pinatutunayan nito na totoo ang address.',
+    accounts: 'Mga Account', accountsSubtitle: 'Mag-imbita ng account at tingnan kung sino ang may access.',
+    inviteAccount: 'Mag-imbita', inviteAccountHint: 'Makakatanggap sila ng email na may link para magtakda ng sariling password. Pinatutunayan nito na totoo ang address.',
+    inviteEmailHint: 'Kailangan ng DLSU-D email ang mga estudyante, faculty at staff. Puwedeng gumamit ng kahit anong email ang mga FMO admin.',
     nameRequired: 'Ilagay ang kanilang buong pangalan.', accountLabel: 'Label', makeAdmin: 'FMO admin',
     makeAdminHint: 'Kayang pamahalaan ang lahat ng ulat at mag-imbita ng account.',
     sendInvite: 'Ipadala ang invite', sendingInvite: 'Ipinapadala…', resendInvite: 'Ipadala muli', inviteSent: 'Naipadala ang invite sa {email}.',

@@ -5,7 +5,7 @@ import AuthShell from '../components/AuthShell.jsx';
 import { Field, Input, FormAlert } from '../components/Field.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
-import { isDlsudEmail } from '../lib/validation';
+import { isValidEmail } from '../lib/validation';
 
 export default function ForgotPassword() {
   const { requestPasswordReset } = useAuth();
@@ -18,8 +18,8 @@ export default function ForgotPassword() {
 
   const submit = async (event) => {
     event.preventDefault();
-    if (!isDlsudEmail(email)) {
-      setError(t('dlsudEmailOnly'));
+    if (!isValidEmail(email)) {
+      setError(t('enterValidEmail'));
       return;
     }
     setError('');

@@ -21,7 +21,7 @@ export default function NotFound() {
       <span aria-hidden="true" className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-brand-500/15 text-accent">
         <ShieldAlert size={28} />
       </span>
-      <h1 className="mb-2 text-5xl font-extrabold">404</h1>
+      <h1 className="mb-2 font-display text-6xl font-semibold tracking-tight">404</h1>
       <p className="mb-6 max-w-md text-muted">{t('notFoundBody')}</p>
       <div className="flex flex-wrap justify-center gap-3">
         <Link to="/" className="btn btn-primary">{t('backToHome')}</Link>

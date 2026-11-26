@@ -1,7 +1,7 @@
-import React, { useEffect, useId, useState } from 'react';
-import { User, Lock, Bell, Globe, LogOut } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { User, Lock, Globe, LogOut } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
-import Switch from '../components/Switch.jsx';
+import NotificationSettings from '../components/NotificationSettings.jsx';
 import { Field, PasswordInput, FormAlert } from '../components/Field.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
@@ -13,28 +13,11 @@ import { accountLabel } from '../lib/roles';
 import TwoStepSettings from '../components/TwoStepSettings.jsx';
 import CodeInput from '../components/CodeInput.jsx';
 
-// Students get notifications about their own reports; admins get alerts about Severe reports.
-const NOTIFICATION_OPTIONS = [
-  { key: 'statusUpdates', label: 'reportStatusUpdates', hint: 'statusUpdatesHint', roles: ['student'] },
-  { key: 'comments', label: 'newComments', hint: 'commentsHint', roles: ['student'] },
-  { key: 'severeReports', label: 'criticalAlerts', hint: 'severeReportsHint', roles: ['admin'] },
-];
-
 export default function Profile() {
-  const { user, changePassword, updateNotificationPreference, passwordChangeNeedsAppCode, confirmAppCode } = useAuth();
+  const { user, changePassword, passwordChangeNeedsAppCode, confirmAppCode } = useAuth();
   const { lang, setLang, t } = useLanguage();
   const { addToast } = useToast();
   const signOut = useSignOut();
-  const notificationIds = useId();
-  const [savingPref, setSavingPref] = useState(null);
-  const notificationOptions = NOTIFICATION_OPTIONS.filter((option) => option.roles.includes(user?.role));
-
-  const togglePreference = async (key, value) => {
-    setSavingPref(key);
-    const result = await updateNotificationPreference(key, value);
-    setSavingPref(null);
-    if (!result.ok) addToast(t('notificationPreferenceFailed', { error: result.error }), 'error');
-  };
 
   const [pw, setPw] = useState({ current: '', next: '', confirm: '', code: '' });
   const [pwErrors, setPwErrors] = useState({});
@@ -142,33 +125,7 @@ export default function Profile() {
             </div>
           </section>
 
-          {notificationOptions.length > 0 && (
-            <section className="card p-5">
-              <h2 className="mb-1 flex items-center gap-2 font-semibold"><Bell size={16} className="text-accent" aria-hidden="true" /> {t('notificationSettings')}</h2>
-              <p className="mb-4 text-sm text-muted">{t('notificationSettingsDescription')}</p>
-              <ul className="space-y-4">
-                {notificationOptions.map(({ key, label, hint }) => {
-                  const labelId = `${notificationIds}-${key}-label`;
-                  const hintId = `${notificationIds}-${key}-hint`;
-                  return (
-                    <li key={key} className="flex items-center justify-between gap-4">
-                      <div>
-                        <div id={labelId} className="text-sm font-medium text-ink">{t(label)}</div>
-                        <div id={hintId} className="text-xs text-muted">{t(hint)}</div>
-                      </div>
-                      <Switch
-                        checked={user?.notificationPrefs?.[key] !== false}
-                        onChange={(value) => togglePreference(key, value)}
-                        labelledBy={labelId}
-                        describedBy={hintId}
-                        disabled={savingPref === key}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
+          <NotificationSettings />
 
           <section className="card p-5">
             <h2 className="mb-4 flex items-center gap-2 font-semibold"><Lock size={16} className="text-accent" aria-hidden="true" /> {t('changePassword')}</h2>

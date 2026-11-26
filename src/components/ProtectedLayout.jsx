@@ -51,14 +51,17 @@ export default function ProtectedLayout() {
           scrollbar appears or disappears, so the shell and fixed sidebar don't shift between pages. */}
       <div className="ml-[max(0px,calc((100vw_-_1600px)/2))] flex max-w-[1600px]">
         <aside className="hidden w-72 shrink-0 lg:block">
-          <div className="fixed h-screen w-72 border-r border-border">
+          {/* layoutScroll on the fixed containers: Motion then measures the sidebar's sliding
+              highlight against the window, not the page, so the scroll-to-top on each page change
+              (App.jsx) doesn't send it flying in from where the page was scrolled. */}
+          <motion.div layoutScroll className="fixed h-screen w-72 border-r border-border">
             <Sidebar />
-          </div>
+          </motion.div>
         </aside>
 
         <AnimatePresence>
           {drawerOpen && (
-            <div key="drawer" className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={t('mainNavigation')}>
+            <motion.div layoutScroll key="drawer" className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={t('mainNavigation')}>
               <motion.div
                 aria-hidden="true"
                 className="absolute inset-0 bg-black/60"
@@ -77,7 +80,7 @@ export default function ProtectedLayout() {
               >
                 <Sidebar onNavigate={() => setDrawerOpen(false)} onClose={() => setDrawerOpen(false)} />
               </motion.div>
-            </div>
+            </motion.div>
           )}
         </AnimatePresence>
 

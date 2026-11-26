@@ -476,6 +476,20 @@ export function ReportsProvider({ children }) {
     setNotifications((items) => items.map((item) => ({ ...item, read: true })));
   };
 
+  const clearReadNotifications = async () => {
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .delete()
+        .not('read_at', 'is', null);
+      if (error) throw error;
+    } catch (error) {
+      addToast(`Could not clear notifications: ${error.message}`, 'error');
+      return;
+    }
+    setNotifications((items) => items.filter((item) => !item.read));
+  };
+
   return (
     <ReportsContext.Provider
       value={{
@@ -493,6 +507,7 @@ export function ReportsProvider({ children }) {
         addComment,
         markNotificationRead,
         markAllNotificationsRead,
+        clearReadNotifications,
       }}
     >
       {children}

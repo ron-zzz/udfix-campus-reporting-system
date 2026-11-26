@@ -67,7 +67,8 @@ export default function Sidebar({ onNavigate, onClose }) {
 
   return (
     <div className="surface-dark flex h-full flex-col bg-brand-800 text-white">
-      <div className="flex h-20 items-center justify-between gap-3 border-b border-brand-700 px-5">
+      {/* Same height as the top bar, so their bottom borders meet in one line. */}
+      <div className="flex h-16 items-center justify-between gap-3 border-b border-brand-700 px-5">
         <Logo />
         {onClose && (
           <button

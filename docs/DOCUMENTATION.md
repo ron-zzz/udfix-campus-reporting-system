@@ -278,8 +278,8 @@ Reports already submitted keep the label the reporter had at the time.
 
 ### Adding accounts
 
-Only DLSU-D accounts (`@dlsud.edu.ph`) can exist: the sign-in forms accept only those emails, and the database
-refuses any other domain. Sign-ups are off (**Authentication → Sign In / Providers → Allow new users to sign up**),
+Student, faculty and staff accounts must be DLSU-D accounts (`@dlsud.edu.ph`); FMO admin accounts can use any email.
+The database refuses other domains unless an admin invited that address as an FMO admin (`admin_invites`). Sign-ups are off (**Authentication → Sign In / Providers → Allow new users to sign up**),
 so admins invite people on the **Accounts** page (`/admin/accounts`): email, name, label, and optionally FMO admin.
 Supabase emails them a link to `/set-password`, where they choose their own password; opening it confirms the
 address. The page lists every account (Invited / Active, last sign-in, authenticator app) and can resend invites.
@@ -640,7 +640,7 @@ photos and staff repair photos are told apart by who uploaded them.
 
 | When | What the database does |
 |---|---|
-| An account is added | Refuses emails outside `@dlsud.edu.ph`; creates the profile with the `student` role, the given name and label |
+| An account is added | Refuses emails outside `@dlsud.edu.ph` unless the address was invited as an FMO admin; creates the profile with the `student` role (`admin` for those invites), the given name and label |
 | A report is created | Copies the reporter's affiliation onto it, unless it's anonymous |
 | A report is created or its status changes | Records a status history entry and notifies the reporter |
 | A report is created as, or changed to, Severe | Notifies admins |
@@ -670,6 +670,7 @@ photos and staff repair photos are told apart by who uploaded them.
 | `20261126090000_second_sign_in_step` | Second sign-in step: code tables, `second_factor_ok()`, restrictive policies, guarded functions |
 | `20261127090000_sign_in_codes` | Signing in with an emailed code: `sign_in_code_requests` (rate limits), `sign_in_code_account()` |
 | `20261128090000_authenticator_sign_in` | Signing in with the authenticator code: `authenticator_sign_in_failures` (rate limits) |
+| `20261129090000_admin_any_email` | FMO admins can have any email: `admin_invites`, written by the API before an admin invite |
 
 ---
 

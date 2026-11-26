@@ -24,7 +24,8 @@ export default function StudentDashboard() {
   // Students only receive their own reports from the database; ownerId keeps the filter exact anyway.
   const mine = reports.filter((report) => (report.ownerId ? report.ownerId === user?.id : report.reporter === user?.name));
   const countByStatus = (status) => mine.filter((report) => report.status === status).length;
-  const recentMine = mine.slice(0, 3);
+  // Four, to fill the 2×2 grid on laptops.
+  const recentMine = mine.slice(0, 4);
   // The student's unresolved reports whose AI suggestion staff will double-check.
   const beingVerified = mine.filter(isPendingReview);
   const unreadNotifications = notifications.filter((notification) => !notification.read);
@@ -66,7 +67,7 @@ export default function StudentDashboard() {
               <li key={report.id}>
                 <Link
                   to={`/reports/${report.id}`}
-                  className="flex items-baseline gap-3 rounded-lg bg-bg-card/80 px-3 py-2 text-sm text-ink transition hover:bg-bg-card"
+                  className="flex items-baseline gap-3 rounded-lg bg-bg-soft/70 px-3 py-2 text-sm text-ink transition hover:bg-bg-soft"
                 >
                   <span className="report-no shrink-0 text-accent">{report.id}</span>
                   <span className="min-w-0 truncate">{report.title}</span>
@@ -77,7 +78,7 @@ export default function StudentDashboard() {
         </section>
       )}
 
-      <div className="status-board sm:grid-cols-3">
+      <div className="status-board grid-cols-3">
         {statusCards.map((card) => (
           <DashboardCard
             key={card.status}
@@ -98,7 +99,7 @@ export default function StudentDashboard() {
           )}
         </div>
         {firstLoad ? (
-          <ReportListSkeleton count={2} label={t('loadingReports')} className="flex flex-col gap-4" />
+          <ReportListSkeleton count={2} label={t('loadingReports')} className="grid gap-4 lg:grid-cols-2" />
         ) : recentMine.length === 0 ? (
           <div className="card">
             <EmptyState
@@ -109,7 +110,7 @@ export default function StudentDashboard() {
             />
           </div>
         ) : (
-          <div className="relative flex flex-col gap-4">
+          <div className="relative grid gap-4 lg:grid-cols-2">
             <AnimatePresence mode="popLayout" initial={false}>
               {recentMine.map((report) => (
                 <ReportCard

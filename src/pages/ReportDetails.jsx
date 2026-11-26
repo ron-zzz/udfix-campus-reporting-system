@@ -223,7 +223,7 @@ export default function ReportDetails() {
       )}
 
       <div className="mb-6">
-        <h1 className="text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{report.title}</h1>
+        <h1 className="font-display text-2xl font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] sm:text-3xl">{report.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className="report-no text-sm text-muted">{report.id}</span>
           <StatusBadge status={report.status} />

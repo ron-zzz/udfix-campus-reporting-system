@@ -10,7 +10,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useLanguage, translateOption } from '../context/LanguageContext.jsx';
 import { AFFILIATIONS, accountLabel, isStaff } from '../lib/roles';
-import { isDlsudEmail } from '../lib/validation';
+import { isDlsudEmail, isValidEmail } from '../lib/validation';
 
 const EMPTY_FORM = { email: '', name: '', affiliation: 'student', admin: false };
 
@@ -142,7 +142,10 @@ export default function AdminAccounts() {
   const invite = async (event) => {
     event.preventDefault();
     const nextErrors = {};
-    if (!isDlsudEmail(form.email)) nextErrors.email = t('dlsudEmailOnly');
+    // FMO admins may use any address; everyone else needs a DLSU-D one (the server and database check too).
+    if (form.admin ? !isValidEmail(form.email) : !isDlsudEmail(form.email)) {
+      nextErrors.email = t(form.admin ? 'enterValidEmail' : 'dlsudEmailOnly');
+    }
     if (!form.name.trim()) nextErrors.name = t('nameRequired');
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
@@ -208,7 +211,7 @@ export default function AdminAccounts() {
           <p className="mb-4 text-sm text-muted">{t('inviteAccountHint')}</p>
           <form onSubmit={invite} noValidate className="space-y-4">
             <FormAlert>{errors.form}</FormAlert>
-            <Field label={t('emailAddress')} error={errors.email}>
+            <Field label={t('emailAddress')} error={errors.email} hint={t('inviteEmailHint')}>
               {(props) => (
                 <Input {...props} icon={Mail} type="email" autoComplete="off" value={form.email}
                   onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="abc1234@dlsud.edu.ph" />
