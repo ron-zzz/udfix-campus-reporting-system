@@ -169,7 +169,8 @@ sumbong-kita/
 ├── docs/                       This document and the use-case diagrams (PlantUML)
 ├── out/docs/                   Rendered PNG images of the use-case diagrams
 ├── mock_model_calibrated.ipynb Notebook that trains and exports the NLP model
-├── udfix_reports_dataset_2000_with_zone.csv   Training dataset
+├── generate_reports_dataset.py Builds the training dataset below
+├── udfix_reports_dataset_2000_with_zone.csv   Training dataset (4,000 generated reports)
 ```
 
 ### `src/context/`
@@ -435,7 +436,7 @@ should look at; admins can always change the severity.
 
 ### Text model (NLP service)
 
-- **Two classifiers:** one for category (11 categories) and one for severity (Mild, Concerning, Severe). Both
+- **Two classifiers:** one for category (9 categories) and one for severity (Mild, Concerning, Severe). Both
   use TF-IDF features (words and character groups) with logistic regression.
 - **Input:** `Title: {title} Description: {description} Zone: {zone}`.
 - **Calibration:** each classifier's probabilities are adjusted with a temperature fitted during training
@@ -745,13 +746,16 @@ app.
 ## 13. Training the NLP model
 
 The model is trained with [`mock_model_calibrated.ipynb`](../mock_model_calibrated.ipynb) on
-`udfix_reports_dataset_2000_with_zone.csv`.
+`udfix_reports_dataset_2000_with_zone.csv`. Despite its name, the CSV holds 4,000 synthetic reports written by
+[`generate_reports_dataset.py`](../generate_reports_dataset.py) (standard library only, fixed seed). The
+script's docstring has the labeling rules; its constants set the category, severity and language mix. After
+changing either, run `python generate_reports_dataset.py`. Its self-checks fail if the shares drift from the
+targets or a filler sentence starts to predict the severity.
 
 1. Open the notebook in Google Colab, or locally with Jupyter.
-2. Use **scikit-learn 1.6.1**, the version the NLP service runs. In Colab: `!pip install scikit-learn==1.6.1`.
+2. Use **scikit-learn 1.6.1**, the version the NLP service runs. The notebook's first cell installs it.
    If you train with a different version, update the pin in `ml-service/requirements.txt` to match.
-3. In Colab, leave `DATA_PATH = None` and upload the CSV when asked. Locally, set
-   `DATA_PATH = "udfix_reports_dataset_2000_with_zone.csv"`.
+3. Locally, the notebook reads the CSV from the repo root (`DATA_PATH`). In Colab, it asks you to upload it.
 4. Run all cells. The notebook splits the data into training, calibration, validation and test sets, fits
    both classifiers, fits the temperatures on the calibration set and picks the review thresholds on the
    validation set.
