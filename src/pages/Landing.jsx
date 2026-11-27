@@ -18,6 +18,7 @@ import useDismiss from '../lib/useDismiss';
 import { homePathFor } from '../lib/roles';
 import { CATEGORIES } from '../lib/mockData';
 import { categoryIcon } from '../lib/categoryIcons';
+import { spring, slow } from '../lib/transitions';
 
 // Same order as the sections on the page.
 const NAV = [
@@ -33,6 +34,22 @@ const STEPS = [
   { title: 'stepResolveTitle', desc: 'stepResolveDesc', icon: Wrench },
   { title: 'stepConfirmTitle', desc: 'stepConfirmDesc', icon: CheckCircle2 },
 ];
+
+// The route draws in: each stop pops in, then its line runs on to the next stop.
+const STEP_GAP = 0.45; // seconds from one stop to the next
+const stopIn = {
+  hidden: { opacity: 0, scale: 0.5 },
+  show: (i) => ({ opacity: 1, scale: 1, transition: { ...spring, delay: i * STEP_GAP } }),
+};
+const textIn = {
+  hidden: { opacity: 0, y: 8 },
+  show: (i) => ({ opacity: 1, y: 0, transition: { ...slow, delay: i * STEP_GAP + 0.1 } }),
+};
+// Clipping from the right and the bottom at once reveals the line across on laptops and down on phones.
+const lineIn = {
+  hidden: { clipPath: 'inset(0 100% 100% 0)' },
+  show: (i) => ({ clipPath: 'inset(0 0% 0% 0)', transition: { duration: STEP_GAP - 0.15, ease: 'easeInOut', delay: i * STEP_GAP + 0.15 } }),
+};
 
 const FEATURES = [
   { title: 'featureQuickTitle', desc: 'featureQuickDesc', icon: FilePlus2 },
@@ -174,26 +191,41 @@ export default function Landing() {
             <h2 className={SECTION_TITLE}>{t('howTitle')}</h2>
             <p className="mt-3 max-w-2xl text-muted">{t('howBody')}</p>
             {/* The steps as stops on one route: a line runs down through them on phones and
-                across them on laptops. Numbered, because the order is the point. */}
-            <ol className="mt-10 grid gap-8 lg:grid-cols-4 lg:gap-6">
+                across them on laptops. Numbered, because the order is the point. The route
+                draws in once, the first time it scrolls into view. */}
+            <motion.ol
+              initial="hidden"
+              whileInView="show"
+              viewport={{ once: true, amount: 0.3 }}
+              className="mt-10 grid gap-8 lg:grid-cols-4 lg:gap-6"
+            >
               {STEPS.map(({ title, desc, icon: Icon }, index) => (
                 <li key={title} className="relative pl-14 lg:pl-0 lg:pt-14">
                   {index < STEPS.length - 1 && (
-                    <span
+                    <motion.span
+                      variants={lineIn}
+                      custom={index}
                       aria-hidden="true"
                       className="absolute -bottom-8 left-5 top-10 w-0.5 bg-brand-500/40 lg:-right-6 lg:bottom-auto lg:left-10 lg:top-5 lg:h-0.5 lg:w-auto"
                     />
                   )}
-                  <span aria-hidden="true" className="absolute left-0 top-0 flex h-10 w-10 items-center justify-center rounded-full bg-brand-600 font-display text-lg font-semibold text-white">
+                  <motion.span
+                    variants={stopIn}
+                    custom={index}
+                    aria-hidden="true"
+                    className="absolute left-0 top-0 flex h-10 w-10 items-center justify-center rounded-full bg-brand-600 font-display text-lg font-semibold text-white"
+                  >
                     {index + 1}
-                  </span>
-                  <h3 className="flex items-center gap-2 text-lg font-semibold">
-                    <Icon size={18} aria-hidden="true" className="shrink-0 text-accent" /> {t(title)}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted">{t(desc)}</p>
+                  </motion.span>
+                  <motion.div variants={textIn} custom={index}>
+                    <h3 className="flex items-center gap-2 text-lg font-semibold">
+                      <Icon size={18} aria-hidden="true" className="shrink-0 text-accent" /> {t(title)}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted">{t(desc)}</p>
+                  </motion.div>
                 </li>
               ))}
-            </ol>
+            </motion.ol>
           </div>
         </section>
 
