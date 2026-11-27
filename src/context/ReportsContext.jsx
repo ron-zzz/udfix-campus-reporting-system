@@ -1,6 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useAuth } from './AuthContext.jsx';
 import { useToast } from './ToastContext.jsx';
+import { useLanguage } from './LanguageContext.jsx';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { normalizeSeverity, normalizeStatus } from '../lib/mockData';
 import { computeImageHash } from '../lib/imageProcessing';
@@ -25,14 +26,6 @@ const REPORT_SELECT = `
 
 function mapDate(value) {
   return value ? value.slice(0, 10) : '';
-}
-
-function getErrorMessage(error, fallback) {
-  if (typeof error === 'string' && error.trim()) return error;
-  if (error && typeof error.message === 'string' && error.message.trim()) return error.message;
-  if (error && typeof error.details === 'string' && error.details.trim()) return error.details;
-  if (error && typeof error.hint === 'string' && error.hint.trim()) return error.hint;
-  return fallback;
 }
 
 async function mapReport(row) {
@@ -125,16 +118,22 @@ export function ReportsProvider({ children }) {
   const [reports, setReports] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const { t } = useLanguage();
+  // Only the newest refresh may write state, so a slow older response (e.g. the previous
+  // account's reports after a switch) can never overwrite newer data.
+  const refreshCount = useRef(0);
 
   const refresh = useCallback(async () => {
+    const call = ++refreshCount.current;
     if (!isSupabaseConfigured || !user?.id) {
       setReports([]);
       setNotifications([]);
+      setLoadError(false);
       setIsLoading(false);
-      return;
+      return [];
     }
 
-    setIsLoading(true);
     try {
       const [reportsResult, notificationsResult] = await Promise.all([
         supabase.from('reports').select(REPORT_SELECT).order('created_at', { ascending: false }),
@@ -148,25 +147,31 @@ export function ReportsProvider({ children }) {
       if (notificationsResult.error) throw notificationsResult.error;
 
       const mappedReports = await Promise.all((reportsResult.data || []).map(mapReport));
+      if (call !== refreshCount.current) return undefined;
       setReports(mappedReports);
       setNotifications((notificationsResult.data || []).map(mapNotification));
+      setLoadError(false);
       return mappedReports;
+    } catch (error) {
+      if (call === refreshCount.current) setLoadError(true);
+      throw error;
     } finally {
-      setIsLoading(false);
+      if (call === refreshCount.current) setIsLoading(false);
     }
   }, [user?.id]);
 
+  // Shows the loading skeleton again; used for the first load, an account switch and "Try again".
+  const reload = useCallback(() => {
+    setIsLoading(true);
+    return refresh().catch((error) => console.error('Unable to load report data:', error));
+  }, [refresh]);
+
   useEffect(() => {
-    let active = true;
-    refresh().catch((error) => {
-      console.error('Unable to load Supabase report data:', error);
-      if (active) {
-        setIsLoading(false);
-        addToast(`Could not load reports from Supabase: ${error.message}`, 'error');
-      }
-    });
-    return () => { active = false; };
-  }, [refresh, addToast]);
+    // A different account must never see the previous account's reports while loading.
+    setReports([]);
+    setNotifications([]);
+    reload();
+  }, [reload]);
 
   const addReport = async (report, imageFiles = []) => {
     if (!user?.id) throw new Error('You must be signed in to submit a report.');
@@ -199,18 +204,35 @@ export function ReportsProvider({ children }) {
       .single();
     if (error) throw error;
 
-    const imageUploadErrors = await uploadEvidenceFiles(created.id, imageFiles);
+    const failedFiles = [];
+    const imageUploadErrors = await uploadEvidenceFiles(created.id, imageFiles, failedFiles);
 
-    const latestReports = await refresh();
+    // The report is saved by now: a failed refresh must not look like a failed submit (a retry would file a duplicate).
+    let latestReports = [];
+    try {
+      latestReports = (await refresh()) || [];
+    } catch (refreshError) {
+      console.error('Report saved, but the report list could not be refreshed:', refreshError);
+    }
     return {
-      report: latestReports.find((item) => item.id === created.public_id),
+      report: latestReports.find((item) => item.id === created.public_id) || { id: created.public_id },
+      databaseId: created.id,
       imageUploadErrors,
+      failedFiles,
     };
   };
 
+  // Retries photos that failed when the report was filed. Resolves with the files that still failed.
+  const retryEvidenceUpload = async (reportDatabaseId, files) => {
+    const failedFiles = [];
+    const errors = await uploadEvidenceFiles(reportDatabaseId, files, failedFiles);
+    if (files.length > failedFiles.length) refresh().catch((error) => console.error('Photos uploaded, but refresh failed:', error));
+    return { errors, failedFiles };
+  };
+
   // Uploads photos to report-evidence/<report id>/ and records each one in report_images.
-  // Returns one error message per file that could not be saved.
-  const uploadEvidenceFiles = async (reportDatabaseId, files) => {
+  // Returns one error message per file that could not be saved; those files are also pushed onto `failedFiles`.
+  const uploadEvidenceFiles = async (reportDatabaseId, files, failedFiles = []) => {
     const errors = [];
     for (const file of files) {
       const mimeType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
@@ -246,7 +268,9 @@ export function ReportsProvider({ children }) {
           throw metadataError;
         }
       } catch (error) {
-        errors.push(error.message || 'Evidence upload failed.');
+        console.error('Evidence upload failed:', error);
+        failedFiles.push(file);
+        errors.push(t('photoUploadFailed'));
       }
     }
     return errors;
@@ -256,7 +280,7 @@ export function ReportsProvider({ children }) {
   const addRepairEvidence = async (publicId, files) => {
     const report = reports.find((item) => item.id === publicId);
     if (!report || !user?.id) {
-      return { ok: false, errors: ['Could not find the report or signed-in account for these photos.'] };
+      return { ok: false, errors: [t('photoUploadFailed')] };
     }
     if (!files.length) return { ok: true, errors: [] };
 
@@ -303,10 +327,10 @@ export function ReportsProvider({ children }) {
 
   const deleteOpenReport = async (report) => {
     if (user?.role !== 'student' || report.ownerId !== user.id || report.status === 'Resolved') {
-      return { ok: false, error: 'Only your own open reports can be deleted.' };
+      return { ok: false, error: t('deleteFailedFriendly') };
     }
     if (!supabase) {
-      return { ok: false, error: 'Supabase is not configured.' };
+      return { ok: false, error: t('deleteFailedFriendly') };
     }
 
     try {
@@ -315,10 +339,7 @@ export function ReportsProvider({ children }) {
       });
       if (error) throw error;
       if (!Array.isArray(evidencePaths)) {
-        return {
-          ok: false,
-          error: 'Supabase did not delete this report. Confirm the student-delete migration succeeded, and check that this account owns an open report.',
-        };
+        return { ok: false, error: t('deleteFailedFriendly') };
       }
 
       let evidenceCleanupFailed = false;
@@ -328,27 +349,24 @@ export function ReportsProvider({ children }) {
           .remove(evidencePaths);
         if (storageError) {
           evidenceCleanupFailed = true;
-          const message = getErrorMessage(storageError, 'The storage service returned no error details.');
           console.error('Report deleted, but evidence cleanup failed:', storageError);
-          addToast(`Report ${report.id} was deleted, but its evidence could not be fully removed: ${message}`, 'warning');
+          addToast(t('reportDeletedPhotosLeft', { id: report.id }), 'warning');
         }
       }
 
       try {
         await refresh();
       } catch (refreshError) {
-        const message = getErrorMessage(refreshError, 'The report list could not be refreshed.');
         console.error('Report deleted, but refresh failed:', refreshError);
-        addToast(`Report ${report.id} was deleted, but the list could not be refreshed: ${message}`, 'warning');
+        addToast(t('reportDeletedNotRefreshed', { id: report.id }), 'warning');
         return { ok: true };
       }
 
-      if (!evidenceCleanupFailed) addToast(`Report ${report.id} was deleted.`, 'success');
+      if (!evidenceCleanupFailed) addToast(t('reportDeletedToast', { id: report.id }), 'success');
       return { ok: true };
     } catch (error) {
-      const message = getErrorMessage(error, 'No error details were returned. Check the browser console and confirm the student-delete migration succeeded in Supabase.');
       console.error(`Could not delete report ${report.id}:`, error);
-      return { ok: false, error: message };
+      return { ok: false, error: t('deleteFailedFriendly') };
     }
   };
 
@@ -356,10 +374,10 @@ export function ReportsProvider({ children }) {
   // The database notifies the reporter (with the optional reason) and returns the photo paths to remove.
   const adminDeleteReport = async (report, reason = '') => {
     if (user?.role !== 'admin') {
-      return { ok: false, error: 'Only administrators can delete reports.' };
+      return { ok: false, error: t('deleteFailedFriendly') };
     }
     if (!supabase) {
-      return { ok: false, error: 'Supabase is not configured.' };
+      return { ok: false, error: t('deleteFailedFriendly') };
     }
 
     try {
@@ -369,17 +387,14 @@ export function ReportsProvider({ children }) {
       });
       if (error) throw error;
       if (!Array.isArray(evidencePaths)) {
-        return {
-          ok: false,
-          error: 'This report can no longer be deleted. Only reports that are still Under Review can be removed.',
-        };
+        return { ok: false, error: t('adminDeleteNotAllowed') };
       }
 
       if (evidencePaths.length) {
         const { error: storageError } = await supabase.storage.from('report-evidence').remove(evidencePaths);
         if (storageError) {
           console.error('Report deleted, but its photos could not be removed:', storageError);
-          addToast(`Report ${report.id} was deleted, but its photos could not be fully removed: ${getErrorMessage(storageError, 'No details returned.')}`, 'warning');
+          addToast(t('reportDeletedPhotosLeft', { id: report.id }), 'warning');
         }
       }
 
@@ -390,9 +405,8 @@ export function ReportsProvider({ children }) {
       }
       return { ok: true };
     } catch (error) {
-      const message = getErrorMessage(error, 'No error details were returned. Confirm the admin delete migration was applied in Supabase.');
       console.error(`Could not delete report ${report.id}:`, error);
-      return { ok: false, error: message };
+      return { ok: false, error: t('deleteFailedFriendly') };
     }
   };
 
@@ -409,23 +423,25 @@ export function ReportsProvider({ children }) {
         .single();
       if (error) throw error;
     } catch (error) {
-      addToast(`Could not update report ${id}: ${error.message}`, 'error');
+      console.error(`Could not update report ${id}:`, error);
+      addToast(t('couldNotUpdateReport', { id }), 'error');
       return false;
     }
 
     try {
       await refresh();
-      return true;
     } catch (refreshError) {
-      addToast(`Report was updated, but the list could not be refreshed: ${refreshError.message}`, 'error');
-      return false;
+      // The update is saved, so callers must not treat this as a failure and retry.
+      console.error('Report updated, but the list could not be refreshed:', refreshError);
+      addToast(t('savedNotRefreshed'), 'warning');
     }
+    return true;
   };
 
   const addComment = async (id, _author, text) => {
     const report = reports.find((item) => item.id === id);
     if (!report || !user?.id) {
-      addToast('Could not find the report or signed-in account for this comment.', 'error');
+      addToast(t('couldNotAddComment'), 'error');
       return false;
     }
     try {
@@ -436,16 +452,17 @@ export function ReportsProvider({ children }) {
       });
       if (error) throw error;
     } catch (error) {
-      addToast(`Could not add comment: ${error.message}`, 'error');
+      console.error('Could not add comment:', error);
+      addToast(t('couldNotAddComment'), 'error');
       return false;
     }
     try {
       await refresh();
-      return true;
     } catch (refreshError) {
-      addToast(`Comment was saved, but the report could not be refreshed: ${refreshError.message}`, 'error');
-      return false;
+      console.error('Comment saved, but the report could not be refreshed:', refreshError);
+      addToast(t('savedNotRefreshed'), 'warning');
     }
+    return true;
   };
 
   const markNotificationRead = async (id) => {
@@ -456,7 +473,8 @@ export function ReportsProvider({ children }) {
         .eq('id', id);
       if (error) throw error;
     } catch (error) {
-      addToast(`Could not update notification: ${error.message}`, 'error');
+      console.error('Notification update failed:', error);
+      addToast(t('couldNotUpdateNotification'), 'error');
       return;
     }
     setNotifications((items) => items.map((item) => item.id === id ? { ...item, read: true } : item));
@@ -470,7 +488,8 @@ export function ReportsProvider({ children }) {
         .is('read_at', null);
       if (error) throw error;
     } catch (error) {
-      addToast(`Could not update notifications: ${error.message}`, 'error');
+      console.error('Notification update failed:', error);
+      addToast(t('couldNotUpdateNotification'), 'error');
       return;
     }
     setNotifications((items) => items.map((item) => ({ ...item, read: true })));
@@ -484,7 +503,8 @@ export function ReportsProvider({ children }) {
         .not('read_at', 'is', null);
       if (error) throw error;
     } catch (error) {
-      addToast(`Could not clear notifications: ${error.message}`, 'error');
+      console.error('Notification update failed:', error);
+      addToast(t('couldNotUpdateNotification'), 'error');
       return;
     }
     setNotifications((items) => items.filter((item) => !item.read));
@@ -496,8 +516,11 @@ export function ReportsProvider({ children }) {
         reports,
         notifications,
         isLoading,
+        loadError,
         refresh,
+        reload,
         addReport,
+        retryEvidenceUpload,
         addRepairEvidence,
         checkDuplicate,
         checkPhotoReuse,
