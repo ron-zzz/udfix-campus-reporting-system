@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, ArrowLeft, Check, CheckCircle2, RotateCw, Eye, ListChecks, FilePlus2, Info, History, Pencil, X } from 'lucide-react';
+import { Check, RotateCw, Eye, ListChecks, FilePlus2, History, Pencil, X } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import FileUploader from '../components/FileUploader.jsx';
 import AIAssessmentCard from '../components/AIAssessmentCard.jsx';
@@ -33,11 +33,10 @@ const FLOORS = ['1st floor', '2nd floor'];
 const ROOM_ZONES = ['Classrooms', 'Faculty Rooms', 'Help Desk Room', 'Admin Rooms'];
 const SEVERITY_CHOICES = ['Mild', 'Concerning', 'Severe'];
 const SEVERITY_HINTS = { Mild: 'severityMildHint', Concerning: 'severityConcerningHint', Severe: 'severitySevereHint' };
-const SEVERITY_SELECTED = {
-  Mild: 'border-[color:var(--chart-mild)] bg-info/10',
-  Concerning: 'border-[color:var(--chart-concerning)] bg-warning/10',
-  Severe: 'border-[color:var(--chart-severe)] bg-danger/10',
-};
+// Selected is shown by a heavier border, a check mark and a fill, never by colour alone.
+const SEVERITY_SELECTED = 'border-ink bg-bg-soft ring-1 ring-ink';
+// An AI suggestion below its confidence threshold is never offered as a replacement.
+const LOW_CONFIDENCE = { category: ['low_category_confidence', 'low_confidence'], severity: ['low_severity_confidence', 'low_confidence'] };
 
 const buildInitialForm = () => ({
   title: '',
@@ -85,7 +84,7 @@ function withPhotoReuse(assessment, reusedPhotos) {
 
 export default function SubmitReport() {
   const { user } = useAuth();
-  const { addReport, checkDuplicate, checkPhotoReuse } = useReports();
+  const { addReport, retryEvidenceUpload, checkDuplicate, checkPhotoReuse } = useReports();
   const { addToast } = useToast();
   const { t } = useLanguage();
   const photoLabelId = useId();
@@ -94,6 +93,8 @@ export default function SubmitReport() {
   const severityErrorId = useId();
   const formRef = useRef(null);
   const stepHeadingRef = useRef(null);
+  const successHeadingRef = useRef(null);
+  const assessCall = useRef(0);
 
   const draftKey = draftKeyFor(user?.id);
   const [initialDraft] = useState(() => readDraft(draftKey));
@@ -111,6 +112,10 @@ export default function SubmitReport() {
   const [assessment, setAssessment] = useState(null);
   const [assessing, setAssessing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Per field: 'ai' when the reporter picked the AI's suggestion; anything else keeps the reporter's value.
+  const [aiChoice, setAiChoice] = useState({});
+  // Photos that failed to upload after the report was saved: { databaseId, images, retrying }.
+  const [pendingPhotos, setPendingPhotos] = useState(null);
 
   const update = (changes) => setForm((current) => ({ ...current, ...changes }));
   const roomEnabled = ROOM_ZONES.includes(form.zone);
@@ -184,8 +189,10 @@ export default function SubmitReport() {
   };
 
   const runAssessment = async () => {
+    const call = ++assessCall.current;
     setAssessing(true);
     setAssessment(null);
+    setAiChoice({});
     let result;
     try {
       const imageFiles = form.images.map((item) => item.file).filter(Boolean);
@@ -193,6 +200,7 @@ export default function SubmitReport() {
       // and the duplicate check below still runs so the reporter can continue.
       result = await getAIAssessment({ title: form.title, description: form.description, zone: form.zone, severity: form.severity }, imageFiles);
       const [possibleDuplicate, reusedPhotos] = await Promise.all([
+        // A failed check leaves possibleDuplicate null: the reporter can continue and staff review it at submit.
         checkDuplicate({
           title: form.title,
           description: form.description,
@@ -200,6 +208,9 @@ export default function SubmitReport() {
           zone: form.zone,
           floor: form.floor,
           room: form.room,
+        }).catch((error) => {
+          console.error('Duplicate check unavailable:', error);
+          return null;
         }),
         // Optional: a failed photo lookup must not stop the reporter from continuing.
         checkPhotoReuse(imageFiles).catch((error) => {
@@ -207,14 +218,20 @@ export default function SubmitReport() {
           return [];
         }),
       ]);
-      setAssessment(withPhotoReuse({ ...result, possibleDuplicate }, reusedPhotos));
+      if (call !== assessCall.current) return; // a newer run owns the result
+      setAssessment({
+        ...withPhotoReuse({ ...result, possibleDuplicate }, reusedPhotos),
+        ...(possibleDuplicate == null && { duplicateCheckError: true }),
+      });
     } catch (error) {
+      if (call !== assessCall.current) return;
+      console.error('AI preview failed:', error);
       setAssessment(result
         ? { ...result, possibleDuplicate: null, duplicateCheckError: true }
         : { unavailable: true, possibleDuplicate: null, duplicateCheckError: true });
-      addToast(t('duplicateCheckFailed').replace('{error}', error.message), 'error');
+      addToast(t('duplicateCheckFailed'), 'error');
     } finally {
-      setAssessing(false);
+      if (call === assessCall.current) setAssessing(false);
     }
   };
 
@@ -232,12 +249,18 @@ export default function SubmitReport() {
     setStep((current) => Math.max(current - 1, 0));
   };
 
-  // The AI's category and severity are what get saved when the assessment is available.
+  // The reporter's category and severity are saved unless they pick the AI's suggestion. The AI's
+  // own values stay in ai_assessment either way. A suggestion below threshold is not offered.
   const aiAvailable = Boolean(assessment && !assessment.unavailable);
-  const finalCategory = (aiAvailable && assessment.category) || form.category;
-  const finalSeverity = normalizeSeverity((aiAvailable && assessment.severity) || form.severity || 'Concerning');
-  const categoryChanged = aiAvailable && Boolean(assessment.category) && assessment.category !== form.category;
-  const severityChanged = aiAvailable && Boolean(assessment.severity) && form.severity !== '' && finalSeverity !== normalizeSeverity(form.severity);
+  const aiUsable = (field) => aiAvailable && Boolean(assessment[field])
+    && !(assessment.reviewReasons || []).some((reason) => LOW_CONFIDENCE[field].includes(reason.code));
+  const categoryChanged = aiUsable('category') && assessment.category !== form.category;
+  const severityChanged = aiUsable('severity') && form.severity !== ''
+    && normalizeSeverity(assessment.severity) !== normalizeSeverity(form.severity);
+  const finalCategory = categoryChanged && aiChoice.category === 'ai' ? assessment.category : form.category;
+  const finalSeverity = normalizeSeverity(
+    severityChanged && aiChoice.severity === 'ai' ? assessment.severity : form.severity || 'Concerning',
+  );
 
   const reset = () => {
     if (draftKey) removeSession(draftKey);
@@ -247,7 +270,14 @@ export default function SubmitReport() {
     setStep(0);
     setErrors({});
     setAssessment(null);
+    setAiChoice({});
+    dropPendingPhotos();
     setForm(buildInitialForm());
+  };
+
+  const dropPendingPhotos = () => {
+    pendingPhotos?.images.forEach((image) => URL.revokeObjectURL(image.url));
+    setPendingPhotos(null);
   };
 
   const startOver = () => {
@@ -261,6 +291,8 @@ export default function SubmitReport() {
     try {
       const imageFiles = form.images.map((item) => item.file).filter(Boolean);
       // Re-checked at submit time, in case another report was filed since the AI preview.
+      // If the check can't run the report still goes through, flagged for staff review.
+      let duplicateCheckFailed = false;
       const [textDuplicate, reusedPhotos] = await Promise.all([
         checkDuplicate({
           title: form.title,
@@ -269,15 +301,26 @@ export default function SubmitReport() {
           zone: form.zone,
           floor: form.floor,
           room: form.room,
+        }).catch((error) => {
+          console.error('Duplicate check unavailable:', error);
+          duplicateCheckFailed = true;
+          return null;
         }),
         checkPhotoReuse(imageFiles).catch((error) => {
           console.error('Reused-photo check unavailable:', error);
           return assessment?.reusedPhotos || [];
         }),
       ]);
-      const finalAssessment = aiAvailable
+      let finalAssessment = aiAvailable
         ? withPhotoReuse({ ...assessment, possibleDuplicate: textDuplicate }, reusedPhotos)
         : null;
+      if (duplicateCheckFailed && finalAssessment) {
+        finalAssessment = {
+          ...finalAssessment,
+          reviewReasons: [...finalAssessment.reviewReasons, { code: 'duplicate_check_failed' }],
+          needsReview: true,
+        };
+      }
       const isDuplicate = Boolean(textDuplicate || reusedPhotos.length);
       const result = await addReport({
         title: form.title.trim(),
@@ -294,18 +337,21 @@ export default function SubmitReport() {
         reporter: form.anonymous ? 'Anonymous' : user?.name || 'Reporter',
         aiConfidence: assessment?.confidence ?? null,
         isDuplicate,
-        needsReview: Boolean(finalAssessment?.needsReview),
+        needsReview: Boolean(finalAssessment?.needsReview || duplicateCheckFailed),
         aiAssessment: finalAssessment,
       }, imageFiles);
 
-      if (!result.report) throw new Error(t('reportSavedNotLoaded'));
       if (draftKey) removeSession(draftKey);
       setRestoredDraft(null);
-      form.images.forEach((image) => URL.revokeObjectURL(image.url));
+      // Photos that uploaded can go; the ones that failed stay so the reporter can retry them.
+      const failedImages = form.images.filter((image) => result.failedFiles.includes(image.file));
+      form.images.filter((image) => !failedImages.includes(image)).forEach((image) => URL.revokeObjectURL(image.url));
+      setPendingPhotos(failedImages.length ? { databaseId: result.databaseId, images: failedImages, retrying: false } : null);
       setForm(buildInitialForm());
       setStep(0);
       setErrors({});
       setAssessment(null);
+      setAiChoice({});
       setSubmitted(result.report);
       if (result.imageUploadErrors.length) {
         addToast(t('reportSavedImagesFailed', {
@@ -317,11 +363,31 @@ export default function SubmitReport() {
         addToast(t('reportSubmitToast').replace('{id}', result.report.id), 'success');
       }
     } catch (error) {
-      addToast(t('submitFailed', { error: error.message }), 'error');
+      console.error('Report submit failed:', error);
+      addToast(t('submitFailedFriendly'), 'error');
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const retryPhotos = async () => {
+    if (!pendingPhotos || pendingPhotos.retrying) return;
+    setPendingPhotos({ ...pendingPhotos, retrying: true });
+    const { failedFiles } = await retryEvidenceUpload(pendingPhotos.databaseId, pendingPhotos.images.map((image) => image.file));
+    const stillFailed = pendingPhotos.images.filter((image) => failedFiles.includes(image.file));
+    pendingPhotos.images.filter((image) => !stillFailed.includes(image)).forEach((image) => URL.revokeObjectURL(image.url));
+    if (stillFailed.length) {
+      setPendingPhotos({ ...pendingPhotos, images: stillFailed, retrying: false });
+    } else {
+      setPendingPhotos(null);
+      addToast(t('photosUploadedNow'), 'success');
+    }
+  };
+
+  // Move focus to the success heading so screen-reader users hear the result.
+  useEffect(() => {
+    if (submitted) successHeadingRef.current?.focus();
+  }, [submitted]);
 
   if (submitted) {
     return (
@@ -331,20 +397,19 @@ export default function SubmitReport() {
         transition={base}
         className="card max-w-3xl p-8 text-center"
       >
-        <motion.span
-          aria-hidden="true"
-          initial={{ opacity: 0, scale: 0.5 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ type: 'spring', bounce: 0.3, visualDuration: 0.4, delay: 0.1 }}
-          className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-brand-500/15 text-accent"
-        >
-          <CheckCircle2 size={32} />
-        </motion.span>
-        <h1 className="mb-2 font-display text-3xl font-semibold tracking-tight">{t('reportSubmitted')}</h1>
+        <h1 ref={successHeadingRef} tabIndex={-1} className="mb-2 font-display text-3xl font-semibold tracking-tight focus:outline-none">{t('reportSubmitted')}</h1>
         <p className="text-muted">
           {t('reportId')}: <span className="report-no font-semibold text-ink">{submitted.id}</span>
         </p>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted">{t('reportSubmittedNext')}</p>
+        {pendingPhotos && (
+          <div role="alert" className="attention mx-auto p-3 pl-4 mt-4 max-w-md text-left text-sm">
+            <p>{t('photosNotUploaded', { count: pendingPhotos.images.length })}</p>
+            <button type="button" onClick={retryPhotos} disabled={pendingPhotos.retrying} className="btn btn-sm btn-secondary mt-2">
+              {t('retryPhotoUpload')}
+            </button>
+          </div>
+        )}
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link to={`/reports/${submitted.id}`} className="btn btn-primary">
             <Eye size={16} aria-hidden="true" /> {t('viewReport')}
@@ -370,7 +435,7 @@ export default function SubmitReport() {
       rows: [
         [t('concernTitleLabel'), form.title],
         [t('description'), <span className="whitespace-pre-line">{form.description}</span>],
-        [t('category'), translateOption(finalCategory, t), categoryChanged ? t('aiSuggestedYouChose', { value: translateOption(form.category, t) }) : null],
+        [t('category'), translateOption(finalCategory, t), null],
         [t('uploadedPhoto'), form.images.length ? `${form.images.length} ${t('attached')}` : t('none')],
       ],
     },
@@ -381,7 +446,7 @@ export default function SubmitReport() {
         [t('floor'), form.floor ? translateOption(form.floor, t) : t('notSpecified')],
         [t('roomNumberOrArea'), form.room || t('notSpecified')],
         [t('additionalLocationDetails'), form.locationDetails || t('none')],
-        [t('severity'), <SeverityBadge severity={finalSeverity} />, severityChanged ? t('aiSuggestedYouChose', { value: translateOption(form.severity, t) }) : null],
+        [t('severity'), <SeverityBadge severity={finalSeverity} />, null],
         [t('anonymousReporting'), form.anonymous ? t('yes') : t('no')],
       ],
     },
@@ -488,6 +553,7 @@ export default function SubmitReport() {
                     <textarea
                       {...props}
                       rows={5}
+                      maxLength={10000}
                       value={form.description}
                       onChange={(event) => update({ description: event.target.value })}
                       placeholder={t('reportDescriptionPlaceholder')}
@@ -510,11 +576,12 @@ export default function SubmitReport() {
                           aria-pressed={selected}
                           onClick={() => update({ category })}
                           className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition ${
-                            selected ? 'border-brand-500 bg-brand-500/10 font-medium text-accent' : 'border-control text-muted hover:bg-bg-soft hover:text-ink'
+                            selected ? 'border-ink bg-signal font-semibold text-signal-ink' : 'border-control text-muted hover:bg-bg-soft hover:text-ink'
                           }`}
                         >
                           <Icon size={16} aria-hidden="true" className="shrink-0" />
-                          <span className="min-w-0">{translateOption(category, t)}</span>
+                          <span className="min-w-0 flex-1">{translateOption(category, t)}</span>
+                          {selected && <Check size={16} aria-hidden="true" className="shrink-0" />}
                         </button>
                       );
                     })}
@@ -578,12 +645,13 @@ export default function SubmitReport() {
                           data-invalid={errors.severity && index === 0 ? 'true' : undefined}
                           onClick={() => update({ severity })}
                           className={`rounded-xl border p-3 text-left transition ${
-                            selected ? SEVERITY_SELECTED[severity] : errors.severity ? 'border-danger/50 hover:bg-bg-soft' : 'border-control hover:bg-bg-soft'
+                            selected ? SEVERITY_SELECTED : errors.severity ? 'border-danger/50 hover:bg-bg-soft' : 'border-control hover:bg-bg-soft'
                           }`}
                         >
                           <span className={`flex items-center gap-2 text-sm font-semibold ${SEVERITY_COLOR[severity].text}`}>
                             <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${SEVERITY_COLOR[severity].dot}`} />
                             {translateOption(severity, t)}
+                            {selected && <Check size={16} aria-hidden="true" className="ml-auto shrink-0 text-ink" />}
                           </span>
                           <span className="mt-1 block text-xs text-muted">{t(SEVERITY_HINTS[severity])}</span>
                         </button>
@@ -654,11 +722,32 @@ export default function SubmitReport() {
 
             {step === 3 && (
               <div className="space-y-4 text-sm">
-                {(categoryChanged || severityChanged) && (
-                  <p className="flex items-start gap-2 rounded-xl border border-info/30 bg-info/10 p-3 text-info">
-                    <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {t('aiOverrideNote')}
-                  </p>
-                )}
+                {[
+                  ['category', categoryChanged, form.category, assessment?.category],
+                  ['severity', severityChanged, form.severity, assessment?.severity],
+                ].filter(([, changed]) => changed).map(([field, , mine, suggested]) => (
+                  <fieldset key={field} className="rounded-xl border border-border p-3">
+                    <legend className="px-1 font-semibold text-ink">{t(field)}</legend>
+                    <p className="mb-2 text-muted">{t('aiChoiceIntro', { field: t(field).toLowerCase() })}</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {[['you', t('choiceYours', { value: translateOption(mine, t) })], ['ai', t('choiceAI', { value: translateOption(suggested, t) })]].map(([who, label]) => {
+                        const selected = (aiChoice[field] === 'ai') === (who === 'ai');
+                        return (
+                          <button
+                            type="button"
+                            key={who}
+                            aria-pressed={selected}
+                            onClick={() => setAiChoice((current) => ({ ...current, [field]: who }))}
+                            className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left ${selected ? 'border-ink bg-signal font-semibold text-signal-ink' : 'border-control text-muted hover:bg-bg-soft hover:text-ink'}`}
+                          >
+                            <span className="min-w-0 flex-1">{label}</span>
+                            {selected && <Check size={16} aria-hidden="true" className="shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                ))}
                 {reviewGroups.map((group) => (
                   <div key={group.step ?? 'ai'}>
                     {group.step !== null && (
@@ -691,21 +780,21 @@ export default function SubmitReport() {
         {/* On phones the forward button fills the rest of the row: an easy thumb target. */}
         <div className="mt-6 flex justify-between gap-3">
           <button type="button" onClick={back} disabled={step === 0 || isSubmitting} className="btn btn-secondary">
-            <ArrowLeft size={16} aria-hidden="true" /> {t('back')}
+            {t('back')}
           </button>
 
           {step < STEP_KEYS.length - 1 ? (
             <button
               type="button"
               onClick={next}
-              disabled={step === 2 && (assessing || assessment?.possibleDuplicate == null)}
+              disabled={step === 2 && assessing}
               className="btn btn-primary flex-1 sm:flex-none"
             >
-              {t('continue')} <ArrowRight size={16} aria-hidden="true" />
+              {t('continue')}
             </button>
           ) : (
             <button type="button" onClick={handleSubmit} disabled={isSubmitting} className="btn btn-primary flex-1 sm:flex-none">
-              {isSubmitting ? t('submitting') : t('submitReport')} <ArrowRight size={16} aria-hidden="true" />
+              {isSubmitting ? t('submitting') : t('submitReport')}
             </button>
           )}
         </div>

@@ -118,7 +118,8 @@ export default function CaseManagement() {
     try {
       if (!(await updateReport(resolving.id, { status: 'Resolved' }))) return;
       const note = resolveNote.trim();
-      if (note) await addComment(resolving.id, null, note);
+      // A failed note keeps the dialog open with the note, and skips the success toast.
+      if (note && !(await addComment(resolving.id, null, note))) return;
       const files = resolvePhotos.map((photo) => photo.file).filter(Boolean);
       const upload = files.length ? await addRepairEvidence(resolving.id, files) : { errors: [] };
       addToast(t('caseResolved', { id: resolving.id }), 'success');

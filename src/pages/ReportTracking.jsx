@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
-import { FilePlus2, SearchX } from 'lucide-react';
+import { FilePlus2, SearchX, TriangleAlert } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import ReportCard from '../components/ReportCard.jsx';
 import Pagination from '../components/Pagination.jsx';
@@ -17,7 +17,7 @@ const PAGE_SIZE = 6;
 
 // "My reports" for students, faculty and staff. Admins work on every report in Case Management.
 export default function ReportTracking() {
-  const { reports, deleteOpenReport, isLoading } = useReports();
+  const { reports, deleteOpenReport, isLoading, loadError, reload } = useReports();
   const { user } = useAuth();
   const { t } = useLanguage();
   const { filters, page, setFilter, setPage, clearFilters, hasActiveFilters } = useReportFilters();
@@ -35,6 +35,15 @@ export default function ReportTracking() {
 
   const renderList = () => {
     if (isLoading && reports.length === 0) return <ReportListSkeleton count={4} label={t('loadingReports')} />;
+    if (loadError && reports.length === 0) {
+      return (
+        <EmptyState
+          icon={TriangleAlert}
+          title={t('loadReportsFailed')}
+          action={<button type="button" onClick={reload} className="btn btn-primary">{t('tryAgain')}</button>}
+        />
+      );
+    }
     if (reports.length === 0) {
       return (
         <EmptyState
