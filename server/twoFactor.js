@@ -54,7 +54,7 @@ twoFactorRouter.post('/email/send', requireUser, asyncHandler(async (req, res) =
     user_id: req.authUser.id,
     code_hash: hashCode(req.sessionId, code),
     expires_at: new Date(now + CODE_TTL_MS).toISOString(),
-    attempts: 0,
+    // attempts is not reset here: resending must not give a password-only attacker fresh guesses.
     sent_at: new Date(now).toISOString(),
   });
   if (saveError) throw saveError;
@@ -86,14 +86,18 @@ twoFactorRouter.post('/email/verify', requireUser, asyncHandler(async (req, res)
     return res.status(400).json({ error: 'This code has expired. Ask for a new one.' });
   }
   if (row.attempts >= MAX_ATTEMPTS) {
-    return res.status(429).json({ error: 'Too many wrong codes. Ask for a new one.' });
+    return res.status(429).json({ error: 'Too many wrong codes. Sign out and sign in again.' });
   }
+
+  // Count the guess atomically before comparing, so parallel requests can't all get one.
+  const { data: attempt, error: attemptError } = await db.rpc('second_factor_bump_attempt', {
+    p_session_id: req.sessionId, p_max: MAX_ATTEMPTS,
+  });
+  if (attemptError) throw attemptError;
+  if (attempt === null) return res.status(429).json({ error: 'Too many wrong codes. Sign out and sign in again.' });
 
   const matches = timingSafeEqual(Buffer.from(row.code_hash, 'hex'), Buffer.from(hashCode(req.sessionId, code), 'hex'));
   if (!matches) {
-    const { error: updateError } = await db
-      .from('second_factor_codes').update({ attempts: row.attempts + 1 }).eq('session_id', req.sessionId);
-    if (updateError) throw updateError;
     return res.status(400).json({ error: 'That code is not right. Check the latest email and try again.' });
   }
 

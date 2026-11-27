@@ -20,6 +20,8 @@ import dotenv from 'dotenv';
 import { GoogleGenAI, Type } from '@google/genai';
 import { SEVERITIES, normalizeSeverity } from './src/lib/mockData.js';
 import { twoFactorRouter } from './server/twoFactor.js';
+import { createLimiter, defaultNlpTimeoutMs } from './server/rateLimit.js';
+import { requireUser } from './server/supabaseAdmin.js';
 import { codeSignInRouter } from './server/codeSignIn.js';
 import { accountsRouter } from './server/accounts.js';
 
@@ -29,13 +31,22 @@ dotenv.config();
 dotenv.config({ path: '.env.local' });
 
 const app = express();
+// Behind Vercel/Render's proxy: req.ip (used by the sign-in rate limits) is the real client.
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3001;
 const NLP_SERVICE_URL = process.env.NLP_SERVICE_URL || 'http://127.0.0.1:8000';
 // Shared secret the hosted NLP service checks (NLP_API_KEY there too). Unset locally.
 const NLP_API_KEY = process.env.NLP_API_KEY || '';
 // A hosted NLP service that was asleep (Render's free tier) can take 30-60 s to answer,
 // so deployments raise this; the local service answers well within the default.
-const NLP_TIMEOUT_MS = Number(process.env.NLP_TIMEOUT_MS) || 5000;
+const NLP_TIMEOUT_MS = defaultNlpTimeoutMs(NLP_SERVICE_URL, process.env.NLP_TIMEOUT_MS);
+const GEMINI_TIMEOUT_MS = 20_000;
+// Photo limits for /api/analyze-report (the browser sends at most a few ~1024 px JPEGs).
+const MAX_IMAGES = 5;
+const MAX_IMAGE_CHARS = 2_000_000;
+const MAX_IMAGES_TOTAL_CHARS = 4_000_000;
+// shortcut: in-memory, per-instance on Vercel; move to Supabase/Redis if abused
+const analyzeLimiter = createLimiter(15, 10 * 60 * 1000); // per user
 
 // Review thresholds come from the trained model (see mock_model_calibrated.ipynb).
 // This is only used if the NLP service does not send one.
@@ -72,9 +83,9 @@ async function getNlpAssessment({ title, description, zone }) {
     body: JSON.stringify({ title, description, zone }),
     signal: AbortSignal.timeout(NLP_TIMEOUT_MS),
   });
-  const result = await response.json();
+  const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(result.error || `NLP service returned ${response.status}.`);
+    throw Object.assign(new Error(result.error || `NLP service returned ${response.status}.`), { status: response.status });
   }
   for (const target of ['category', 'severity']) {
     const prediction = result[target];
@@ -83,6 +94,12 @@ async function getNlpAssessment({ title, description, zone }) {
     }
   }
   return result;
+}
+
+function withTimeout(promise, ms) {
+  let timer;
+  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Gemini timed out.')), ms); });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
 function toImagePart(base64Str) {
@@ -137,7 +154,8 @@ Also report:
   - unclear: you cannot tell.
   Only choose something other than camera_photo or unclear when you can see evidence for it.`;
 
-    const response = await ai.models.generateContent({
+    // Time-boxed so slow photo trouble never delays the text prediction (Promise.all below).
+    const response = await withTimeout(ai.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: { parts: [...photos.map(toImagePart), { text: prompt }] },
       config: {
@@ -164,7 +182,7 @@ Also report:
           required: ['severity', 'confidence', 'showsFacilityIssue', 'observation', 'photos'],
         },
       },
-    });
+    }), GEMINI_TIMEOUT_MS);
 
     const result = JSON.parse(response.text || '{}');
     if (!SEVERITIES.includes(result.severity)) {
@@ -296,8 +314,18 @@ function buildAssessment(nlp, photo, reporterSeverity) {
   };
 }
 
-app.post('/api/analyze-report', async (req, res) => {
+app.post('/api/analyze-report', requireUser, async (req, res) => {
   const { title, description, images, zone, severity } = req.body || {};
+  if (images !== undefined && (!Array.isArray(images) || images.length > MAX_IMAGES
+    || images.some((image) => typeof image !== 'string' || image.length > MAX_IMAGE_CHARS)
+    || images.reduce((sum, image) => sum + image.length, 0) > MAX_IMAGES_TOTAL_CHARS)) {
+    return res.status(400).json({ error: 'Too many or too large photos for the AI check.' });
+  }
+  const limit = analyzeLimiter.take(req.authUser.id);
+  if (!limit.ok) {
+    res.set('Retry-After', String(limit.retryAfterSeconds));
+    return res.status(429).json({ error: 'Too many AI checks. Wait a moment and try again.' });
+  }
   const reporterSeverity = typeof severity === 'string' && severity.trim()
     ? normalizeSeverity(severity.trim())
     : null;
@@ -311,7 +339,12 @@ app.post('/api/analyze-report', async (req, res) => {
   ]);
 
   if (nlpResult.error) {
-    console.warn('NLP assessment unavailable:', nlpResult.error.message);
+    if (nlpResult.error.status === 400) return res.status(400).json({ error: nlpResult.error.message });
+    if (nlpResult.error.status === 401) {
+      console.error('NLP service rejected NLP_API_KEY (401): the key on this server does not match the one on the NLP service.');
+    } else {
+      console.warn('NLP assessment unavailable:', nlpResult.error.message);
+    }
     return res.status(503).json({ error: `The NLP model is unavailable: ${nlpResult.error.message}` });
   }
 

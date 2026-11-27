@@ -16,5 +16,6 @@ services:
       # Same Python as the local venv, so scikit-learn 1.6.1 installs and matches the model.
       - key: PYTHON_VERSION
         value: 3.10.5
+      # Required: app.py refuses to start on Render without it.
       - key: NLP_API_KEY
         sync: false
