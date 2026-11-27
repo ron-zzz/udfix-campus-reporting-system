@@ -47,8 +47,3 @@ export function removeSession(key) {
   }
 }
 
-export function clearAll() {
-  Object.keys(localStorage)
-    .filter((k) => k.startsWith(NS))
-    .forEach((k) => localStorage.removeItem(k));
-}

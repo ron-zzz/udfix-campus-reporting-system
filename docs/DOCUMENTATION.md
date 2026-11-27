@@ -128,7 +128,7 @@ Everyone else has a label, **Student**, **Faculty** or **Staff**, set when an ad
 |---|---|
 | Frontend | React 18, Vite 8 (`@vitejs/plugin-react` 6), React Router 7 |
 | Styling | Tailwind CSS 3, light and dark themes defined in `src/index.css` |
-| Animation | Motion (`motion/react`) with shared presets in `src/lib/transitions.js`. GSAP is installed and set up in `src/lib/gsap.js`, but no page uses it yet. |
+| Animation | Motion (`motion/react`) with shared presets in `src/lib/transitions.js`. |
 | Charts and icons | Recharts, lucide-react |
 | Accounts and data | Supabase Auth, Postgres with row-level security, Supabase Storage |
 | AI Assessment API | Node.js, Express 4, `@google/genai` (Gemini 2.5 Flash) |
@@ -170,7 +170,6 @@ sumbong-kita/
 ├── out/docs/                   Rendered PNG images of the use-case diagrams
 ├── mock_model_calibrated.ipynb Notebook that trains and exports the NLP model
 ├── udfix_reports_dataset_2000_with_zone.csv   Training dataset
-└── udfix-vanilla/              A separate plain HTML/CSS/JS version of the front end. Not used by the main app.
 ```
 
 ### `src/context/`
@@ -190,11 +189,11 @@ sumbong-kita/
 | `supabase.js` | Creates the Supabase client from the `VITE_SUPABASE_*` variables |
 | `aiClient.js` | Sends a report and its photos to `/api/analyze-report` |
 | `imageProcessing.js` | Resizes photos in the browser and computes photo fingerprints |
-| `mockData.js` | Reference lists: categories, severities, statuses and badge colors. `server.js` also imports from it. The demo report data and `BUILDINGS` list in this file are no longer used. |
+| `mockData.js` | Reference lists: categories, severities, statuses and badge colors. `server.js` also imports from it. |
 | `roles.js` | Role-based paths, and the rule for when admins may delete a report |
 | `reportFilters.js`, `reportStats.js` | Filtering for report lists; counts and trends for charts |
 | `storage.js` | Saves theme, language and unfinished report drafts in the browser |
-| `transitions.js`, `gsap.js` | Animation presets (Motion) and GSAP setup |
+| `transitions.js` | Animation presets (Motion) |
 | `validation.js`, `format.js`, `useDismiss.js`, `useSignOut.js` | Small helpers |
 
 ---
