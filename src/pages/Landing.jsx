@@ -18,7 +18,6 @@ import useDismiss from '../lib/useDismiss';
 import { homePathFor } from '../lib/roles';
 import { CATEGORIES } from '../lib/mockData';
 import { categoryIcon } from '../lib/categoryIcons';
-import { pageEnter } from '../lib/transitions';
 
 // Same order as the sections on the page.
 const NAV = [
@@ -72,7 +71,7 @@ export default function Landing() {
   const reportHref = !user ? '/login' : user.role === 'admin' ? dashboardPath : '/submit-report';
 
   return (
-    <motion.div {...pageEnter} className="min-h-screen bg-bg text-ink">
+    <motion.div className="min-h-screen bg-bg text-ink">
       {/* Green glass: see-through dark green, so the campus photo shows under it at the top. */}
       <header
         ref={headerRef}

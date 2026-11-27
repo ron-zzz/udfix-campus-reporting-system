@@ -147,7 +147,7 @@ export default function Sidebar({ onNavigate, onClose }) {
         className="m-3 mb-4 block rounded-xl border border-brand-600 bg-brand-700 p-4 text-xs text-brand-50 transition hover:bg-brand-600"
       >
         <span className="mb-1 block font-semibold text-white">{t('needHelp')}</span>
-        <span className="text-brand-100 dark:text-brand-400">{t('needHelpDescription')}</span>
+        <span className="text-brand-100 dark:text-white">{t('needHelpDescription')}</span>
       </Link>
     </div>
   );

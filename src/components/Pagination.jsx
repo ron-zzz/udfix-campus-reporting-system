@@ -27,7 +27,7 @@ export default function Pagination({ page, totalPages, onChange }) {
   };
 
   return (
-    <nav aria-label={t('pagination')} className="mt-6 flex items-center justify-center gap-1.5">
+    <nav aria-label={t('pagination')} className="mt-6 flex flex-wrap items-center justify-center gap-1.5">
       <button
         type="button"
         disabled={page <= 1}

@@ -43,9 +43,7 @@ const NotificationItem = forwardRef(function NotificationItem({ notification, on
   return (
     <motion.li ref={ref} {...motionProps} className={`flex items-start gap-3 ${frame}`}>
       {!compact && (
-        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-bg-soft">
-          <Icon size={16} className={iconColor} />
-        </span>
+        <Icon size={18} aria-hidden="true" className={`mt-0.5 shrink-0 ${iconColor}`} />
       )}
       <button type="button" onClick={() => onOpen(notification)} className="min-w-0 flex-1 rounded-lg text-left">
         <span className="flex items-center gap-2 text-sm font-medium text-ink">

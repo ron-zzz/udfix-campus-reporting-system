@@ -85,7 +85,7 @@ export default function FileUploader({ files, onChange, max = 4, labelledBy }) {
           dragOver ? 'border-brand-500 bg-brand-500/5' : 'border-border hover:border-brand-600'
         }`}
       >
-        <span aria-hidden="true" className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-brand-500/15 text-accent">
+        <span aria-hidden="true" className="mb-3 text-accent">
           {preparing ? <Loader2 size={20} className="animate-spin" /> : <UploadCloud size={20} />}
         </span>
         <span className="font-medium text-ink" aria-live="polite">
@@ -118,10 +118,10 @@ export default function FileUploader({ files, onChange, max = 4, labelledBy }) {
             <AnimatePresence mode="popLayout" initial={false}>
               {files.map((file, index) => (
                 <motion.li key={file.url} layout {...listItem} className="relative">
-                  <img src={file.url} alt={file.name} className="h-20 w-full rounded-xl border border-border object-cover" />
+                  <img src={file.url} alt={`${t('evidenceImages')} ${index + 1}/${files.length}`} title={file.name} className="h-20 w-full rounded-xl border border-border object-cover" />
                   <button
                     type="button"
-                    aria-label={`${t('removeImage')}: ${file.name}`}
+                    aria-label={`${t('removeImage')}: ${index + 1}/${files.length}`}
                     onClick={() => removeAt(index)}
                     className="absolute -right-2 -top-2 rounded-full bg-red-600 p-1.5 text-white shadow transition hover:bg-red-700"
                   >

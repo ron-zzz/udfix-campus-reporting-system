@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Building2, Calendar, Sparkles, Send, ShieldAlert, SearchX, ExternalLink, MessageSquare, Trash2 } from 'lucide-react';
+import { Building2, Calendar, Sparkles, Send, ShieldAlert, SearchX, ExternalLink, MessageSquare, Trash2 } from 'lucide-react';
 import StatusBadge from '../components/StatusBadge.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
 import Timeline from '../components/Timeline.jsx';
@@ -192,7 +192,7 @@ export default function ReportDetails() {
   return (
     <div>
       <button type="button" onClick={goBack} className="mb-4 inline-flex items-center gap-1 rounded-lg text-sm text-muted transition hover:text-ink">
-        <ArrowLeft size={16} aria-hidden="true" /> {t('back')}
+        {t('back')}
       </button>
 
       {staff && pendingReview && (
@@ -428,7 +428,7 @@ export default function ReportDetails() {
       <Modal open={!!lightbox} onClose={() => setLightbox(null)} title={lightbox?.name || t('evidenceImages')} size="xl">
         {lightbox && (
           <div className="space-y-3">
-            <img src={lightbox.url} alt={lightbox.name} className="max-h-[65vh] w-full rounded-xl object-contain" />
+            <img src={lightbox.url} alt={t('evidenceImages')} title={lightbox.name} className="max-h-[65vh] w-full rounded-xl object-contain" />
             <a href={lightbox.url} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1 text-sm">
               <ExternalLink size={14} aria-hidden="true" /> {t('openOriginal')}
             </a>
