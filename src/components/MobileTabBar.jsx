@@ -1,13 +1,11 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { motion } from 'motion/react';
 import { Bell, FilePlus2, LayoutGrid, ListChecks, User } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
-import { spring } from '../lib/transitions';
 
 // Students usually report from their phone at the problem, so on small screens the main pages sit in
-// a bottom bar, with a raised "Report" button in the middle. Hidden from lg up, where the sidebar shows.
+// a bottom bar, with a signal-yellow "Report" button in the middle. Hidden from lg up, where the sidebar shows.
 const TABS = [
   { to: '/dashboard', label: 'tabHome', icon: LayoutGrid },
   { to: '/report-tracking', label: 'tabMyReports', icon: ListChecks },
@@ -22,12 +20,9 @@ export default function MobileTabBar() {
   const unread = notifications.filter((notification) => !notification.read).length;
 
   return (
-    <motion.nav
-      initial={{ y: '100%' }}
-      animate={{ y: 0 }}
-      transition={spring}
+    <nav
       aria-label={t('quickNavigation')}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-soft backdrop-blur-xl lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="mx-auto grid h-16 max-w-md grid-cols-5">
         {TABS.map(({ to, label, icon: Icon, primary, showUnread }) => (
@@ -43,8 +38,8 @@ export default function MobileTabBar() {
                   {primary ? (
                     <span
                       aria-hidden="true"
-                      className={`-mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white shadow-glow ring-4 ring-bg-card ${
-                        isActive ? 'bg-brand-700' : ''
+                      className={`flex h-9 w-12 items-center justify-center rounded-lg border bg-signal text-signal-ink ${
+                        isActive ? 'border-signal-ink' : 'border-transparent'
                       }`}
                     >
                       <Icon size={22} />
@@ -65,6 +60,6 @@ export default function MobileTabBar() {
           </li>
         ))}
       </ul>
-    </motion.nav>
+    </nav>
   );
 }

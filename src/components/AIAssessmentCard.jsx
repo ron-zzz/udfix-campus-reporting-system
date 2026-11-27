@@ -109,9 +109,7 @@ function ResultCard({ assessment }) {
     <div className="card p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500/15 text-accent">
-            <Sparkles size={16} />
-          </span>
+          <Sparkles size={16} className="text-accent" aria-hidden="true" />
           <h3 className="font-semibold">{t('aiSuggestionTitle')}</h3>
         </div>
         <span className="rounded-full bg-brand-500/15 px-2 py-0.5 text-xs text-accent">{t('nlpModel')}</span>

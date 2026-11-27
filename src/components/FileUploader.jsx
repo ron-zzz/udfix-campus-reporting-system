@@ -85,7 +85,7 @@ export default function FileUploader({ files, onChange, max = 4, labelledBy }) {
           dragOver ? 'border-brand-500 bg-brand-500/5' : 'border-border hover:border-brand-600'
         }`}
       >
-        <span aria-hidden="true" className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-brand-500/15 text-accent">
+        <span aria-hidden="true" className="mb-3 text-accent">
           {preparing ? <Loader2 size={20} className="animate-spin" /> : <UploadCloud size={20} />}
         </span>
         <span className="font-medium text-ink" aria-live="polite">

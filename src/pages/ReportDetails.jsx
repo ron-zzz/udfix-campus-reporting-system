@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Building2, Calendar, Sparkles, Send, ShieldAlert, SearchX, ExternalLink, MessageSquare, Trash2 } from 'lucide-react';
+import { Building2, Calendar, Sparkles, Send, ShieldAlert, SearchX, ExternalLink, MessageSquare, Trash2 } from 'lucide-react';
 import StatusBadge from '../components/StatusBadge.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
 import Timeline from '../components/Timeline.jsx';
@@ -192,7 +192,7 @@ export default function ReportDetails() {
   return (
     <div>
       <button type="button" onClick={goBack} className="mb-4 inline-flex items-center gap-1 rounded-lg text-sm text-muted transition hover:text-ink">
-        <ArrowLeft size={16} aria-hidden="true" /> {t('back')}
+        {t('back')}
       </button>
 
       {staff && pendingReview && (

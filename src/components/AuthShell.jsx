@@ -1,13 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowLeft } from 'lucide-react';
 import Logo from './Logo.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import LanguageToggle from './LanguageToggle.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import useDocumentTitle from '../lib/useDocumentTitle';
-import { fast, pageEnter } from '../lib/transitions';
+import { fast } from '../lib/transitions';
 // Background for every sign-in screen: the statue in the campus plaza (same photo as the
 // landing page hero, so the browser usually has it cached already).
 import campusSmall from '../assets/campus-hero-960.jpg';
@@ -44,7 +43,7 @@ export default function AuthShell({ title, subtitle, children, footer, documentT
       </div>
       <header className="surface-dark flex items-center justify-between gap-3 p-4">
         <Link to="/" className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-white/90 transition hover:bg-white/10 hover:text-white">
-          <ArrowLeft size={16} aria-hidden="true" /> {t('backToHome')}
+          {t('backToHome')}
         </Link>
         <div className="flex items-center gap-2">
           <LanguageToggle variant="inverted" />
@@ -52,7 +51,7 @@ export default function AuthShell({ title, subtitle, children, footer, documentT
         </div>
       </header>
       <main className="flex flex-1 items-center justify-center px-4 pb-12">
-        <motion.div {...pageEnter} className="w-full max-w-md">
+        <motion.div className="w-full max-w-md">
           <div className="surface-dark mb-8 flex justify-center text-white">
             <Logo to="/" label={t('logoHome')} />
           </div>
