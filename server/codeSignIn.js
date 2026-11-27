@@ -16,6 +16,7 @@ import {
   asyncHandler, createThrowawayClient, getSupabaseAdmin, requireUser, usedEmailCodeToSignIn,
 } from './supabaseAdmin.js';
 import { isMailConfigured, maskEmail, sendLoginCode } from './mailer.js';
+import { createLimiter, overFailureCap } from './rateLimit.js';
 
 const RESEND_AFTER_MS = 60 * 1000;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
@@ -24,6 +25,11 @@ const MAX_APP_FAILURES = 5; // wrong authenticator codes per email address, per 
 // Any address: DLSU-D for most accounts, any domain for FMO admins (the database decides
 // which accounts can exist, and unknown addresses get the same answer as known ones).
 const VALID_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// shortcut: in-memory, per-instance on Vercel; move to Supabase/Redis if abused
+const sendPerIp = createLimiter(20, 60 * 60 * 1000); // code requests per IP per hour
+const sendGlobal = createLimiter(150, 60 * 60 * 1000); // emails actually sent per hour (Gmail allows ~500/day)
+const appPerIp = createLimiter(30, RATE_WINDOW_MS); // authenticator attempts per IP (campus NAT shares IPs)
+const TOO_MANY = { error: 'Too many requests. Try again later.' };
 const WRONG_APP_CODE = 'That code is not right. Check your authenticator app and try again.';
 
 export const codeSignInRouter = express.Router();
@@ -38,6 +44,9 @@ codeSignInRouter.post('/send', asyncHandler(async (req, res) => {
   }
   const email = String(req.body?.email || '').trim().toLowerCase();
   if (!VALID_EMAIL.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
+
+  const ip = sendPerIp.take(req.ip);
+  if (!ip.ok) return res.status(429).json({ ...TOO_MANY, retryAfterSeconds: ip.retryAfterSeconds });
 
   const now = Date.now();
   const { data: recent, error: recentError } = await db
@@ -75,6 +84,10 @@ codeSignInRouter.post('/send', asyncHandler(async (req, res) => {
   if (lookupError) throw lookupError;
 
   if (accounts?.[0]?.confirmed) {
+    if (!sendGlobal.take('all').ok) {
+      await forgetRequest();
+      return res.status(429).json(TOO_MANY);
+    }
     try {
       const { data, error } = await db.auth.admin.generateLink({ type: 'magiclink', email });
       if (error) throw error;
@@ -121,8 +134,15 @@ codeSignInRouter.post('/authenticator', asyncHandler(async (req, res) => {
   if (!VALID_EMAIL.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
   if (code.length !== 6) return res.status(400).json({ error: 'Enter the 6-digit code.' });
 
+  const ipCheck = appPerIp.take(req.ip);
+  if (!ipCheck.ok) return res.status(429).json({ ...TOO_MANY, retryAfterSeconds: ipCheck.retryAfterSeconds });
+
+  // Record this attempt as a failure BEFORE the slow checks, then count: parallel requests
+  // each add a row first, so only MAX_APP_FAILURES of them get past. Success clears the rows.
   const now = Date.now();
   const windowStart = new Date(now - RATE_WINDOW_MS).toISOString();
+  const { error: recordError } = await db.from('authenticator_sign_in_failures').insert({ email });
+  if (recordError) throw recordError;
   const { data: failures, error: failuresError } = await db
     .from('authenticator_sign_in_failures')
     .select('failed_at')
@@ -130,7 +150,7 @@ codeSignInRouter.post('/authenticator', asyncHandler(async (req, res) => {
     .gt('failed_at', windowStart)
     .order('failed_at', { ascending: true });
   if (failuresError) throw failuresError;
-  if (failures.length >= MAX_APP_FAILURES) {
+  if (overFailureCap(failures.length, MAX_APP_FAILURES)) {
     return res.status(429).json({
       error: 'Too many wrong codes. Try again in 15 minutes, or sign in another way.',
       retryAfterSeconds: Math.max(1, Math.ceil((Date.parse(failures[0].failed_at) + RATE_WINDOW_MS - now) / 1000)),
@@ -139,11 +159,8 @@ codeSignInRouter.post('/authenticator', asyncHandler(async (req, res) => {
   // Old failures are no longer needed for rate limiting.
   await db.from('authenticator_sign_in_failures').delete().lt('failed_at', windowStart);
 
-  const refuse = async () => {
-    const { error } = await db.from('authenticator_sign_in_failures').insert({ email });
-    if (error) throw error;
-    return res.status(400).json({ error: WRONG_APP_CODE });
-  };
+  // The attempt is already recorded above.
+  const refuse = () => res.status(400).json({ error: WRONG_APP_CODE });
 
   // Unknown and not-yet-accepted (invited) accounts have no authenticator app.
   const { data: accounts, error: lookupError } = await db.rpc('sign_in_code_account', { p_email: email });

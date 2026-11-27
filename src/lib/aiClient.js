@@ -5,6 +5,10 @@
 
 import { normalizeSeverity } from './mockData';
 import { prepareAnalysisImage } from './imageProcessing';
+import { supabase } from './supabase';
+
+// Server waits up to 45 s for a sleeping NLP service; give up a little after that.
+const REQUEST_TIMEOUT_MS = 55_000;
 
 // Vercel rejects request bodies over 4.5 MB. If the photos still add up to more than this
 // after shrinking, they're left out: the text is still classified, and the photo check
@@ -23,8 +27,15 @@ async function prepareImages(imageFiles) {
 
 // Pings the API so a hosted NLP service that went to sleep (Render's free tier) starts
 // waking up while the reporter fills in the form. Errors don't matter here.
-export function warmUpAIService() {
-  fetch('/api/health').catch(() => {});
+export async function warmUpAIService() {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const res = await fetch('/api/health', { signal: AbortSignal.timeout(15_000) });
+      const health = res.ok ? await res.json() : null;
+      if (health?.nlpModelLoaded) return;
+    } catch { /* retry below */ }
+    await new Promise((resolve) => setTimeout(resolve, 5000 * (attempt + 1)));
+  }
 }
 
 // `imageFiles` is an array of File objects (see FileUploader). Safe to pass an empty array.
@@ -32,10 +43,13 @@ export async function getAIAssessment({ title, description, zone, severity }, im
   try {
     const images = await prepareImages(imageFiles);
 
+    const { data: auth } = await supabase.auth.getSession();
+    const token = auth.session?.access_token;
     const res = await fetch('/api/analyze-report', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ title, description, zone, severity, images }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
     const data = await res.json().catch(() => ({}));

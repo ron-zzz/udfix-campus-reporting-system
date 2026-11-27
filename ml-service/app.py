@@ -21,6 +21,10 @@ PORT = int(os.environ.get("NLP_PORT", "8000"))
 # When hosted publicly (Render), set the same NLP_API_KEY here and on the API server so
 # only the API can call /predict. Unset for local development: no check.
 API_KEY = os.environ.get("NLP_API_KEY", "")
+# Render sets RENDER=true. Public deployment without a key would leave /predict open.
+if os.environ.get("RENDER") and not API_KEY:
+    raise RuntimeError("NLP_API_KEY must be set when running on Render.")
+app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
 CATEGORIES = [
     "Facility Damage",
     "Electrical Issue",
@@ -214,7 +218,7 @@ def predict():
         }
     except (ValueError, KeyError) as error:
         app.logger.exception("NLP model prediction failed.")
-        return jsonify({"error": str(error)}), 500
+        return jsonify({"error": "The NLP model could not process this report."}), 500
 
     # Confidences and thresholds are unrounded probabilities (0-1). server.js decides
     # whether the report needs staff review, after adding the optional photo check.
