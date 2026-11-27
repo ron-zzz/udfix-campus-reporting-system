@@ -20,6 +20,7 @@ export default function ForgotPassword() {
     event.preventDefault();
     if (!isValidEmail(email)) {
       setError(t('enterValidEmail'));
+      requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.focus());
       return;
     }
     setError('');
@@ -38,7 +39,7 @@ export default function ForgotPassword() {
           <span aria-hidden="true" className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-brand-500/15 text-accent">
             <CheckCircle2 size={22} />
           </span>
-          <p className="font-medium">{t('checkInbox')}</p>
+          <p ref={(node) => node?.focus()} tabIndex={-1} className="font-medium focus:outline-none">{t('checkInbox')}</p>
           <p className="mt-1 text-sm text-muted">{t('resetSentBody', { email: email.trim() })}</p>
           <Link to="/login" className="link mt-5 inline-block text-sm">{t('backToLogin')}</Link>
         </div>

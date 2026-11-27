@@ -47,7 +47,10 @@ export default function PasswordReset({ mode = 'reset' }) {
     if (form.password !== form.confirm) nextErrors.confirm = t('passwordsDoNotMatch');
     if (appCode?.needed && form.code.length !== 6) nextErrors.code = t('enterSixDigitCode');
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length) return;
+    if (Object.keys(nextErrors).length) {
+      requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.focus());
+      return;
+    }
 
     setIsSubmitting(true);
     let profile = signedInUser;

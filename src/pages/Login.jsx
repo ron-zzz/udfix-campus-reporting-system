@@ -67,7 +67,10 @@ export default function Login() {
     if (!isValidEmail(email)) nextErrors.email = t('enterValidEmail');
     if (!form.password) nextErrors.password = t('passwordRequired');
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length) return;
+    if (Object.keys(nextErrors).length) {
+      requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.focus());
+      return;
+    }
 
     setIsSubmitting(true);
     const result = await login(email, form.password, form.remember);
@@ -83,6 +86,7 @@ export default function Login() {
     const email = form.email.trim();
     if (!isValidEmail(email)) {
       setErrors({ email: t('enterValidEmail') });
+      requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.focus());
       return;
     }
     setErrors({});

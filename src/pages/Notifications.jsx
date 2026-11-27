@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { BellOff, CheckCheck, Settings, Trash2 } from 'lucide-react';
+import Modal from '../components/Modal.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import NotificationSettings from '../components/NotificationSettings.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -28,6 +29,7 @@ export default function Notifications() {
   const { t } = useLanguage();
   const openNotification = useOpenNotification();
   const [filter, setFilter] = useState('All');
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const unread = notifications.filter((notification) => !notification.read).length;
   const filtered = notifications.filter((notification) => {
@@ -53,7 +55,7 @@ export default function Notifications() {
               <Settings size={16} aria-hidden="true" /> {t('notificationSettings')}
             </Link>
             {notifications.length > unread && (
-              <button type="button" onClick={clearReadNotifications} className="btn btn-secondary">
+              <button type="button" onClick={() => setConfirmClear(true)} className="btn btn-secondary">
                 <Trash2 size={16} aria-hidden="true" /> {t('clearRead')}
               </button>
             )}
@@ -116,6 +118,22 @@ export default function Notifications() {
         <NotificationSettings />
       </aside>
       </div>
+      <Modal
+        open={confirmClear}
+        onClose={() => setConfirmClear(false)}
+        title={`${t('clearRead')}?`}
+        size="sm"
+        footer={(
+          <>
+            <button type="button" onClick={() => setConfirmClear(false)} className="btn btn-secondary">{t('cancel')}</button>
+            <button type="button" onClick={() => { clearReadNotifications(); setConfirmClear(false); }} className="btn btn-danger">
+              <Trash2 size={16} aria-hidden="true" /> {t('clearRead')}
+            </button>
+          </>
+        )}
+      >
+        <p className="text-sm text-muted">{notifications.length - unread} / {notifications.length}</p>
+      </Modal>
     </div>
   );
 }

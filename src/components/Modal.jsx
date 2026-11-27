@@ -65,7 +65,6 @@ export default function Modal({ open, onClose, title, children, footer, size = '
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={fast}
-          onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
         >
           <motion.div
             ref={panelRef}

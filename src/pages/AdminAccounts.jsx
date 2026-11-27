@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Mail, Send, ShieldCheck, ShieldOff, User, UserPlus, Users } from 'lucide-react';
+import { Check, Mail, Send, ShieldCheck, ShieldOff, User, UserPlus, Users } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Modal from '../components/Modal.jsx';
@@ -240,6 +240,7 @@ export default function AdminAccounts() {
                   >
                     <input type="radio" name="affiliation" value={option} checked={form.affiliation === option}
                       onChange={() => setForm({ ...form, affiliation: option })} className="sr-only" />
+                    {!form.admin && form.affiliation === option && <Check size={14} className="mr-1 inline" aria-hidden="true" />}
                     {translateOption(option, t)}
                   </label>
                 ))}

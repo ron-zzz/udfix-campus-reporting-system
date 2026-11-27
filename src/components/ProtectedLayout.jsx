@@ -15,13 +15,25 @@ export default function ProtectedLayout() {
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButtonRef = useRef(null);
+  const drawerRef = useRef(null);
 
   useEffect(() => { setDrawerOpen(false); }, [location.pathname]);
 
   // Mobile drawer: Escape closes it, the page behind doesn't scroll, focus returns to the menu button.
   useEffect(() => {
     if (!drawerOpen) return undefined;
-    const handleKey = (event) => { if (event.key === 'Escape') setDrawerOpen(false); };
+    const handleKey = (event) => {
+      if (event.key === 'Escape') { setDrawerOpen(false); return; }
+      if (event.key !== 'Tab') return;
+      // Keep Tab inside the drawer.
+      const items = drawerRef.current?.querySelectorAll('a[href], button:not([disabled])');
+      if (!items?.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      else if (!drawerRef.current.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
+    };
     document.addEventListener('keydown', handleKey);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -70,7 +82,7 @@ export default function ProtectedLayout() {
 
         <AnimatePresence>
           {drawerOpen && (
-            <motion.div layoutScroll key="drawer" className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={t('mainNavigation')}>
+            <motion.div ref={drawerRef} layoutScroll key="drawer" className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={t('mainNavigation')}>
               <motion.div
                 aria-hidden="true"
                 className="absolute inset-0 bg-black/60"

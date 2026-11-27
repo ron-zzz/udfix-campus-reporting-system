@@ -428,7 +428,7 @@ export default function ReportDetails() {
       <Modal open={!!lightbox} onClose={() => setLightbox(null)} title={lightbox?.name || t('evidenceImages')} size="xl">
         {lightbox && (
           <div className="space-y-3">
-            <img src={lightbox.url} alt={lightbox.name} className="max-h-[65vh] w-full rounded-xl object-contain" />
+            <img src={lightbox.url} alt={t('evidenceImages')} title={lightbox.name} className="max-h-[65vh] w-full rounded-xl object-contain" />
             <a href={lightbox.url} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1 text-sm">
               <ExternalLink size={14} aria-hidden="true" /> {t('openOriginal')}
             </a>
