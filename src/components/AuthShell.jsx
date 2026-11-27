@@ -7,7 +7,7 @@ import ThemeToggle from './ThemeToggle.jsx';
 import LanguageToggle from './LanguageToggle.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import useDocumentTitle from '../lib/useDocumentTitle';
-import { fast } from '../lib/transitions';
+import { fast, pageEnter } from '../lib/transitions';
 // Background for every sign-in screen: the statue in the campus plaza (same photo as the
 // landing page hero, so the browser usually has it cached already).
 import campusSmall from '../assets/campus-hero-960.jpg';
@@ -52,7 +52,7 @@ export default function AuthShell({ title, subtitle, children, footer, documentT
         </div>
       </header>
       <main className="flex flex-1 items-center justify-center px-4 pb-12">
-        <div className="w-full max-w-md">
+        <motion.div {...pageEnter} className="w-full max-w-md">
           <div className="surface-dark mb-8 flex justify-center text-white">
             <Logo to="/" label={t('logoHome')} />
           </div>
@@ -71,7 +71,7 @@ export default function AuthShell({ title, subtitle, children, footer, documentT
           {footer && (
             <div className="surface-dark mt-6 text-center text-sm text-white/85 [&_.link]:text-white">{footer}</div>
           )}
-        </div>
+        </motion.div>
       </main>
     </div>
   );

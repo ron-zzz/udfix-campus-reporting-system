@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import {
   Send, Check, CheckCircle2, FilePlus2, ListChecks, Wrench, Sparkles, BarChart3, Bell, EyeOff, Menu, X,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ import useDismiss from '../lib/useDismiss';
 import { homePathFor } from '../lib/roles';
 import { CATEGORIES } from '../lib/mockData';
 import { categoryIcon } from '../lib/categoryIcons';
+import { pageEnter } from '../lib/transitions';
 
 // Same order as the sections on the page.
 const NAV = [
@@ -70,7 +72,7 @@ export default function Landing() {
   const reportHref = !user ? '/login' : user.role === 'admin' ? dashboardPath : '/submit-report';
 
   return (
-    <div className="min-h-screen bg-bg text-ink">
+    <motion.div {...pageEnter} className="min-h-screen bg-bg text-ink">
       {/* Green glass: see-through dark green, so the campus photo shows under it at the top. */}
       <header
         ref={headerRef}
@@ -299,6 +301,6 @@ export default function Landing() {
           © {new Date().getFullYear()} UD-Fix. {t('footerBuiltFor')}
         </p>
       </footer>
-    </div>
+    </motion.div>
   );
 }

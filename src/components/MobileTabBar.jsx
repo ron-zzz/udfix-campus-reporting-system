@@ -1,8 +1,10 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { Bell, FilePlus2, LayoutGrid, ListChecks, User } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
+import { spring } from '../lib/transitions';
 
 // Students usually report from their phone at the problem, so on small screens the main pages sit in
 // a bottom bar, with a raised "Report" button in the middle. Hidden from lg up, where the sidebar shows.
@@ -20,7 +22,10 @@ export default function MobileTabBar() {
   const unread = notifications.filter((notification) => !notification.read).length;
 
   return (
-    <nav
+    <motion.nav
+      initial={{ y: '100%' }}
+      animate={{ y: 0 }}
+      transition={spring}
       aria-label={t('quickNavigation')}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-soft backdrop-blur-xl lg:hidden"
     >
@@ -60,6 +65,6 @@ export default function MobileTabBar() {
           </li>
         ))}
       </ul>
-    </nav>
+    </motion.nav>
   );
 }

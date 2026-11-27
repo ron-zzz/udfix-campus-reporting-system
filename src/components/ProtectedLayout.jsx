@@ -7,7 +7,7 @@ import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
 import MobileTabBar from './MobileTabBar.jsx';
 import { PageLoader } from './Spinner.jsx';
-import { base, spring } from '../lib/transitions';
+import { base, pageEnter, spring } from '../lib/transitions';
 
 export default function ProtectedLayout() {
   const { user, isLoading, secondFactor } = useAuth();
@@ -39,8 +39,11 @@ export default function ProtectedLayout() {
   if (!user) return <Navigate to="/login" replace />;
   const isStudent = user.role === 'student';
 
+  // The app fades in on arrival (e.g. after sign-in) while the sidebar, top bar and tab bar slide
+  // in on their own. Opacity only here: a transform would pin the fixed sidebar and tab bar to the
+  // page instead of the screen while it plays.
   return (
-    <div className="min-h-screen bg-bg text-ink">
+    <motion.div className="min-h-screen bg-bg text-ink" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={base}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-soft"
@@ -54,7 +57,13 @@ export default function ProtectedLayout() {
           {/* layoutScroll on the fixed containers: Motion then measures the sidebar's sliding
               highlight against the window, not the page, so the scroll-to-top on each page change
               (App.jsx) doesn't send it flying in from where the page was scrolled. */}
-          <motion.div layoutScroll className="fixed h-screen w-72 border-r border-border">
+          <motion.div
+            layoutScroll
+            className="fixed h-screen w-72 border-r border-border"
+            initial={{ x: '-100%' }}
+            animate={{ x: 0 }}
+            transition={spring}
+          >
             <Sidebar />
           </motion.div>
         </aside>
@@ -92,18 +101,13 @@ export default function ProtectedLayout() {
             tabIndex={-1}
             className={`mx-auto max-w-7xl p-4 focus:outline-none sm:p-6 lg:p-8 ${isStudent ? 'pb-28 sm:pb-28 lg:pb-8' : ''}`}
           >
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={base}
-            >
+            <motion.div key={location.pathname} {...pageEnter}>
               <Outlet />
             </motion.div>
           </main>
         </div>
       </div>
       {isStudent && <MobileTabBar />}
-    </div>
+    </motion.div>
   );
 }

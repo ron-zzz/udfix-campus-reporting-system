@@ -26,9 +26,12 @@ const TAG_EDGE = 'drop-shadow(0 0 1px rgb(var(--control-border-rgb) / 0.7)) drop
 // An underdamped spring: the tag swings past level a couple of times and settles.
 const SPRING = { type: 'spring', stiffness: 70, damping: 6 };
 const SWING = { ...SPRING, delay: 0.25 };
-// Dragging: degrees of tilt per pixel the pointer moves sideways, and the furthest it tilts.
+// Dragging: degrees of tilt per pixel the pointer moves sideways, the furthest it tilts, and the
+// fastest it spins when let go (degrees/second). Unlimited, a hard flick sends it flailing.
 const DRAG_TILT = 0.12;
 const MAX_TILT = 20;
+const MAX_SPIN = 150;
+const limit = (value, max) => Math.max(-max, Math.min(max, value));
 // How long each stage shows while the demo plays by itself.
 const AUTOPLAY_MS = 3000;
 
@@ -61,12 +64,12 @@ export default function TrackerDemo() {
   const swingProps = reduceMotion ? { className: 'relative' } : {
     className: 'relative cursor-grab select-none active:cursor-grabbing',
     onPanStart: () => rotate.stop(),
-    onPan: (_, info) => rotate.set(Math.max(-MAX_TILT, Math.min(MAX_TILT, rotate.get() - info.delta.x * DRAG_TILT))),
-    onPanEnd: (_, info) => animate(rotate, 0, { ...SPRING, velocity: -info.velocity.x * DRAG_TILT }),
+    onPan: (_, info) => rotate.set(limit(rotate.get() - info.delta.x * DRAG_TILT, MAX_TILT)),
+    onPanEnd: (_, info) => animate(rotate, 0, { ...SPRING, velocity: limit(-info.velocity.x * DRAG_TILT, MAX_SPIN) }),
   };
 
   return (
-    <div className="relative mx-auto w-full max-w-sm pt-16">
+    <div className="relative mx-auto w-full max-w-sm pt-16 lg:max-w-xl">
       {/* The string runs behind the tag and ends in its hole. It stays still; the tag pivots on it. */}
       <span aria-hidden="true" className="absolute left-1/2 top-0 h-[5.5rem] w-0.5 -translate-x-1/2 rounded-full bg-ink/50" />
       <motion.figure
@@ -91,53 +94,61 @@ export default function TrackerDemo() {
             <SeverityBadge severity="Severe" />
           </div>
 
-          <p className="mt-4 font-display text-xl font-semibold leading-snug text-ink">{t('mockReportTitle')}</p>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
-            <MapPin size={14} aria-hidden="true" className="shrink-0" /> {t('mockReportPlace')}
-          </p>
-
-          <div className="mt-4 rounded-lg border border-border bg-bg-soft/70 p-3.5">
-            {/* Staff check the AI before anyone acts: "Being verified" until the report leaves review.
-                Both badges are the same height, so the tag doesn't jump while the demo plays. */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-accent">
-                <Sparkles size={13} aria-hidden="true" /> {t('aiSuggestionTitle')}
+          {/* On desktop the AI box sits beside the title, so the wider tag is about as tall as it is
+              wide and fits on screen with the hero text. */}
+          <div className="lg:grid lg:grid-cols-2 lg:gap-5">
+            <div>
+              <p className="mt-4 font-display text-xl font-semibold leading-snug text-ink">{t('mockReportTitle')}</p>
+              <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
+                <MapPin size={14} aria-hidden="true" className="shrink-0" /> {t('mockReportPlace')}
               </p>
-              {stage === 0 ? (
-                <ReviewBadge audience="student" />
-              ) : (
-                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-brand-500/15 px-2 py-0.5 text-xs font-semibold text-accent">
-                  <BadgeCheck size={12} aria-hidden="true" /> {t('mockStaffConfirmed')}
-                </span>
-              )}
             </div>
-            <dl className="mt-2.5 space-y-2 text-sm">
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted">{t('category')}</dt>
-                <dd className="font-medium text-ink">{translateOption('Safety Concern', t)}</dd>
+
+            <div className="mt-4 rounded-lg border border-border bg-bg-soft/70 p-3.5">
+              {/* Staff check the AI before anyone acts: "Being verified" until the report leaves review.
+                  Both badges are the same height, and on desktop the badge always sits under the label
+                  (in the narrower box only the longer one would wrap), so the tag doesn't jump while
+                  the demo plays. */}
+              <div className="flex flex-wrap items-center justify-between gap-2 lg:flex-col lg:items-start">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-accent">
+                  <Sparkles size={13} aria-hidden="true" /> {t('aiSuggestionTitle')}
+                </p>
+                {stage === 0 ? (
+                  <ReviewBadge audience="student" />
+                ) : (
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-brand-500/15 px-2 py-0.5 text-xs font-semibold text-accent">
+                    <BadgeCheck size={12} aria-hidden="true" /> {t('mockStaffConfirmed')}
+                  </span>
+                )}
               </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted">{t('severity')}</dt>
-                <dd><SeverityBadge severity="Severe" /></dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted">{t('confidence')}</dt>
-                <dd className="font-semibold text-accent">{t('confidenceHigh')}</dd>
-              </div>
-            </dl>
-            <button
-              type="button"
-              onClick={() => setShowReason((value) => !value)}
-              aria-expanded={showReason}
-              aria-controls={reasonId}
-              className="mt-2.5 inline-flex items-center gap-1 rounded-md text-xs font-semibold text-accent hover:underline"
-            >
-              {t('aiReasoning')}
-              <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${showReason ? 'rotate-180' : ''}`} />
-            </button>
-            <Collapse open={showReason} id={reasonId} className="pt-1.5 text-xs leading-relaxed text-muted">
-              {t('mockAiReason')}
-            </Collapse>
+              <dl className="mt-2.5 space-y-2 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted">{t('category')}</dt>
+                  <dd className="font-medium text-ink">{translateOption('Safety Concern', t)}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted">{t('severity')}</dt>
+                  <dd><SeverityBadge severity="Severe" /></dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted">{t('confidence')}</dt>
+                  <dd className="font-semibold text-accent">{t('confidenceHigh')}</dd>
+                </div>
+              </dl>
+              <button
+                type="button"
+                onClick={() => setShowReason((value) => !value)}
+                aria-expanded={showReason}
+                aria-controls={reasonId}
+                className="mt-2.5 inline-flex items-center gap-1 rounded-md text-xs font-semibold text-accent hover:underline"
+              >
+                {t('aiReasoning')}
+                <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${showReason ? 'rotate-180' : ''}`} />
+              </button>
+              <Collapse open={showReason} id={reasonId} className="pt-1.5 text-xs leading-relaxed text-muted">
+                {t('mockAiReason')}
+              </Collapse>
+            </div>
           </div>
 
           {/* Clickable progress steps: the stripe fills left to right up to the chosen stage. */}
@@ -170,9 +181,9 @@ export default function TrackerDemo() {
           </div>
           <p className="text-center text-xs text-muted">{t('mockTryHint')}</p>
 
-          {/* What the reporter would see at this stage. Fixed height, so the tag doesn't jump. */}
+          {/* What the reporter would see at this stage. Fixed height with room for two lines, so the tag doesn't jump. */}
           {/* Silent while the demo plays by itself, so screen readers don't announce it every few seconds. */}
-          <div aria-live={playing ? 'off' : 'polite'} className="mt-3 min-h-[3.75rem] rounded-lg bg-bg-soft px-3 py-2.5">
+          <div aria-live={playing ? 'off' : 'polite'} className="mt-3 min-h-[4rem] rounded-lg bg-bg-soft px-3 py-2.5">
             <AnimatePresence mode="wait" initial={false}>
               <motion.p
                 key={stage}

@@ -11,7 +11,7 @@ import NotificationItem, { useOpenNotification } from './NotificationItem.jsx';
 import useDismiss from '../lib/useDismiss';
 import useSignOut from '../lib/useSignOut';
 import { accountLabel, accountPathFor, reportsLink } from '../lib/roles';
-import { fast } from '../lib/transitions';
+import { fast, spring } from '../lib/transitions';
 
 const MENU_MOTION = {
   initial: { opacity: 0, scale: 0.96, y: -4 },
@@ -50,7 +50,13 @@ export default function Topbar({ onMenuClick, menuButtonRef, menuOpen = false })
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border/80 bg-bg/85 backdrop-blur-xl">
+    // Drops in when the app opens; animated itself, since a wrapper would stop it sticking.
+    <motion.header
+      initial={{ y: '-100%' }}
+      animate={{ y: 0 }}
+      transition={spring}
+      className="sticky top-0 z-30 border-b border-border/80 bg-bg/85 backdrop-blur-xl"
+    >
       {/* Same side padding as <main>, so the search box lines up with the page title. */}
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
         <button
@@ -199,6 +205,6 @@ export default function Topbar({ onMenuClick, menuButtonRef, menuOpen = false })
           </div>
         </div>
       </div>
-    </header>
+    </motion.header>
   );
 }

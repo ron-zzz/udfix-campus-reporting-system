@@ -12,6 +12,13 @@ export const fade = {
   transition: fast,
 };
 
+// Page entrance: fades up into place. MotionConfig (main.jsx) drops the rise for reduced motion.
+export const pageEnter = {
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0 },
+  transition: slow,
+};
+
 export const listItem = {
   initial: { opacity: 0, y: 8 },
   animate: { opacity: 1, y: 0 },
