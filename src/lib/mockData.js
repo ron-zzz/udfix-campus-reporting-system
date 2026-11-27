@@ -6,8 +6,6 @@ export const CATEGORIES = [
   'Plumbing Issue',
   'Sanitation Concern',
   'Classroom Equipment',
-  'IT Equipment',
-  'Internet or Network',
   'Air Conditioning or Ventilation',
   'Safety Concern',
   'Accessibility Concern',

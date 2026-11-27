@@ -1,6 +1,6 @@
 // One icon per report category (see CATEGORIES in mockData.js), so the picker is quick to scan.
 import {
-  Accessibility, CircleHelp, Droplets, Hammer, HardHat, Monitor, Presentation, SprayCan, Wifi, Wind, Zap,
+  Accessibility, CircleHelp, Droplets, Hammer, HardHat, Presentation, SprayCan, Wind, Zap,
 } from 'lucide-react';
 
 export const CATEGORY_ICONS = {
@@ -9,8 +9,6 @@ export const CATEGORY_ICONS = {
   'Plumbing Issue': Droplets,
   'Sanitation Concern': SprayCan,
   'Classroom Equipment': Presentation,
-  'IT Equipment': Monitor,
-  'Internet or Network': Wifi,
   'Air Conditioning or Ventilation': Wind,
   'Safety Concern': HardHat,
   'Accessibility Concern': Accessibility,
