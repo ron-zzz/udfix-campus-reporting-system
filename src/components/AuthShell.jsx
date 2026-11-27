@@ -6,7 +6,7 @@ import ThemeToggle from './ThemeToggle.jsx';
 import LanguageToggle from './LanguageToggle.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import useDocumentTitle from '../lib/useDocumentTitle';
-import { fast } from '../lib/transitions';
+import CrossFade from './CrossFade.jsx';
 // Background for every sign-in screen: the statue in the campus plaza (same photo as the
 // landing page hero, so the browser usually has it cached already).
 import campusSmall from '../assets/campus-hero-960.jpg';
@@ -50,7 +50,9 @@ export default function AuthShell({ title, subtitle, children, footer, documentT
           <ThemeToggle variant="inverted" />
         </div>
       </header>
-      <main className="flex flex-1 items-center justify-center px-4 pb-12">
+      {/* Top-anchored, not centred: when the card grows (switching sign-in method) only its
+          bottom edge moves, so the tabs stay under the pointer. */}
+      <main className="flex flex-1 items-start justify-center px-4 pb-12 pt-[4vh] sm:pt-[8vh]">
         <motion.div className="w-full max-w-md">
           <div className="surface-dark mb-8 flex justify-center text-white">
             <Logo to="/" label={t('logoHome')} />
@@ -59,11 +61,11 @@ export default function AuthShell({ title, subtitle, children, footer, documentT
           <div className="card relative p-6 pt-12 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.45)] sm:p-8 sm:pt-14">
             <span aria-hidden="true" className="absolute left-1/2 top-4 h-4 w-4 -translate-x-1/2 rounded-full border border-control bg-[#0b1510] shadow-inner sm:top-5" />
             <h1 className="mb-1 font-display text-3xl font-semibold tracking-tight">{title}</h1>
-            {/* Keyed by its text, so a new subtitle (e.g. after switching sign-in method) fades in. */}
+            {/* A new subtitle (e.g. after switching sign-in method) crossfades with the old one. */}
             {subtitle && (
-              <motion.p key={subtitle} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fast} className="mb-6 text-sm text-muted">
-                {subtitle}
-              </motion.p>
+              <p className="mb-6 text-sm text-muted">
+                <CrossFade id={subtitle}>{subtitle}</CrossFade>
+              </p>
             )}
             {children}
           </div>

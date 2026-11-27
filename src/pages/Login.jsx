@@ -9,10 +9,11 @@ import AuthShell from '../components/AuthShell.jsx';
 import { Field, Input, PasswordInput, FormAlert } from '../components/Field.jsx';
 import CodeInput from '../components/CodeInput.jsx';
 import Collapse from '../components/Collapse.jsx';
+import CrossFade from '../components/CrossFade.jsx';
 import RememberMe, { initialRememberMe } from '../components/RememberMe.jsx';
 import { isValidEmail } from '../lib/validation';
 import { homePathFor } from '../lib/roles';
-import { fade, spring } from '../lib/transitions';
+import { base, fade } from '../lib/transitions';
 
 // The ways to sign in, as tabs above the form.
 const METHODS = [
@@ -204,11 +205,13 @@ export default function Login() {
               <motion.span
                 layoutId="login-method-pill"
                 aria-hidden="true"
-                transition={reduceMotion ? { duration: 0 } : spring}
+                // Same timing as the fields collapsing below, so the whole card moves together.
+                transition={reduceMotion ? { duration: 0 } : base}
                 className="absolute inset-0 rounded-lg bg-bg-card shadow-soft ring-1 ring-border"
               />
             )}
-            <span className="relative flex items-center justify-center gap-1.5">
+            {/* z-10: the pill is drawn in the new tab, so moving right it would cover the old tab's label. */}
+            <span className="relative z-10 flex items-center justify-center gap-1.5">
               <Icon size={15} aria-hidden="true" className="hidden shrink-0 min-[380px]:block" />
               {t(label)}
             </span>
@@ -275,7 +278,7 @@ export default function Login() {
           </div>
         </Collapse>
         <button disabled={isSubmitting || isSending} type="submit" className="btn btn-primary w-full">
-          {buttonLabel}
+          <CrossFade id={buttonLabel} className="justify-items-center">{buttonLabel}</CrossFade>
         </button>
       </form>
 
