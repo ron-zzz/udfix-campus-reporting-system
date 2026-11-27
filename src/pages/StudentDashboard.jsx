@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Search, Wrench, CheckCircle2, FilePlus2, BellOff, HelpCircle, ShieldAlert } from 'lucide-react';
+import { Search, Wrench, CheckCircle2, FilePlus2, BellOff, HelpCircle, ShieldAlert, TriangleAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useReports } from '../context/ReportsContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
@@ -17,7 +17,7 @@ import { isPendingReview } from '../lib/review';
 
 export default function StudentDashboard() {
   const { user } = useAuth();
-  const { reports, notifications, markNotificationRead, markAllNotificationsRead, deleteOpenReport, isLoading } = useReports();
+  const { reports, notifications, markNotificationRead, markAllNotificationsRead, deleteOpenReport, isLoading, loadError, reload } = useReports();
   const { t } = useLanguage();
   const openNotification = useOpenNotification();
 
@@ -100,6 +100,14 @@ export default function StudentDashboard() {
         </div>
         {firstLoad ? (
           <ReportListSkeleton count={2} label={t('loadingReports')} className="grid gap-4 lg:grid-cols-2" />
+        ) : loadError && reports.length === 0 ? (
+          <div className="card">
+            <EmptyState
+              icon={TriangleAlert}
+              title={t('loadReportsFailed')}
+              action={<button type="button" onClick={reload} className="btn btn-primary">{t('tryAgain')}</button>}
+            />
+          </div>
         ) : recentMine.length === 0 ? (
           <div className="card">
             <EmptyState
