@@ -1,8 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, RotateCw, Eye, ListChecks, FilePlus2, History, Pencil, X } from 'lucide-react';
+import { Check, RotateCw, Eye, ListChecks, FilePlus2, History, Pencil, X, Building2, ImageIcon, EyeOff } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
+import { TagStub, reportLocation } from '../components/ReportCard.jsx';
 import FileUploader from '../components/FileUploader.jsx';
 import AIAssessmentCard from '../components/AIAssessmentCard.jsx';
 import SeverityBadge from '../components/SeverityBadge.jsx';
@@ -55,6 +56,54 @@ const buildInitialForm = () => ({
   images: [],
 });
 
+// Wide screens only: the report drawn as the repair tag staff will see, filled in as the student types.
+function ReportTagPreview({ form, category, severity, headingId }) {
+  const { t } = useLanguage();
+  const title = form.title.trim();
+  // reportLocation falls back to the building name, so wait for a zone before showing one.
+  const location = form.zone ? reportLocation(form, t) : '';
+  const CategoryIcon = categoryIcon(category);
+  const row = 'flex items-start gap-2';
+
+  return (
+    <>
+      <h2 id={headingId} className="font-semibold">{t('tagPreviewHeading')}</h2>
+      <p className="mb-3 text-sm text-muted">{t('tagPreviewHint')}</p>
+      <div className="tag">
+        <TagStub id={t('tagPreviewNew')} small />
+        <div className="flex min-w-0 flex-col gap-3 p-4">
+          {severity && <div><SeverityBadge severity={severity} /></div>}
+          <h3 className={`line-clamp-3 text-lg font-semibold [overflow-wrap:anywhere] ${title ? 'text-ink' : 'text-muted'}`}>
+            {title || t('tagPreviewTitle')}
+          </h3>
+          <div className="space-y-1.5 text-sm text-muted">
+            <p className={row}>
+              <Building2 size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+              <span className="min-w-0 [overflow-wrap:anywhere]">{location || t('tagPreviewNoLocation')}</span>
+            </p>
+            <p className={row}>
+              <CategoryIcon size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+              <span>{translateOption(category, t)}</span>
+            </p>
+            {form.images.length > 0 && (
+              <p className={row}>
+                <ImageIcon size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+                <span>{t('tagPreviewPhotos', { count: form.images.length })}</span>
+              </p>
+            )}
+            {form.anonymous && (
+              <p className={row}>
+                <EyeOff size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+                <span>{t('anonymous')}</span>
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
 // Unfinished reports are kept per account in sessionStorage (cleared when the tab closes).
 // Photos can't be stored there, so only their count is kept to remind the reporter.
 const draftKeyFor = (userId) => (userId ? `report-draft:${userId}` : null);
@@ -91,6 +140,7 @@ export default function SubmitReport() {
   const anonymousLabelId = useId();
   const anonymousHintId = useId();
   const severityErrorId = useId();
+  const previewHeadingId = useId();
   const formRef = useRef(null);
   const stepHeadingRef = useRef(null);
   const successHeadingRef = useRef(null);
@@ -463,9 +513,12 @@ export default function SubmitReport() {
   };
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title={t('submitAReport')} subtitle={t('submitReportDescription')} />
 
+      {/* xl, not lg: at lg the 18rem aside would squeeze the form next to the sidebar. */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,48rem)_18rem]">
+      <div className="min-w-0 max-w-3xl">
       <Collapse
         open={Boolean(restoredDraft)}
         role="status"
@@ -576,7 +629,7 @@ export default function SubmitReport() {
                           aria-pressed={selected}
                           onClick={() => update({ category })}
                           className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition ${
-                            selected ? 'border-ink bg-signal font-semibold text-signal-ink' : 'border-control text-muted hover:bg-bg-soft hover:text-ink'
+                            selected ? 'border-brand-500 bg-brand-500/10 font-medium text-accent' : 'border-control text-muted hover:bg-bg-soft hover:text-ink'
                           }`}
                         >
                           <Icon size={16} aria-hidden="true" className="shrink-0" />
@@ -738,7 +791,7 @@ export default function SubmitReport() {
                             key={who}
                             aria-pressed={selected}
                             onClick={() => setAiChoice((current) => ({ ...current, [field]: who }))}
-                            className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left ${selected ? 'border-ink bg-signal font-semibold text-signal-ink' : 'border-control text-muted hover:bg-bg-soft hover:text-ink'}`}
+                            className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left ${selected ? 'border-brand-500 bg-brand-500/10 font-medium text-accent' : 'border-control text-muted hover:bg-bg-soft hover:text-ink'}`}
                           >
                             <span className="min-w-0 flex-1">{label}</span>
                             {selected && <Check size={16} aria-hidden="true" className="shrink-0" />}
@@ -798,6 +851,16 @@ export default function SubmitReport() {
             </button>
           )}
         </div>
+      </div>
+      </div>
+      <aside aria-labelledby={previewHeadingId} className="hidden h-fit xl:sticky xl:top-24 xl:block">
+        <ReportTagPreview
+          form={form}
+          category={finalCategory}
+          severity={form.severity ? finalSeverity : null}
+          headingId={previewHeadingId}
+        />
+      </aside>
       </div>
     </div>
   );
