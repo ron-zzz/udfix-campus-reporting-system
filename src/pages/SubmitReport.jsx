@@ -517,7 +517,7 @@ export default function SubmitReport() {
       <PageHeader title={t('submitAReport')} subtitle={t('submitReportDescription')} />
 
       {/* xl, not lg: at lg the 18rem aside would squeeze the form next to the sidebar. */}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,48rem)_18rem]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,48rem)_minmax(18rem,1fr)]">
       <div className="min-w-0 max-w-3xl">
       <Collapse
         open={Boolean(restoredDraft)}

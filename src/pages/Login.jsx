@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Mail, Lock, Smartphone } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -10,6 +10,7 @@ import { Field, Input, PasswordInput, FormAlert } from '../components/Field.jsx'
 import CodeInput from '../components/CodeInput.jsx';
 import Collapse from '../components/Collapse.jsx';
 import CrossFade from '../components/CrossFade.jsx';
+import { PageLoader } from '../components/Spinner.jsx';
 import RememberMe, { initialRememberMe } from '../components/RememberMe.jsx';
 import { isValidEmail } from '../lib/validation';
 import { homePathFor } from '../lib/roles';
@@ -28,7 +29,7 @@ const METHODS = [
 // - 'app': the email and the code from the authenticator app.
 // Both codes also count as the second step, so they lead straight to the dashboard.
 export default function Login() {
-  const { login, sendLoginCode, loginWithCode, loginWithAuthenticator, authError } = useAuth();
+  const { user, secondFactor, isLoading, login, sendLoginCode, loginWithCode, loginWithAuthenticator, authError } = useAuth();
   const { addToast } = useToast();
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -179,6 +180,12 @@ export default function Login() {
   // While it slides closed, the alert keeps showing its last message (Collapse keeps the
   // last rendered content until it has closed).
   const alertText = errors.form || authError;
+
+  // A saved "Remember me" session reopens here (restored tab, bookmark): go straight in.
+  // Not while signing in, so finish() can show the welcome toast and navigate itself.
+  if (isLoading) return <PageLoader fullScreen label={t('checkingSignIn')} />;
+  if (!isSubmitting && user) return <Navigate to={homePathFor(user.role)} replace />;
+  if (!isSubmitting && secondFactor) return <Navigate to="/verify" replace />;
 
   // One sign-in page for everyone: admins land on the admin dashboard, everyone else on theirs.
   return (
