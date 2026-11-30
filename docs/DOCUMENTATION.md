@@ -369,13 +369,17 @@ admins who open a student page are sent to `/admin/dashboard`. Older paths such 
 
 | Step | What the reporter does |
 |---|---|
-| 1. Details | Title, description, category, photos (optional, up to 4) |
+| 1. Details | Title (up to 30 characters), description, category, photos (optional, up to 4) |
 | 2. Location and options | Zone, floor (1st or 2nd), their own severity rating (required), room number, extra location details, report anonymously |
 | 3. AI preview | The app runs the AI assessment, the duplicate check and the reused-photo check, and shows the results |
 | 4. Review and submit | Check everything and submit |
 
-- **Zones:** Hallway, Front Stair, Back Stair, Restroom, Classrooms, Faculty Rooms, Help Desk Room, Admin Rooms.
-  A room number can only be entered for Classrooms, Faculty Rooms, Help Desk Room and Admin Rooms.
+- **Zones:** Hallway, Front Stair, Back Stair, Restroom, Classrooms, Faculty Rooms, Help Desk (stored as
+  `Help Desk Room`, the value the model was trained on), Admin Rooms. Classrooms and the Restroom are only on
+  the 2nd floor; Admin Rooms and the Help Desk only on the 1st, so picking one of those sets and locks the floor
+  (`ZONE_FLOORS`). The stairs connect both floors, so their floor is "N/A" and saved empty.
+  A room number can only be entered for Classrooms, Faculty Rooms and Admin Rooms, and must start with the floor
+  digit (1xx on the 1st floor, 2xx on the 2nd).
 - **Building:** currently always "ICTC Building"; the form has no building choice.
 - **What gets saved:** when the AI assessment is available, the report is saved with the AI's category and
   severity. Otherwise it keeps the reporter's own choices.
@@ -493,13 +497,15 @@ A report is flagged (`needs_review`) when any of these apply. The reasons are sa
 | `photo_reused` | A photo matches a photo on an existing report |
 | `low_confidence` | Older reports only, from before each classifier had its own threshold |
 
-A flagged report counts as **pending review** until it's resolved (`isPendingReview` in `src/lib/review.js`).
+A flagged report counts as **pending review** while it's Under Review (`isPendingReview` in `src/lib/review.js`).
 While pending, admins see it emphasized everywhere, with the main reason, and it appears in the "Needs review
-only" filter. The reporter sees a neutral "Being verified" notice without the reasons. Once the report is
-resolved, the emphasis goes away, but the flag stays saved and still shows in the report's AI section.
+only" filter. The reporter sees a neutral "Being verified" notice without the reasons. Once staff move the
+report to In Progress (or Resolved), the emphasis goes away, but the flag stays saved and still shows in the
+report's AI section. Moving it back to Under Review shows it again.
 
-Unresolved **Severe** reports that aren't flagged get a red outline instead (`isUrgentSevere`), in report
-cards and in Case Management, for admins and reporters. A flagged Severe report keeps the amber highlight.
+Unresolved **Severe** reports that aren't pending review get a red outline instead (`isUrgentSevere`), in
+report cards and in Case Management, for admins and reporters. A flagged Severe report keeps the amber
+highlight while it's Under Review and gets the red outline once it's In Progress.
 
 ### Photo processing
 

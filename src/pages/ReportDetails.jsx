@@ -169,7 +169,7 @@ export default function ReportDetails() {
   const ai = report.aiAssessment;
   const reviewReasonTexts = (ai?.reviewReasons || []).map((reason) => describeReviewReason(reason, t)).filter(Boolean);
   const viewerIsOwner = report.ownerId === user?.id;
-  // Emphasized only until the report is resolved; the AI section keeps the flag for the record.
+  // Emphasized only until staff start on it (In Progress); the AI section keeps the flag for the record.
   const pendingReview = isPendingReview(report);
   const showStudentReview = pendingReview && !staff && viewerIsOwner;
   const focusCommentBox = () => {

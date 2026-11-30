@@ -31,7 +31,14 @@ const STEP_KEYS = ['stepDetails', 'stepLocationOptions', 'stepAIPreview', 'stepR
 const ZONES = ['Hallway', 'Front Stair', 'Back Stair', 'Restroom', 'Classrooms', 'Faculty Rooms', 'Help Desk Room', 'Admin Rooms'];
 const FLOORS = ['1st floor', '2nd floor'];
 // Zones with numbered rooms. Everywhere else the "additional details" box describes the exact spot.
-const ROOM_ZONES = ['Classrooms', 'Faculty Rooms', 'Help Desk Room', 'Admin Rooms'];
+// The help desk has no room number. A room number starts with its floor digit.
+const ROOM_ZONES = ['Classrooms', 'Faculty Rooms', 'Admin Rooms'];
+// Zones on only one floor, or none (stairs connect both). Every other zone is on both.
+const ZONE_FLOORS = {
+  Classrooms: ['2nd floor'], Restroom: ['2nd floor'], 'Admin Rooms': ['1st floor'], 'Help Desk Room': ['1st floor'],
+  'Front Stair': [], 'Back Stair': [],
+};
+const floorsFor = (zone) => ZONE_FLOORS[zone] || FLOORS;
 const SEVERITY_CHOICES = ['Mild', 'Concerning', 'Severe'];
 const SEVERITY_HINTS = { Mild: 'severityMildHint', Concerning: 'severityConcerningHint', Severe: 'severitySevereHint' };
 // Selected is shown by a heavier border, a check mark and a fill, never by colour alone.
@@ -169,6 +176,7 @@ export default function SubmitReport() {
 
   const update = (changes) => setForm((current) => ({ ...current, ...changes }));
   const roomEnabled = ROOM_ZONES.includes(form.zone);
+  const zoneFloors = floorsFor(form.zone);
 
   const hasContent = Boolean(
     form.title.trim() || form.description.trim() || form.images.length || form.locationDetails.trim()
@@ -227,7 +235,8 @@ export default function SubmitReport() {
     }
     if (step === 1) {
       if (!form.zone) nextErrors.zone = t('zoneRequired');
-      if (!form.floor) nextErrors.floor = t('floorRequired');
+      if (zoneFloors.length && !zoneFloors.includes(form.floor)) nextErrors.floor = t('floorRequired');
+      if (roomEnabled && form.room && form.floor && form.room[0] !== form.floor[0]) nextErrors.room = t('roomFloorMismatch');
       if (!form.severity) nextErrors.severity = t('severityRequired');
     }
     setErrors(nextErrors);
@@ -493,7 +502,7 @@ export default function SubmitReport() {
       step: 1,
       rows: [
         [t('zone'), translateOption(form.zone, t)],
-        [t('floor'), form.floor ? translateOption(form.floor, t) : t('notSpecified')],
+        [t('floor'), form.floor ? translateOption(form.floor, t) : t('notApplicable')],
         [t('roomNumberOrArea'), form.room || t('notSpecified')],
         [t('additionalLocationDetails'), form.locationDetails || t('none')],
         [t('severity'), <SeverityBadge severity={finalSeverity} />, null],
@@ -588,12 +597,12 @@ export default function SubmitReport() {
           >
             {step === 0 && (
               <div className="space-y-5">
-                <Field label={t('concernTitle')} required error={errors.title}>
+                <Field label={t('concernTitle')} required error={errors.title} hint={`${form.title.length}/30`}>
                   {(props) => (
                     <input
                       {...props}
                       value={form.title}
-                      maxLength={150}
+                      maxLength={30}
                       onChange={(event) => update({ title: event.target.value })}
                       placeholder={t('concernTitlePlaceholder')}
                       className="input"
@@ -662,7 +671,12 @@ export default function SubmitReport() {
                         value={form.zone}
                         onChange={(event) => {
                           const zone = event.target.value;
-                          update({ zone, room: ROOM_ZONES.includes(zone) ? form.room : '' });
+                          const floors = floorsFor(zone);
+                          update({
+                            zone,
+                            floor: floors.length === 1 ? floors[0] : floors.includes(form.floor) ? form.floor : '',
+                            room: ROOM_ZONES.includes(zone) ? form.room : '',
+                          });
                         }}
                         className="input"
                       >
@@ -672,11 +686,17 @@ export default function SubmitReport() {
                     )}
                   </Field>
 
-                  <Field label={t('floor')} required error={errors.floor}>
+                  <Field label={t('floor')} required={zoneFloors.length > 0} error={errors.floor}>
                     {(props) => (
-                      <select {...props} value={form.floor} onChange={(event) => update({ floor: event.target.value })} className="input">
-                        <option value="">{t('selectFloor')}</option>
-                        {FLOORS.map((floor) => <option key={floor} value={floor}>{translateOption(floor, t)}</option>)}
+                      <select
+                        {...props}
+                        value={form.floor}
+                        onChange={(event) => update({ floor: event.target.value })}
+                        disabled={zoneFloors.length <= 1}
+                        className="input"
+                      >
+                        <option value="">{t(zoneFloors.length ? 'selectFloor' : 'notApplicable')}</option>
+                        {zoneFloors.map((floor) => <option key={floor} value={floor}>{translateOption(floor, t)}</option>)}
                       </select>
                     )}
                   </Field>
@@ -714,7 +734,7 @@ export default function SubmitReport() {
                   {errors.severity && <p id={severityErrorId} className="field-error">{errors.severity}</p>}
                 </fieldset>
 
-                <Field label={t('roomNumberOrArea')} hint={roomEnabled ? t('roomNumberHint') : t('roomNumberDisabledHint')}>
+                <Field label={t('roomNumberOrArea')} error={errors.room} hint={roomEnabled ? t('roomNumberHint') : t('roomNumberDisabledHint')}>
                   {(props) => (
                     <input
                       {...props}

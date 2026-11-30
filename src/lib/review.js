@@ -1,18 +1,19 @@
 // Helpers for reports the AI flagged for staff review (reports.needs_review).
 // Emphasis, counts, sorting and the "Needs review only" filter all use isPendingReview, so a
-// report stops being emphasized once it is resolved. The flag itself is kept for the record.
+// report stops being emphasized once staff move it out of Under Review. The flag itself is kept
+// for the record.
 
 import { normalizeStatus } from './mockData';
 import { describeReviewReason } from '../context/LanguageContext.jsx';
 
 export function isPendingReview(report) {
-  return Boolean(report?.needsReview) && normalizeStatus(report.status) !== 'Resolved';
+  return Boolean(report?.needsReview) && normalizeStatus(report.status) === 'Under Review';
 }
 
 // Severe, not yet resolved and not waiting on review: gets the red outline.
-// Flagged reports keep their amber highlight instead.
+// Reports still waiting on review keep their amber highlight instead.
 export function isUrgentSevere(report) {
-  return report?.severity === 'Severe' && !report.needsReview && normalizeStatus(report.status) !== 'Resolved';
+  return report?.severity === 'Severe' && !isPendingReview(report) && normalizeStatus(report.status) !== 'Resolved';
 }
 
 // Most important first: possible misuse, then disagreements, then low confidence.

@@ -35,7 +35,7 @@ export default function Analytics() {
   const monthly = useMemo(() => monthlyCounts(reports, lang), [reports, lang]);
   const trends = useMemo(() => categoryTrends(reports), [reports]);
 
-  // Reports the AI flagged for staff review (pending = flagged and not yet resolved).
+  // Reports the AI flagged for staff review (pending = flagged and still Under Review).
   const review = useMemo(() => reviewStats(reports), [reports]);
   const reviewReasons = useMemo(
     () => review.reasons.map((row) => ({ ...row, label: t(`reasonShort_${row.name}`) })),
@@ -69,7 +69,6 @@ export default function Analytics() {
             loading={loading}
             label={t('needsReview')}
             value={review.pending}
-            hint={t('pendingSplitHint', { underReview: review.pendingUnderReview, inProgress: review.pendingInProgress })}
             icon={<ShieldAlert size={16} />}
             tone={review.pending > 0 ? 'warning' : undefined}
             to={reportsLink('admin', { review: '1' })}

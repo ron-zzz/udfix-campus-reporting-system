@@ -90,7 +90,7 @@ export function countBy(reports, getKey, limit) {
   return limit ? rows.slice(0, limit) : rows;
 }
 
-// Reports the AI flagged for staff review. "pending" are flagged and not yet resolved (isPendingReview);
+// Reports the AI flagged for staff review. "pending" are flagged and still Under Review (isPendingReview);
 // "flagged" counts every flagged report, resolved ones included. Each reason counts once per report.
 export function reviewStats(reports) {
   const flaggedReports = reports.filter((report) => report.needsReview);
@@ -103,8 +103,6 @@ export function reviewStats(reports) {
 
   return {
     pending: pendingReports.length,
-    pendingUnderReview: pendingReports.filter((report) => normalizeStatus(report.status) === 'Under Review').length,
-    pendingInProgress: pendingReports.filter((report) => normalizeStatus(report.status) === 'In Progress').length,
     pendingReports,
     flagged: flaggedReports.length,
     flaggedResolved: flaggedReports.filter((report) => normalizeStatus(report.status) === 'Resolved').length,
