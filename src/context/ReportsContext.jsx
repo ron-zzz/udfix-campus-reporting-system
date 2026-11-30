@@ -24,8 +24,10 @@ const REPORT_SELECT = `
   report_images(id, storage_path, file_name, uploaded_by)
 `;
 
+// The day in the viewer's time zone (YYYY-MM-DD). Slicing the UTC timestamp put reports filed
+// before 8 AM Manila time on the previous day.
 function mapDate(value) {
-  return value ? value.slice(0, 10) : '';
+  return value ? new Date(value).toLocaleDateString('en-CA') : '';
 }
 
 async function mapReport(row) {
@@ -67,7 +69,7 @@ async function mapReport(row) {
     // Student, faculty or staff when submitted; null for anonymous and older reports.
     reporterAffiliation: row.reporter_affiliation || null,
     date: mapDate(row.created_at),
-    // Full timestamp for showing times ("2 hours ago"); `date` stays the day, used for sorting and stats.
+    // Full timestamp for showing times ("2 hours ago") and sorting; `date` stays the day, used for stats.
     createdAt: row.created_at || null,
     aiConfidence: row.ai_confidence,
     isDuplicate: row.is_duplicate,
@@ -172,6 +174,23 @@ export function ReportsProvider({ children }) {
     setNotifications([]);
     reload();
   }, [reload]);
+
+  // Other people's changes (an admin's status update) and renewed photo links arrive when the
+  // window is focused again. Tab switches fire both events, so a second call within 2 s is skipped.
+  useEffect(() => {
+    let last = 0;
+    const onFocus = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 2000) return;
+      last = Date.now();
+      refresh().catch((error) => console.error('Background refresh failed:', error));
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, [refresh]);
 
   const addReport = async (report, imageFiles = []) => {
     if (!user?.id) throw new Error('You must be signed in to submit a report.');

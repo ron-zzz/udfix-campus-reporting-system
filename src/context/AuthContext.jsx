@@ -181,7 +181,7 @@ export function AuthProvider({ children }) {
       if (!state.authUser) return { ok: false, error: 'You were signed out before sign-in finished. Please sign in again.' };
       return { ok: true, user: state.user, needsSecondFactor: Boolean(state.secondFactor) };
     } catch (error) {
-      await supabase.auth.signOut().catch(() => {});
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
       return { ok: false, error: `Signed in, but could not load your account: ${error.message}` };
     }
   };
@@ -216,7 +216,7 @@ export function AuthProvider({ children }) {
       if (error) return { ok: false, error: /expired|invalid/i.test(error.message) ? 'That code is wrong or has expired. Check the latest email, or ask for a new code.' : error.message };
       const completed = await apiFetch('/api/sign-in-code/complete', { method: 'POST' });
       if (!completed.ok) {
-        await supabase.auth.signOut().catch(() => {});
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
         return { ok: false, error: completed.error };
       }
       return finishSignIn(data.user);
@@ -248,7 +248,7 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     if (!supabase) return;
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) throw error;
   };
 

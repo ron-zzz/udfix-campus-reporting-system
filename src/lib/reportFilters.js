@@ -66,7 +66,10 @@ export function useReportFilters({ defaultView = DEFAULT_FILTERS.view, defaultSo
 }
 
 export function sortReports(list, sort) {
-  const byNewest = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+  // The full timestamp, so reports from the same day still sort; Supabase timestamps share one
+  // offset, so comparing them as text is correct.
+  const key = (report) => report.createdAt || report.date;
+  const byNewest = (a, b) => (key(a) < key(b) ? 1 : key(a) > key(b) ? -1 : 0);
   const sorted = [...list];
   if (sort === 'oldest') sorted.sort((a, b) => byNewest(b, a));
   else if (sort === 'severity') {

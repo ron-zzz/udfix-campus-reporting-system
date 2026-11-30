@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Loader2, UploadCloud, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext.jsx';
@@ -14,11 +14,6 @@ export default function FileUploader({ files, onChange, max = 4, labelledBy }) {
   const [dragOver, setDragOver] = useState(false);
   const [rejected, setRejected] = useState([]);
   const [preparing, setPreparing] = useState(false);
-  const mountedRef = useRef(true);
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => { mountedRef.current = false; };
-  }, []);
   const remaining = max - files.length;
   const disabled = remaining <= 0 || preparing;
 
@@ -49,10 +44,7 @@ export default function FileUploader({ files, onChange, max = 4, labelledBy }) {
       }
     }
 
-    if (!mountedRef.current) {
-      accepted.forEach((item) => URL.revokeObjectURL(item.url));
-      return;
-    }
+    // Still handed over if the reporter already moved on to the next step, so no photo is lost.
     setPreparing(false);
     setRejected([...problems]);
     if (accepted.length) onChange([...files, ...accepted]);

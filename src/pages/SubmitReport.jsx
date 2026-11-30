@@ -370,8 +370,12 @@ export default function SubmitReport() {
           return assessment?.reusedPhotos || [];
         }),
       ]);
+      // The reporter took the AI's severity, so the "reporter selected X" reason no longer applies.
+      const base = severityChanged && aiChoice.severity === 'ai'
+        ? { ...assessment, reviewReasons: (assessment.reviewReasons || []).filter((reason) => reason.code !== 'severity_mismatch') }
+        : assessment;
       let finalAssessment = aiAvailable
-        ? withPhotoReuse({ ...assessment, possibleDuplicate: textDuplicate }, reusedPhotos)
+        ? withPhotoReuse({ ...base, possibleDuplicate: textDuplicate }, reusedPhotos)
         : null;
       if (duplicateCheckFailed && finalAssessment) {
         finalAssessment = {
