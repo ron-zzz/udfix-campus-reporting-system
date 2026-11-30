@@ -66,7 +66,7 @@ accountsRouter.post('/', asyncHandler(async (req, res) => {
 
   if (makeAdmin ? !ANY_EMAIL.test(email) : !DLSUD_EMAIL.test(email)) {
     return res.status(400).json({
-      error: makeAdmin ? 'Enter a valid email address.' : 'Use a DLSU-D email (ending in @dlsud.edu.ph). Only FMO admins can use another email.',
+      error: makeAdmin ? 'Enter a valid email address.' : 'Use a DLSU-D email (ending in @dlsud.edu.ph). Only BFMO admins can use another email.',
     });
   }
   if (!name || name.length > 120) return res.status(400).json({ error: "Enter the person's full name." });
