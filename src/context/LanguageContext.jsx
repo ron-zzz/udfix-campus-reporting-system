@@ -246,7 +246,7 @@ const STRINGS = {
     // Report details
     reportInformation: 'Report information', duplicateOfLabel: 'Duplicate of', underReviewShort: 'Under review', evidenceImages: 'Evidence images',
     viewImage: 'View image {name}', openOriginal: 'Open original', aiAssessmentHeading: 'AI assessment', reporterSeverity: "Reporter's severity",
-    staffReview: 'Staff review', reviewNeeded: 'Needed', reviewNotNeeded: 'Not needed', photoObservation: 'Photo: {text}',
+    staffReview: 'Staff review', reviewNeeded: 'Needed', reviewDone: 'Done', reviewNotNeeded: 'Not needed', photoObservation: 'Photo: {text}',
     noAiAssessment: 'No AI assessment was saved for this report.', aiNeedsStaffReviewBanner: 'The AI suggestion for this report needs staff review.',
     comments: 'Comments', noCommentsYet: 'No comments yet.', addComment: 'Add a comment', addCommentPlaceholder: 'Add a comment or more details…',
     commentShortcutHint: 'Press Ctrl + Enter to send.', reporterRole: 'Reporter', staffRole: 'BFMO Admin', anonymousReporter: 'Anonymous reporter',
@@ -596,7 +596,7 @@ const STRINGS = {
     // Report details
     reportInformation: 'Impormasyon ng ulat', duplicateOfLabel: 'Duplicate ng', underReviewShort: 'Sinusuri', evidenceImages: 'Mga larawan ng ebidensya',
     viewImage: 'Tingnan ang larawang {name}', openOriginal: 'Buksan ang orihinal', aiAssessmentHeading: 'Pagsusuri ng AI', reporterSeverity: 'Tindi ayon sa nag-ulat',
-    staffReview: 'Pagsusuri ng staff', reviewNeeded: 'Kailangan', reviewNotNeeded: 'Hindi kailangan', photoObservation: 'Larawan: {text}',
+    staffReview: 'Pagsusuri ng staff', reviewNeeded: 'Kailangan', reviewDone: 'Tapos na', reviewNotNeeded: 'Hindi kailangan', photoObservation: 'Larawan: {text}',
     noAiAssessment: 'Walang naka-save na pagsusuri ng AI para sa ulat na ito.', aiNeedsStaffReviewBanner: 'Kailangang suriin ng staff ang mungkahi ng AI para sa ulat na ito.',
     comments: 'Mga komento', noCommentsYet: 'Wala pang komento.', addComment: 'Magdagdag ng komento', addCommentPlaceholder: 'Magdagdag ng komento o karagdagang detalye…',
     commentShortcutHint: 'Pindutin ang Ctrl + Enter para ipadala.', reporterRole: 'Nag-ulat', staffRole: 'BFMO Admin', anonymousReporter: 'Anonymous na nag-ulat',

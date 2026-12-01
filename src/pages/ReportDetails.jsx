@@ -341,7 +341,7 @@ export default function ReportDetails() {
                     </div>
                     <div>
                       <div className="mb-1 text-xs text-muted">{t('staffReview')}</div>
-                      <div>{report.needsReview ? t('reviewNeeded') : t('reviewNotNeeded')}</div>
+                      <div>{report.needsReview ? t(pendingReview ? 'reviewNeeded' : 'reviewDone') : t('reviewNotNeeded')}</div>
                     </div>
                   </div>
                   {ai?.photo?.observation && (
