@@ -7,7 +7,7 @@ check by Google Gemini supports or questions that severity, and Facilities Manag
 follow each report from review to repair.
 
 The code also uses the name **SafeSumbong**: it's the npm package name and the README title, and report IDs
-start with `SS-` (for example `SS-2026-000123`). The repository is `sumbong-kita`.
+start with `SS-` (for example `SS-2026-000123`). The repository is `udfix-campus-reporting-system`.
 
 ## Contents
 
@@ -143,7 +143,7 @@ Node 24) and **Python 3.10**.
 ## 4. Project structure
 
 ```
-sumbong-kita/
+udfix-campus-reporting-system/
 ├── index.html                  Vite entry page (browser title "UD-Fix | Campus Reporting")
 ├── server.js                   AI Assessment API (Express)
 ├── api/index.js                Vercel entry point for the API (imports server.js)
@@ -220,8 +220,8 @@ You don't need to activate this environment. `npm run dev` finds `ml-service/.ve
 
 ### 3. Add the trained model
 
-The model file is committed at `ml-service/models/sumbong_nlp_model.joblib` (the repository is private), so
-it's there after cloning. To replace it, train a new one (see [Training the NLP model](#13-training-the-nlp-model)).
+The model file is committed at `ml-service/models/sumbong_nlp_model.joblib`, so it's there after cloning.
+Do not commit training data. To replace the model, train a new one (see [Training the NLP model](#13-training-the-nlp-model)).
 
 ### 4. Create the environment files
 
@@ -837,8 +837,8 @@ loading a `.joblib` file can run code.
 
 **1. NLP service on Render**
 
-1. Commit and push, including `ml-service/models/sumbong_nlp_model.joblib`. The repo is private, so the
-   model ships with it; `.gitignore` allows only that one `.joblib` file.
+1. Commit and push, including `ml-service/models/sumbong_nlp_model.joblib`; `.gitignore`
+   allows only that one `.joblib` file.
 2. Choose a shared secret, for example the output of `node -e "console.log(crypto.randomUUID())"`.
 3. In Render, choose **New → Blueprint** and pick the repo. It reads `render.yaml`, which sets up the
    service. Enter the secret as `NLP_API_KEY` when asked.

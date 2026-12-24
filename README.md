@@ -1,5 +1,7 @@
 # SafeSumbong
 
+Live app: https://udfix.vercel.app/
+
 **SafeSumbong** is a campus concern reporting and case-triage app built with React, Vite, and Supabase.
 
 Supabase Auth handles accounts, Postgres stores reports/comments/status history/notifications, and a private Supabase Storage bucket stores evidence photos. Theme and language preferences remain local to the browser. The AI assessment uses the Express API (`server.js`): a trained NLP model (`ml-service/`) classifies the report text, and Google's Gemini API can optionally check attached photos as supporting evidence. If the NLP model is unavailable, the report is submitted with the reporter's own category and severity.
@@ -259,9 +261,9 @@ In Colab, install the same scikit-learn version the service uses
 `ml-service/requirements.txt` to match the version you trained with. The service
 logs a warning when the artifact's recorded version differs.
 
-The repository is private, so the model file is committed (only
-`ml-service/models/sumbong_nlp_model.joblib`; other `.joblib` files stay ignored) and
-the hosted NLP service loads it from there. Keep the training data private, and use
+The model file is committed at `ml-service/models/sumbong_nlp_model.joblib` (other
+`.joblib` files stay ignored), and the hosted NLP service loads it from there. Do not
+commit training data, and use
 the same scikit-learn version used to train the model. Once installed, restart `npm run dev`; the report assessment will use
 the NLP model for category and severity. That text model does not analyze images or
 predict language. If the artifact is missing or the service is unavailable, the AI
@@ -276,8 +278,8 @@ already hosted.
 
 **1. NLP service on Render**
 
-1. Commit and push, including `ml-service/models/sumbong_nlp_model.joblib`. The repo is private, so the
-   model ships with it; `.gitignore` allows only that one `.joblib` file.
+1. Commit and push, including `ml-service/models/sumbong_nlp_model.joblib`; `.gitignore`
+   allows only that one `.joblib` file.
 2. Choose a shared secret, for example the output of `node -e "console.log(crypto.randomUUID())"`.
 3. In Render, choose **New → Blueprint** and pick the repo. It reads `render.yaml`, which sets up the
    service. Enter the secret as `NLP_API_KEY` when asked.
@@ -344,5 +346,5 @@ classified). Stored evidence photos are unaffected.
 - Existing seeded/mock reports are not uploaded to Supabase. New reports are stored in the signed-in user's account and receive database-generated IDs.
 - Existing reports saved in this browser's localStorage are not automatically migrated; they remain in the browser but are no longer shown by the app.
 - Sidebar becomes a slide-in drawer on mobile/tablet; dashboard cards stack vertically on small screens.
-- Language switcher (English / Filipino / Cebuano) affects a small set of interface labels as a demonstration of multilingual support — extend `src/context/LanguageContext.jsx`'s `STRINGS` table to add more translated strings.
+- Language switcher (English / Filipino) affects a small set of interface labels as a demonstration of multilingual support — extend `src/context/LanguageContext.jsx`'s `STRINGS` table to add more translated strings.
 - Theme switcher toggles a light/dark variant via a `light` class on `<html>` (see `src/index.css`).
